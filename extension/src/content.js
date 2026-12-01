@@ -6,7 +6,7 @@
   // Unknown layouts must remain untouched.
   if (tables.length !== 1) return;
   const table = tables[0];
-  if (!table.tHead || !table.tBodies.length || document.getElementById("gradeflow-controls")) return;
+  if (!core.isGraderTable(table) || document.getElementById("gradeflow-controls")) return;
 
   const bar = document.createElement("div");
   bar.id = "gradeflow-controls";
@@ -18,7 +18,10 @@
   status.setAttribute("role", "status");
   status.textContent = "Vista original · mejora visual experimental";
   bar.append(button, status);
-  table.parentNode.insertBefore(bar, table);
+  // Aules initially hides the table while its own grader initializes.
+  // Put the toolbar outside the native scroll container, and never unhide the table ourselves.
+  const anchor = table.closest(".gradeparent") || table;
+  anchor.parentNode.insertBefore(bar, anchor);
 
   let active = false;
   const decorated = new Set();

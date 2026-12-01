@@ -18,3 +18,7 @@ En una instalación Moodle de pruebas con usuarios ficticios:
 ## Limitaciones
 
 Prototipo CSS sobre DOM nativo, no un editor nuevo. No bloquea los controles originales de edición de Moodle: la extensión no introduce escrituras. No se ha inspeccionado el HTML autenticado de Aules; los selectores y el comportamiento sticky necesitan validación. Solo dominio aules.edu.gva.es; no permisos de almacenamiento ni acceso a otros sitios. No habilitar sobre datos reales sin autorización institucional.
+
+## Aules 0.1.1
+
+El informe real usa una tabla #user-grades.gradereport-grader-table sin thead, con tr.heading y tr.userrow dentro de tbody. La barra se inserta antes de .gradeparent. No se elimina d-none: Moodle controla la visibilidad. La fixture tests/aules-fixture.html reproduce solo la estructura con datos inventados; no contiene HTML de usuarios reales. Para probarla, desde la raíz ejecutar `mkdir -p grade/report/grader; cp tests/aules-fixture.html grade/report/grader/index.php; python3 -m http.server 8000` y abrir http://localhost:8000/grade/report/grader/index.php. El script se carga directamente para esta prueba local, sin ampliar permisos de la extensión. El encabezado de actividades se fija de forma experimental; los niveles de categorías requieren validación visual.

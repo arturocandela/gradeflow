@@ -12,3 +12,17 @@ test("uses explicit Moodle grade semantics; ambiguous states remain neutral", ()
   assert.equal(core.gradeState(cell()), "");
   assert.equal(core.gradeState(cell("gradepass","gradefail")), "");
 });
+
+test("recognizes Aules tbody-only grader and rejects unknown tables", () => {
+  const table = (opts = {}) => ({
+    tBodies: opts.body === false ? [] : [{}],
+    tHead: opts.head ? {} : null,
+    classList: {contains: c => !!opts.aules && c === "gradereport-grader-table"},
+    querySelector: s => opts.rows && ["tbody tr.heading", "tbody tr.userrow"].includes(s) ? {} : null
+  });
+  assert.equal(core.isGraderTable(table({head:true})), true);
+  assert.equal(core.isGraderTable(table({aules:true,rows:true})), true);
+  assert.equal(core.isGraderTable(table({aules:true})), false);
+  assert.equal(core.isGraderTable(table({rows:true})), false);
+  assert.equal(core.isGraderTable(table({head:true,body:false})), false);
+});
