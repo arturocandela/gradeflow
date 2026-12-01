@@ -22,3 +22,7 @@ Prototipo CSS sobre DOM nativo, no un editor nuevo. No bloquea los controles ori
 ## Aules 0.1.1
 
 El informe real usa una tabla #user-grades.gradereport-grader-table sin thead, con tr.heading y tr.userrow dentro de tbody. La barra se inserta antes de .gradeparent. No se elimina d-none: Moodle controla la visibilidad. La fixture tests/aules-fixture.html reproduce solo la estructura con datos inventados; no contiene HTML de usuarios reales. Para probarla, desde la raíz ejecutar `mkdir -p grade/report/grader; cp tests/aules-fixture.html grade/report/grader/index.php; python3 -m http.server 8000` y abrir http://localhost:8000/grade/report/grader/index.php. El script se carga directamente para esta prueba local, sin ampliar permisos de la extensión. El encabezado de actividades se fija de forma experimental; los niveles de categorías requieren validación visual.
+
+## 0.1.2 — coexistencia con Dark Reader
+
+GradeFlow ya no impone una paleta ni un modo oscuro según el sistema. Usa el botón nativo de Moodle, conserva fondos, texto y posiciones de la tabla y mantiene únicamente el espaciado y los indicadores de aprobado/suspenso. Se retiran temporalmente las reglas sticky propias para evitar solapamientos y preservar las del calificador. Probar activación/desactivación con Dark Reader activo e inactivo y con los temas disponibles. La compatibilidad visual real sigue pendiente de validación.

@@ -12,6 +12,7 @@
   bar.id = "gradeflow-controls";
   const button = document.createElement("button");
   button.type = "button";
+  button.className = "btn btn-outline-primary";
   button.textContent = "Activar GradeFlow";
   button.setAttribute("aria-pressed", "false");
   const status = document.createElement("span");
