@@ -1,0 +1,84 @@
+# GradeFlow
+
+> A better gradebook experience for Moodle.
+
+GradeFlow es un proyecto de extensión de navegador para mejorar la experiencia de evaluación en Moodle, con especial atención a Aules y a la Formación Profesional. Moodle sigue siendo la única fuente de verdad de las calificaciones oficiales.
+
+**Estado:** propuesta inicial. Todavía no existe una extensión funcional.
+
+## Objetivos
+
+- Profesorado: cuaderno profesional con cabeceras fijas, filtros, categorías, navegación por teclado y edición segura.
+- Alumnado: presentación comprensible de sus propias calificaciones publicadas, progreso y resultados de aprendizaje (RA).
+- Evaluación: visualizar ponderaciones y facilitar la configuración de fórmulas sin sustituir el cálculo oficial de Moodle.
+- Privacidad: no mantener un cuaderno paralelo ni transferir datos del alumnado a terceros.
+
+## Principios y restricciones
+
+- Procesamiento local y temporal en memoria; ninguna persistencia de nombres, identificadores, calificaciones o credenciales fuera de Moodle.
+- Sin backend externo, telemetría, publicidad ni servicios de IA externos.
+- Solo preferencias visuales no personales en almacenamiento de extensión.
+- Respetar permisos, visibilidad, bloqueos, escalas y calificaciones calculadas de Moodle. No acceder a notas ocultas ni elevar privilegios.
+- Escrituras únicamente mediante mecanismos autorizados de Moodle, con confirmación, validación y comprobación posterior.
+- Fallar de forma segura ante cambios de versión, sesión caducada o estructuras desconocidas.
+- Sin importación ni exportación de notas del alumnado como objetivo del proyecto.
+- Revisar la autorización institucional y la normativa aplicable antes de usar datos reales. El diseño local no garantiza por sí solo el cumplimiento normativo.
+
+## Arquitectura propuesta
+
+Una extensión compartida para profesorado y alumnado, con adaptadores para Moodle y Aules. Manifest V3, TypeScript y Vite son candidatos iniciales; React y Tabulator se evaluarán según las necesidades de interfaz.
+
+```text
+src/
+  core/           # Modelos y contratos
+  adapters/       # Integración Moodle / Aules
+  teacher/        # Cuaderno docente
+  student/        # Vista de progreso
+  calculations/   # Validación y simulación
+  importers/      # Futuro traductor de fórmulas
+  ui/             # Componentes comunes
+tests/            # Fixtures sintéticas y pruebas
+docs/             # Arquitectura, privacidad y compatibilidad
+```
+
+Esta estructura es orientativa; los directorios se crearán cuando tengan implementación.
+
+## Roadmap
+
+| Versión | Alcance |
+| --- | --- |
+| 0.1 | Prototipo de solo lectura: mejorar la tabla nativa, cabeceras fijas, colores accesibles y retorno a Moodle. |
+| 0.2 | Filtros, búsquedas, categorías plegables y preferencias visuales. |
+| 0.3 | Edición segura y navegación de celdas, reutilizando operaciones nativas autorizadas. |
+| 0.4 | Estadísticas y evaluación por RA, sin asumir reglas universales de evaluación. |
+| 0.5 | Interfaz de alumnado, limitada a información ya visible para el usuario. |
+| 0.6 | Simulaciones locales claramente diferenciadas de las notas oficiales, si las reglas disponibles permiten resultados fiables. |
+| 0.7 | Editor visual de fórmulas y ponderaciones de Moodle. |
+| 0.8 | Compatibilidad, accesibilidad y revisión de seguridad. |
+| 0.9 | Importación de plantillas Excel con estructuras y fórmulas de evaluación, sin datos reales de alumnado. |
+| 1.0 | Versión estable tras validación técnica e institucional. |
+
+### Importación de fórmulas (fase final)
+
+Interpretar plantillas XLSX sin datos personales, relacionar referencias de celdas con identificadores de elementos de Moodle, traducir únicamente funciones compatibles y mostrar una previsualización. Las fórmulas no soportadas se rechazarán de forma explícita. No ejecutar macros ni fórmulas externas ni importar valores como calificaciones. Comparar resultados con casos sintéticos, incluyendo límites y valores ausentes, antes de permitir cualquier cambio confirmado.
+
+## Primer hito
+
+- Inspeccionar el libro de calificaciones y el informe de usuario de una instalación de prueba representativa.
+- Identificar la versión, el tema y los selectores disponibles sin recopilar información real del alumnado.
+- Crear fixtures sintéticas y un prototipo de solo lectura con permisos mínimos.
+- Comprobar que no hay peticiones a terceros, persistencia de datos personales ni modificaciones de notas.
+- Documentar instalación de desarrollo, compatibilidad y mecanismo de desactivación.
+
+## Referencias
+
+- [Moodle: Gradebook](https://docs.moodle.org/en/Gradebook)
+- [Moodle: Grade calculations](https://docs.moodle.org/en/Grade_calculations)
+- [Chrome: Content scripts](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts)
+- [Chrome: Permissions](https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions)
+- [Tabulator](https://tabulator.info/)
+- [SheetJS](https://docs.sheetjs.com/)
+
+## Licencia y contribuciones
+
+Se pretende publicar como software libre. La licencia concreta queda pendiente de elección por el titular del repositorio. No adjuntar capturas, HTML, registros ni hojas de cálculo con datos reales de alumnado a incidencias o contribuciones.
