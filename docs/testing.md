@@ -26,3 +26,7 @@ El informe real usa una tabla #user-grades.gradereport-grader-table sin thead, c
 ## 0.1.2 — coexistencia con Dark Reader
 
 GradeFlow ya no impone una paleta ni un modo oscuro según el sistema. Usa el botón nativo de Moodle, conserva fondos, texto y posiciones de la tabla y mantiene únicamente el espaciado y los indicadores de aprobado/suspenso. Se retiran temporalmente las reglas sticky propias para evitar solapamientos y preservar las del calificador. Probar activación/desactivación con Dark Reader activo e inactivo y con los temas disponibles. La compatibilidad visual real sigue pendiente de validación.
+
+## 0.1.3
+
+Activar GradeFlow muestra una segunda fila de herramientas, un contador de filas userrow de la página y activa la densidad compacta. El botón permite alternar con una vista cómoda. Desactivar restaura el espaciado nativo. Las reglas de espaciado usan especificidad explícita e important para competir con el tema sin alterar colores ni visibilidad. El contador no representa necesariamente todos los matriculados. Validación visual real pendiente.

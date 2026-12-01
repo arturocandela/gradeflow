@@ -4,7 +4,7 @@
 
 GradeFlow es un proyecto de extensión de navegador para mejorar la experiencia de evaluación en Moodle, con especial atención a Aules y a la Formación Profesional. Moodle sigue siendo la única fuente de verdad de las calificaciones oficiales.
 
-**Estado:** v0.1.2, prototipo visual experimental. Pendiente de validación en Aules real.
+**Estado:** v0.1.3, prototipo visual experimental. Pendiente de validación en Aules real.
 
 ## Objetivos
 

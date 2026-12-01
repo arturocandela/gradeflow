@@ -23,3 +23,16 @@ table.gf-active td.gf-pass {
 table.gf-active td.gf-fail {
   box-shadow: inset 3px 0 var(--bs-danger, #dc3545);
 }
+
+/* Explicit density controls; override native spacing only, never colors or visibility. */
+#gradeflow-controls .gf-tools { display: flex; flex-basis: 100%; align-items: center; flex-wrap: wrap; gap: .75rem; border-top: 1px solid var(--bs-border-color, currentColor); padding-top: .65rem; }
+#gradeflow-controls .gf-tools[hidden] { display: none; }
+table#user-grades.gf-active.gf-compact > tbody > tr > :is(td, th),
+table#user-grades.gf-active.gf-compact > thead > tr > th {
+  padding: .2rem .4rem !important;
+  line-height: 1.25 !important;
+}
+table#user-grades.gf-active:not(.gf-compact) > tbody > tr > :is(td, th),
+table#user-grades.gf-active:not(.gf-compact) > thead > tr > th {
+  padding: .8rem 1rem !important;
+}
