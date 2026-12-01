@@ -1,0 +1,20 @@
+# Pruebas de GradeFlow 0.1
+
+Ejecutar `node --test tests/core.test.cjs` (Node 20+). No se necesitan dependencias.
+La fixture HTML contiene exclusivamente datos sintéticos. Para probar activación, servir una copia de la fixture en la ruta /grade/report/grader/index.php, conservando las rutas de los recursos o ajustándolas a rutas absolutas locales.
+
+## Validación manual pendiente
+
+En una instalación Moodle de pruebas con usuarios ficticios:
+- Cargar extension como extensión descomprimida en Chromium/Edge.
+- Verificar que aparece únicamente en el informe del calificador de Aules con tabla #user-grades.
+- Activar y desactivar; comprobar que no cambia ningún valor, formulario, enlace ni permiso.
+- Desplazarse en ambos ejes: comprobar cabeceras y nombres fijos, especialmente encabezados agrupados y posibles contenedores de scroll de Moodle.
+- Comprobar contraste, zoom, navegación por teclado, tema oscuro y pantallas pequeñas.
+- Verificar colores únicamente cuando Moodle proporciona gradepass o gradefail.
+- Revisar DevTools: ninguna petición iniciada por GradeFlow ni almacenamiento de datos.
+- Confirmar que no aparece en informes del alumnado ni pantallas desconocidas.
+
+## Limitaciones
+
+Prototipo CSS sobre DOM nativo, no un editor nuevo. No bloquea los controles originales de edición de Moodle: la extensión no introduce escrituras. No se ha inspeccionado el HTML autenticado de Aules; los selectores y el comportamiento sticky necesitan validación. Solo dominio aules.edu.gva.es; no permisos de almacenamiento ni acceso a otros sitios. No habilitar sobre datos reales sin autorización institucional.

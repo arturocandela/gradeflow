@@ -1,0 +1,32 @@
+#gradeflow-controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .75rem;
+  padding: .8rem 1rem; margin-block: .6rem; border: 1px solid #8795a5;
+  border-radius: .65rem; font: 500 .9rem system-ui, sans-serif;
+}
+#gradeflow-controls button {
+  background: #184a75; color: white; border: 1px solid #184a75;
+  border-radius: .4rem; padding: .55rem .85rem; cursor: pointer;
+}
+#gradeflow-controls button:focus-visible { outline: 3px solid #e6a700; outline-offset: 3px; }
+table.gf-active {
+  --gf-bg: #fff; --gf-alt: #f2f6fa; --gf-head: #e2eaf3;
+  --gf-line: #b7c5d3; --gf-text: #172a3d;
+  border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums;
+}
+@media (prefers-color-scheme: dark) {
+  table.gf-active { --gf-bg: #182331; --gf-alt: #202e40; --gf-head: #2b3c51; --gf-line: #52657a; --gf-text: #edf3fa; }
+}
+table.gf-active :is(th, td) {
+  padding: .55rem .75rem; border-bottom: 1px solid var(--gf-line);
+  background-color: var(--gf-bg); color: var(--gf-text);
+}
+table.gf-active tbody tr:nth-child(even) :is(th, td) { background-color: var(--gf-alt); }
+table.gf-active thead { position: sticky; top: 0; z-index: 3; }
+table.gf-active thead th { background-color: var(--gf-head); }
+table.gf-active :is(th, td).user, table.gf-active tbody th[scope="row"] {
+  position: sticky; inset-inline-start: 0; z-index: 2;
+  box-shadow: 2px 0 0 var(--gf-line);
+}
+table.gf-active thead .user { z-index: 4; }
+table.gf-active td.gf-pass { box-shadow: inset 4px 0 #24935a; }
+table.gf-active td.gf-fail { box-shadow: inset 4px 0 #d74646; }
