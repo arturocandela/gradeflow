@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.18";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.19";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -451,6 +451,51 @@
   titleMode.addEventListener("change", decorate);
   colorMode.addEventListener("change", decorate);
   totalMode.addEventListener("change", decorate);
+  // Single-row focus, local to the current DOM. No identifiers or grades stored.
+  const rowFocusButtons = new Map();
+  let selectedRow = null;
+  function selectRow(row) {
+    selectedRow = row;
+    for (const [candidate, control] of rowFocusButtons) {
+      const selected = candidate === selectedRow;
+      candidate.classList.toggle("gf-row-selected", selected);
+      control.button.setAttribute("aria-pressed", String(selected));
+      control.button.title = selected ? "Quitar resaltado de fila" : "Resaltar fila";
+    }
+  }
+  function syncRowFocus() {
+    const wanted = new Map();
+    for (const row of rows()) {
+      const cell = row.querySelector("th.user,td.user");
+      if (cell) wanted.set(row, cell);
+    }
+    for (const [row, control] of rowFocusButtons) {
+      if (wanted.get(row) !== control.cell || !control.button.isConnected) {
+        control.button.remove();
+        row.classList.remove("gf-row-selected");
+        rowFocusButtons.delete(row);
+        if (selectedRow === row) selectedRow = null;
+      }
+    }
+    for (const [row, cell] of wanted) {
+      if (rowFocusButtons.has(row)) continue;
+      const button = makeButton("", "gf-row-focus");
+      button.setAttribute("aria-label", "Resaltar fila del alumno");
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (active) selectRow(selectedRow === row ? null : row);
+      });
+      cell.prepend(button);
+      rowFocusButtons.set(row, {cell, button});
+    }
+    selectRow(selectedRow);
+  }
+  function restoreRowFocus() {
+    selectRow(null);
+    for (const control of rowFocusButtons.values()) control.button.remove();
+    rowFocusButtons.clear();
+  }
   const nameTextNodes = new Map();
   function restoreNames() {
     for(const [node,original] of nameTextNodes) {
@@ -546,6 +591,7 @@
     applyHeaders();
     integrateMenus();
     formatNames();
+    syncRowFocus();
   }
   density.addEventListener("click", () => {
     compact = !compact;
@@ -583,6 +629,7 @@
     else {
       restoreGroup(); filters.open = false; appearance.open = false;
       restoreNames();
+      restoreRowFocus();
       removeEmailButtons(); status.hidden=true; status.textContent="";
       setExpanded(false); hideEmail = true; focusCell = null;
       clear(); search.value = ""; filter.value = "all";
@@ -604,7 +651,7 @@
     });
   }
   const observer = new MutationObserver(records => {
-    if(records.some(r=>(r.type==="characterData" && nameTextNodes.get(r.target)?.formatted!==r.target.nodeValue) || [...r.addedNodes,...r.removedNodes].some(n=>!(n.nodeType===1 && (n.classList.contains("gf-total-symbol") || n.classList.contains("gf-copy-email")))))) scheduleRefresh();
+    if(records.some(r=>(r.type==="characterData" && nameTextNodes.get(r.target)?.formatted!==r.target.nodeValue) || [...r.addedNodes,...r.removedNodes].some(n=>!(n.nodeType===1 && (n.classList.contains("gf-total-symbol") || n.classList.contains("gf-copy-email") || n.classList.contains("gf-row-focus")))))) scheduleRefresh();
   });
   observer.observe(table, {childList:true, subtree:true, characterData:true});
   const classes = new MutationObserver(records => {

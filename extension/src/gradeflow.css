@@ -279,3 +279,23 @@ table#user-grades.gf-active tr.userrow > :is(th,td).user {
 table#user-grades.gf-active tr.userrow > :is(th,td).user > .d-flex {
   align-items:center !important; min-block-size:0 !important;
 }
+
+/* Row focus uses outlines rather than replacing category or grade colors. */
+table#user-grades.gf-active .gf-row-focus {
+  display:inline-flex; align-items:center; justify-content:center;
+  inline-size:1.15rem; block-size:1.15rem; padding:0;
+  margin-inline-end:.4rem; vertical-align:middle;
+  border:1px solid currentColor; border-radius:50%;
+  background:transparent; color:inherit; cursor:pointer;
+}
+table#user-grades.gf-active .gf-row-focus[aria-pressed="true"]::before {
+  content:""; inline-size:.55rem; block-size:.55rem; border-radius:50%; background:currentColor;
+}
+table#user-grades.gf-active .gf-row-focus:focus-visible {outline:2px solid currentColor; outline-offset:2px;}
+table#user-grades.gf-active tr.gf-row-selected > :is(th,td) {
+  outline:0;
+  box-shadow:inset 0 2px 0 var(--gf-row-accent,#b58a25), inset 0 -2px 0 var(--gf-row-accent,#b58a25) !important;
+}
+table#user-grades.gf-active tr.gf-row-selected > :is(th,td).user {
+  font-weight:700;
+}

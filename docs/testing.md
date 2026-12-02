@@ -106,3 +106,7 @@ Verificar títulos SA largos en categorías de distinta anchura, acceso al menú
 ## 0.2.18
 
 Verificar continuidad del separador vertical desde la cabecera principal hasta las notas, incluso con subtotales ocultos. Comprobar nombres en mayúsculas, tildes, guiones, apóstrofos y espacios; conservar enlaces y menús. Desactivar GradeFlow debe restaurar los textos originales. La capitalización de partículas y nombres especiales sigue una regla uniforme, no una corrección lingüística de nombres propios. Validación real pendiente.
+
+## 0.2.19
+
+Comprobar selector circular a la izquierda del nombre, selección exclusiva, segundo clic para deseleccionar, teclado, desplazamiento horizontal, filtros y restauración. Verificar que se conservan los colores de las notas y categorías, el separador vertical y los enlaces de perfil. La selección se pierde al recargar o sustituirse la fila nativa. Validación visual real pendiente.
