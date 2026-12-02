@@ -4,7 +4,7 @@
 
 GradeFlow es un proyecto de extensión de navegador para mejorar la experiencia de evaluación en Moodle, con especial atención a Aules y a la Formación Profesional. Moodle sigue siendo la única fuente de verdad de las calificaciones oficiales.
 
-**Estado:** v0.1.3, prototipo visual experimental. Pendiente de validación en Aules real.
+**Estado:** v0.2.0, prototipo visual experimental. Pendiente de validación en Aules real.
 
 ## Objetivos
 
@@ -86,3 +86,5 @@ Se pretende publicar como software libre. La licencia concreta queda pendiente d
 ## Instalación del prototipo
 
 Clonar el repositorio, abrir `chrome://extensions` o `edge://extensions`, activar el modo desarrollador y cargar la carpeta `extension` como extensión descomprimida. Abrir el informe del calificador de Aules y pulsar GradeFlow. No requiere compilación. Véase [guía de pruebas](docs/testing.md).
+
+La v0.2 incorpora búsqueda por nombre, filtros basados en indicadores nativos y navegación a categorías. Los filtros solo afectan a las filas cargadas en la página, no a las notas ni a los cálculos del curso. No se pliegan todavía columnas ni se guardan búsquedas.

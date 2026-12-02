@@ -11,6 +11,20 @@
           table.querySelector("tbody tr.heading") &&
           table.querySelector("tbody tr.userrow"))));
     },
+    normalize(text) {
+      return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim();
+    },
+    matchesName(name, query) {
+      const normalized = core.normalize(name);
+      return core.normalize(query).split(/\s+/).every(token => normalized.includes(token));
+    },
+    matchesStatus(states, filter) {
+      if (filter === "all") return true;
+      if (filter === "fail") return states.includes("fail");
+      if (filter === "pass") return states.includes("pass") && !states.includes("fail");
+      if (filter === "unknown") return !states.includes("pass") && !states.includes("fail");
+      return false;
+    },
     gradeState(cell) {
       // Only trust explicit Moodle semantics, never assume a passing threshold.
       const pass = cell.classList.contains("gradepass");

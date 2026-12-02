@@ -36,3 +36,10 @@ table#user-grades.gf-active:not(.gf-compact) > tbody > tr > :is(td, th),
 table#user-grades.gf-active:not(.gf-compact) > thead > tr > th {
   padding: .8rem 1rem !important;
 }
+
+/* Filters affect only student rows and are removed on deactivation. */
+#gradeflow-controls .gf-filters, #gradeflow-controls .gf-nav { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; flex-basis:100%; }
+#gradeflow-controls .gf-nav[hidden] { display:none; }
+#gradeflow-controls .gf-search { flex:1 1 12rem; min-width:0; width:auto; }
+#gradeflow-controls .gf-select { flex:1 1 16rem; min-width:0; width:auto; }
+table#user-grades.gf-active > tbody > tr.userrow.gf-filtered { display:none !important; }

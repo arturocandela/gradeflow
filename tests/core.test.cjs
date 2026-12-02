@@ -26,3 +26,17 @@ test("recognizes Aules tbody-only grader and rejects unknown tables", () => {
   assert.equal(core.isGraderTable(table({rows:true})), false);
   assert.equal(core.isGraderTable(table({head:true,body:false})), false);
 });
+
+test("name search ignores case, accents and word order", () => {
+  assert.equal(core.matchesName("Àlex Persona", "persona alex"), true);
+  assert.equal(core.matchesName("Àlex Persona", "otro"), false);
+  assert.equal(core.matchesName("Àlex Persona", "  "), true);
+});
+test("status filters use only native explicit indicators", () => {
+  assert.equal(core.matchesStatus(["pass","fail"], "fail"), true);
+  assert.equal(core.matchesStatus(["pass","fail"], "pass"), false);
+  assert.equal(core.matchesStatus(["pass",""], "pass"), true);
+  assert.equal(core.matchesStatus([""], "unknown"), true);
+  assert.equal(core.matchesStatus([], "all"), true);
+  assert.equal(core.matchesStatus(["fail"], "unknown"), false);
+});

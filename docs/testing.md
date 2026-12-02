@@ -30,3 +30,7 @@ GradeFlow ya no impone una paleta ni un modo oscuro según el sistema. Usa el bo
 ## 0.1.3
 
 Activar GradeFlow muestra una segunda fila de herramientas, un contador de filas userrow de la página y activa la densidad compacta. El botón permite alternar con una vista cómoda. Desactivar restaura el espaciado nativo. Las reglas de espaciado usan especificidad explícita e important para competir con el tema sin alterar colores ni visibilidad. El contador no representa necesariamente todos los matriculados. Validación visual real pendiente.
+
+## 0.2.0
+
+Validar con la fixture sintética y después en un entorno autorizado: búsqueda con tildes y varios términos, filtros de indicadores nativos, contador de filas, limpiar filtros, alternar densidad, navegar por categorías y volver a Moodle. No confundir un indicador de suspenso en una actividad con suspender el módulo. Los filtros no recalculan totales ni afectan a otras páginas. Comprobar que los encabezados, promedios y controles nativos siguen visibles, y que las filas ocultas originalmente no se muestran. Las categorías se navegan, no se colapsan: el plegado requiere validar colspans y cabeceras multinivel. No se persisten búsquedas. Probar Dark Reader y modo de edición nativo; se recomienda utilizar filtros en modo consulta.

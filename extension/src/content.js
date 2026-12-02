@@ -3,62 +3,121 @@
   const core = globalThis.GradeFlowCore;
   if (!core || !core.isGraderPath(location.pathname)) return;
   const tables = document.querySelectorAll("table#user-grades");
-  // Unknown layouts must remain untouched.
   if (tables.length !== 1) return;
   const table = tables[0];
   if (!core.isGraderTable(table) || document.getElementById("gradeflow-controls")) return;
 
-  const bar = document.createElement("div");
+  const create = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const makeButton = (text, cls = "btn btn-outline-secondary") => {
+    const node = create("button", cls, text);
+    node.type = "button";
+    return node;
+  };
+  const bar = create("div");
   bar.id = "gradeflow-controls";
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn btn-outline-primary";
-  button.textContent = "Activar GradeFlow";
+  const button = makeButton("Activar GradeFlow", "btn btn-outline-primary");
   button.setAttribute("aria-pressed", "false");
-  const status = document.createElement("span");
-  status.setAttribute("role", "status");
-  status.textContent = "Vista original · mejora visual experimental";
-  const tools = document.createElement("div");
-  tools.className = "gf-tools";
+  const status = create("span", "", "Vista original · mejora visual experimental");
+  const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const density = document.createElement("button");
-  density.type = "button";
-  density.className = "btn btn-outline-secondary";
-  density.textContent = "Vista cómoda";
+  const label = create("strong", "", "GradeFlow 0.2.0");
+  const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
-  const count = document.createElement("span");
-  count.className = "gf-count";
-  const label = document.createElement("strong");
-  label.textContent = "GradeFlow 0.1.3";
-  tools.append(label, density, count);
+  const count = create("span", "gf-count");
+  count.setAttribute("role", "status");
+  const search = create("input", "form-control gf-search");
+  search.type = "search";
+  search.placeholder = "Buscar alumnado";
+  search.autocomplete = "off";
+  search.setAttribute("aria-label", "Buscar por nombre del alumnado");
+  const filter = create("select", "form-select gf-select");
+  filter.setAttribute("aria-label", "Filtrar por indicadores visibles de Moodle");
+  for (const [value, text] of [
+    ["all", "Todas las filas"],
+    ["fail", "Con algún indicador de suspenso"],
+    ["pass", "Con aprobado y sin suspensos marcados"],
+    ["unknown", "Sin indicadores de aprobado/suspenso"]
+  ]) {
+    const option = create("option", "", text);
+    option.value = value;
+    filter.append(option);
+  }
+  const reset = makeButton("Limpiar filtros");
+  const category = create("select", "form-select gf-select");
+  category.setAttribute("aria-label", "Ir a una categoría");
+  const jump = makeButton("Ir a categoría");
+  const nav = create("div", "gf-nav");
+  nav.append(category, jump);
+  const filters = create("div", "gf-filters");
+  filters.append(search, filter, reset);
+  tools.append(label, density, count, filters, nav);
   bar.append(button, status, tools);
-  // Aules initially hides the table while its own grader initializes.
-  // Put the toolbar outside the native scroll container, and never unhide the table ourselves.
   const anchor = table.closest(".gradeparent") || table;
   anchor.parentNode.insertBefore(bar, anchor);
 
   let active = false;
   let compact = true;
+  let categories = [];
   const decorated = new Set();
+  const filtered = new Set();
+  const rows = () => Array.from(table.querySelectorAll("tbody tr.userrow"));
+  const nativeVisible = row => !row.hidden && !row.classList.contains("d-none") && row.style.display !== "none";
   function clear() {
     table.classList.remove("gf-active", "gf-compact");
-    for (const cell of decorated) {
-      cell.classList.remove("gf-pass", "gf-fail");
-    }
+    for (const cell of decorated) cell.classList.remove("gf-pass", "gf-fail");
+    for (const row of filtered) row.classList.remove("gf-filtered");
     decorated.clear();
+    filtered.clear();
+  }
+  function applyFilters() {
+    for (const row of filtered) row.classList.remove("gf-filtered");
+    filtered.clear();
+    if (!active) return;
+    let visible = 0, total = 0;
+    for (const row of rows()) {
+      if (!nativeVisible(row)) continue;
+      total++;
+      const name = row.querySelector("th.user, td.user, th[scope='row']");
+      const states = Array.from(row.querySelectorAll("td.gradepass, td.gradefail"), cell => core.gradeState(cell));
+      // Unknown name layout: fail open rather than hide a potentially relevant student.
+      const match = (!name || core.matchesName(name.textContent, search.value)) && core.matchesStatus(states, filter.value);
+      if (match) visible++;
+      else { row.classList.add("gf-filtered"); filtered.add(row); }
+    }
+    count.textContent = visible + " de " + total + " filas de alumnado en esta página";
+  }
+  function updateCategories() {
+    const previous = category.value;
+    categories = Array.from(table.querySelectorAll("th.category")).filter(cell =>
+      cell.textContent.trim() && !cell.hidden && !cell.classList.contains("d-none") && !cell.closest("[hidden], .d-none"));
+    category.replaceChildren();
+    const placeholder = create("option", "", "Seleccionar categoría");
+    placeholder.value = "";
+    category.append(placeholder);
+    categories.forEach((cell, index) => {
+      const option = create("option", "", cell.textContent.trim().replace(/\s+/g, " ").slice(0, 160));
+      option.value = String(index + 1);
+      category.append(option);
+    });
+    if (Array.from(category.options).some(option => option.value === previous)) category.value = previous;
+    nav.hidden = categories.length === 0;
+    jump.disabled = !category.value;
   }
   function decorate() {
     clear();
     table.classList.add("gf-active");
     table.classList.toggle("gf-compact", compact);
-    count.textContent = table.querySelectorAll("tbody tr.userrow").length + " filas de alumnado en esta página";
     for (const cell of table.querySelectorAll("td.gradepass, td.gradefail")) {
       const state = core.gradeState(cell);
-      if (state) {
-        cell.classList.add("gf-" + state);
-        decorated.add(cell);
-      }
+      if (state) { cell.classList.add("gf-" + state); decorated.add(cell); }
     }
+    applyFilters();
+    updateCategories();
   }
   density.addEventListener("click", () => {
     compact = !compact;
@@ -66,19 +125,39 @@
     density.textContent = compact ? "Vista cómoda" : "Vista compacta";
     density.setAttribute("aria-pressed", String(compact));
   });
-  // Moodle's original forms and event handlers remain intact.
+  search.addEventListener("input", applyFilters);
+  filter.addEventListener("change", applyFilters);
+  reset.addEventListener("click", () => {
+    search.value = ""; filter.value = "all"; applyFilters(); search.focus();
+  });
+  category.addEventListener("change", () => { jump.disabled = !category.value; });
+  jump.addEventListener("click", () => {
+    const cell = categories[Number(category.value) - 1];
+    if (active && cell && cell.isConnected) cell.scrollIntoView({block:"nearest", inline:"center", behavior:"auto"});
+  });
   button.addEventListener("click", () => {
     active = !active;
     tools.hidden = !active;
-    if (active) decorate(); else clear();
+    if (active) decorate();
+    else {
+      clear(); search.value = ""; filter.value = "all";
+      categories = []; category.replaceChildren(); count.textContent = "";
+    }
     button.setAttribute("aria-pressed", String(active));
     button.textContent = active ? "Volver a Moodle" : "Activar GradeFlow";
-    status.textContent = active
-      ? "GradeFlow · solo presentación; controles originales de Moodle"
-      : "Vista original · mejora visual experimental";
+    status.textContent = active ? "GradeFlow · filtros locales · sin modificar notas" : "Vista original · mejora visual experimental";
   });
-  // Refresh marks when Moodle updates cells, but do not observe our own classes.
   const observer = new MutationObserver(() => { if (active) decorate(); });
-  observer.observe(table, { childList: true, subtree: true });
-  window.addEventListener("pagehide", () => observer.disconnect(), { once: true });
+  observer.observe(table, {childList:true, subtree:true, characterData:true});
+  // Native class changes (including the initial d-none removal) are relevant;
+  // ignore all changes caused solely by GradeFlow itself.
+  const classes = new MutationObserver(records => {
+    if (!active) return;
+    const native = value => String(value || "").split(/\s+/).filter(c => c && !c.startsWith("gf-")).sort().join(" ");
+    if (records.some(r => native(r.oldValue) !== native(r.target.getAttribute("class")))) decorate();
+  });
+  classes.observe(table, {attributes:true, attributeFilter:["class"], attributeOldValue:true, subtree:true});
+  window.addEventListener("pagehide", event => {
+    if (!event.persisted) { observer.disconnect(); classes.disconnect(); }
+  });
 })();
