@@ -114,3 +114,7 @@ Comprobar selector circular a la izquierda del nombre, selección exclusiva, seg
 ## 0.3.0-beta.1
 
 Antes de distribuir, verificar en un curso sintético: activar/desactivar, cambios de grupos, paginación, menús y teclado, notas bloqueadas, modo edición, subtotal con fórmula especial, tema claro y oscuro, y ausencia de peticiones propias. Las pruebas unitarias y de sintaxis son condición de publicación automática; no certifican la integración real. La licencia queda pendiente de elección.
+
+## 0.3.0-beta.2
+
+Probar tests/hierarchy-fixture.html mediante el método local documentado. Comparar organización SA anterior y RA con evaluación continua, recuperación, actividades sin código y códigos discordantes. Los colores deben seguir la categoría contenedora, no el código de actividad. Comprobar totales de recuperación, indicadores de ocultación nativos, modo sin colores, edición y restauración. No se amplía la ocultación de subtotales. Pruebas de integración pendientes.

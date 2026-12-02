@@ -104,3 +104,18 @@ test("visual name title case preserves accents and separators",()=>{
  assert.equal(core.titleName("D'ALBA DE LA FONT"),"D'Alba De La Font");
  assert.equal(core.titleName("JOAN"),"Joan");
 });
+
+test("hierarchy uses containment rather than activity code and keeps recovery separate",()=>{
+ const c=(start,end,row,name)=>({start,end,row,label:core.parseLabel(name)});
+ const ra=c(1,8,1,"RA1"), continuous=c(1,6,2,"Ev. Continua RA1"), ap=c(1,4,3,"AP RA1"), recovery=c(6,7,2,"Rec. RA1"), next=c(8,10,1,"RA2");
+ const activity=c(1,2,4,"AP-Q.9.1.1"), subtotal={...c(5,6,4,"Total Ev. Continua RA1"),total:true}, total={...c(7,8,4,"Total RA1"),total:true};
+ const model=core.hierarchy([ra,continuous,ap,recovery,next],[activity,subtotal,total]);
+ const get=e=>model.find(x=>x.entry===e);
+ assert.equal(get(activity).root,ra); assert.equal(get(activity).depth,3);
+ assert.equal(get(recovery).root,ra); assert.equal(get(subtotal).majorTotal,false);
+ assert.equal(get(total).majorTotal,true); assert.equal(get(next).root,next);
+});
+test("hierarchy fails open on crossing anchors",()=>{
+ const a={start:1,end:5,row:1,label:core.parseLabel("SA1")}, b={start:3,end:7,row:1,label:core.parseLabel("RA2")}, leaf={start:3,end:4,row:2};
+ assert.equal(core.hierarchy([a,b],[leaf]).find(x=>x.entry===leaf).root,null);
+});

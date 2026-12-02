@@ -292,3 +292,8 @@ table#user-grades.gf-active tr.gf-row-selected > :is(th,td) {
 table#user-grades.gf-active tr.gf-row-selected > :is(th,td).user {
   font-weight:700;
 }
+
+/* Nested category tints derive from structural depth. */
+table#user-grades.gf-active th.gf-hierarchy-depth.gf-sub-header {
+  background-image:linear-gradient(color-mix(in srgb,var(--gf-custom-accent,var(--gf-accent)) var(--gf-depth-tint,10%),transparent),color-mix(in srgb,var(--gf-custom-accent,var(--gf-accent)) var(--gf-depth-tint,10%),transparent));
+}

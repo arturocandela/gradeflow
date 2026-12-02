@@ -2,7 +2,7 @@
 
 > A better gradebook experience for Moodle.
 
-**Primera beta experimental: v0.3.0-beta.1.** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
+**Rama de desarrollo: v0.3.0-beta.2 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
 
 ## Funciones disponibles
 
@@ -50,3 +50,5 @@ La elección de licencia queda pendiente de confirmación del titular. Hasta ent
 
 - [Moodle Gradebook](https://docs.moodle.org/en/Gradebook)
 - [Chrome content scripts](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts)
+
+La beta 2 inicia la interpretación estructural de categorías bajo encabezados SA/RA reconocidos. No es todavía un modelo genérico de toda organización Moodle. La relación curricular entre actividades y RA deberá ser explícita.

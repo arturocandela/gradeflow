@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-beta.2 — desarrollo experimental
+
+- Herencia cromática por contención de categorías SA/RA reconocidas, independientemente de los códigos de actividades descendientes.
+- Soporte visual inicial para categorías de evaluación continua y recuperación con varios niveles.
+- Fixture sintética y pruebas de jerarquías ambiguas. No se infieren dependencias curriculares ni se modifica el cálculo de notas.
+
+
 ## 0.3.0-beta.1 — primera beta pública experimental
 
 - Interfaz compacta del calificador de Aules, reversible y basada en el DOM nativo.

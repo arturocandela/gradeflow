@@ -27,6 +27,29 @@
         qualifyingHint:/^(PO|AA)(-Q)?$|^(AP|PI)-Q$/.test(prefix),
         total:/^Total\b/i.test(full), full};
     },
+    // Structural ownership for presentation only, not curriculum mapping.
+    hierarchy(categories, leaves) {
+      const valid = e => Number.isInteger(e.start) && Number.isInteger(e.end) && Number.isInteger(e.row) && e.start < e.end;
+      const cats = categories.filter(valid);
+      const contains = (a,b) => a.start <= b.start && a.end >= b.end && a.row < b.row;
+      const anchors = cats.filter(c => c.label && !c.label.instrument && !c.label.total);
+      const rootFor = e => {
+        const candidates = anchors.filter(a => a === e || contains(a,e)).sort((a,b)=>a.row-b.row);
+        if (!candidates.length) return null;
+        const root = candidates[0];
+        if (candidates.some(a=>a!==root && !contains(root,a))) return null;
+        if (anchors.some(a=>a!==root && a.start<root.end && a.end>root.start && !contains(root,a) && !contains(a,root))) return null;
+        return root;
+      };
+      return [...cats,...leaves.filter(valid)].map(e=>{
+        const root=rootFor(e);
+        if (!root) return {entry:e,root:null,depth:0,majorTotal:false};
+        const depth=cats.filter(c=>c!==root && contains(root,c) && contains(c,e)).length + (e===root?0:1);
+        const majorTotal=!!(e.total && e.label?.total && !e.label.instrument &&
+          e.label.group===root.label.group && e.end===root.end);
+        return {entry:e,root,depth,majorTotal};
+      });
+    },
     emailAddress(text) {
       const address=String(text||"").trim();
       return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address) ? address : null;

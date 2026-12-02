@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.1";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -337,10 +337,11 @@
   function restoreHeaders() {
     restoreMenus();
     for (const cell of styledHeaders) {
-      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total","gf-sub-header","gf-gap-tint","gf-major-header","gf-any-title","gf-block-end","gf-total-band","gf-total-upper","gf-header-end");
+      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total","gf-sub-header","gf-gap-tint","gf-major-header","gf-any-title","gf-block-end","gf-total-band","gf-total-upper","gf-header-end","gf-hierarchy-depth");
       for (let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
       cell.removeAttribute("data-gf-label");
       cell.style.removeProperty("--gf-custom-accent");
+      cell.style.removeProperty("--gf-depth-tint");
       cell.classList.remove("gf-column-color","gf-total-compact");
       for (const marker of cell.querySelectorAll(":scope > .gf-total-symbol")) marker.remove();
     }
@@ -443,6 +444,49 @@
             const input=colorInputs.get(p.instrument.replace(/-Q$/,"")); if(input) e.cell.style.setProperty("--gf-custom-accent",input.value);
           }
           if (colorMode.value==="column") e.cell.classList.add("gf-column-color","gf-palette-"+((p.number-1+8)%8));
+        }
+      }
+      // Inherit color from actual header containment, not descendant codes.
+      if(grid && colorMode.value!=="off") {
+        const catEntries=grid.entries.filter(e=>e.cell.matches("th.category")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell))}));
+        const leafEntries=grid.entries.filter(e=>e.cell.parentElement.classList.contains("heading") && e.end-e.start===1 &&
+          !e.cell.matches(".user,.userfield,.c0,.topleft")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell)),total:/^Total\b/i.test(headerLabel(e.cell))}));
+        const model=core.hierarchy(catEntries,leafEntries);
+        const leafOwners=new Map();
+        const recolor=(cell,owner)=>{
+          styledHeaders.add(cell);
+          for(let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
+          cell.classList.add("gf-palette-"+((owner.label.number-1+8)%8));
+        };
+        for(const item of model) {
+          const {entry,root,depth,majorTotal}=item;
+          if(!root) continue;
+          const cell=entry.cell;
+          recolor(cell,root);
+          if(catEntries.includes(entry)) {
+            cell.classList.add("gf-header-color");
+            if(entry!==root) {
+              cell.classList.remove("gf-major-header");
+              cell.classList.add("gf-sub-header","gf-hierarchy-depth");
+              cell.style.setProperty("--gf-depth-tint",Math.max(5,14-depth*3)+"%");
+            }
+          } else {
+            leafOwners.set(entry.start,item);
+            cell.classList.add("gf-header-color");
+            if(!majorTotal) {
+              cell.classList.remove("gf-major-header");
+              cell.classList.add("gf-sub-header");
+            }
+          }
+        }
+        for(const e of grid.entries) {
+          if(e.end-e.start!==1 || !e.cell.matches("tr.userrow td.grade,tr.userrow td.gradecell")) continue;
+          const item=leafOwners.get(e.start);
+          if(!item || colorMode.value!=="column") continue;
+          recolor(e.cell,item.root);
+          e.cell.classList.add("gf-column-color");
+          e.cell.classList.toggle("gf-major-total",item.majorTotal);
+          e.cell.classList.toggle("gf-block-end",item.majorTotal);
         }
       }
       applyColumns();
