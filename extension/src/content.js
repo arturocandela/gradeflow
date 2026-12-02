@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.16";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.17";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -286,7 +286,7 @@
       item.target.removeEventListener("click",item.open);
       item.target.removeEventListener("keydown",item.key);
       item.trigger.classList.remove("gf-native-menu-hidden");
-      item.target.classList.remove("gf-menu-target");
+      item.target.classList.remove("gf-menu-target","gf-major-menu-integrated");
       for(const [name,value] of item.attrs) {
         if(value===null) item.target.removeAttribute(name); else item.target.setAttribute(name,value);
       }
@@ -300,7 +300,7 @@
       if(cell.matches(".user,.userfield,.topleft,.c0")) continue;
       if(cell.matches(".gf-total-header") && !cell.matches(".gf-total-compact")) continue;
       const isGrade=cell.parentElement.classList.contains("userrow");
-      const triggers=Array.from(cell.querySelectorAll('button.cellmenubtn, [data-bs-toggle="dropdown"], [data-toggle="dropdown"], a[data-action="toggle"], button[data-action="toggle"]')).filter(t=>!t.closest(".dropdown-menu") && t.closest("td,th")===cell);
+      const triggers=Array.from(cell.querySelectorAll('button.cellmenubtn, [data-bs-toggle="dropdown"], [data-toggle="dropdown"], a[data-action="toggle"], button[data-action="toggle"], [role="button"][aria-haspopup="true"], [aria-haspopup="menu"][data-action]')).filter(t=>!t.closest(".dropdown-menu") && t.closest("td,th")===cell);
       if(triggers.length!==1) continue;
       const trigger=triggers[0];
       const upper=upperTotals.get(cell);
@@ -311,7 +311,8 @@
       const target=cell.matches(".gf-total-compact") ? (upper?.querySelector(".gf-total-symbol") || cell.querySelector(".gf-total-symbol")) : isGrade ? cell.querySelector(".gradevalue") : cell.querySelector(".gradeitemheader,.categoryname,.gradeitemname") || (cell.matches("th.category") ? cell : null);
       if(!target || target===trigger || target.contains(trigger) && target!==cell || trigger.contains(target) || !target.textContent.trim()) continue;
       // Preserve actual activity links: click the header background for its menu.
-      const surface=target.closest("a[href]") ? cell : target;
+      const majorCategory=cell.matches("th.category.gf-major-header:not(.gf-total-header)");
+      const surface=majorCategory || target.closest("a[href]") ? cell : target;
       const attrs=new Map(["tabindex","role","aria-haspopup","title","aria-hidden","aria-label"].map(name=>[name,surface.getAttribute(name)]));
       const open=event=>{
         if(!active || !trigger.isConnected || trigger.disabled) return;
@@ -328,6 +329,7 @@
       surface.addEventListener("click",open);
       surface.addEventListener("keydown",key);
       trigger.classList.add("gf-native-menu-hidden");
+      if(majorCategory) cell.classList.add("gf-major-menu-integrated");
       integratedMenus.set(cell,{target:surface,trigger,attrs,open,key});
     }
   }

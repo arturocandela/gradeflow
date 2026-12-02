@@ -98,3 +98,7 @@ Comparar el fondo de la cabecera principal, las dos celdas superiores del total 
 ## 0.2.16
 
 Comprobar que la celda del símbolo x̄ no tiene un segundo degradado sobre el fondo sólido y coincide con el resto de la banda del total. Verificar ambos temas y el menú original. Validación visual real pendiente.
+
+## 0.2.17
+
+Verificar títulos SA largos en categorías de distinta anchura, acceso al menú mediante la cabecera y teclado, y centrado vertical de notas y totales en filas de distinta altura. Comprobar modo edición y restauración. Si no se identifica un único disparador, conservar los tres puntos originales. Validación visual real pendiente.

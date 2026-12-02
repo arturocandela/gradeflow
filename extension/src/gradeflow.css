@@ -244,3 +244,26 @@ table#user-grades.gf-active th.gf-total-band.gf-header-color {
 table#user-grades.gf-active .gf-total-upper > .gf-total-symbol {
   background:transparent !important;
 }
+
+/* Major categories span multiple logical columns: use their actual available
+   width rather than the fixed 12rem clipping used for individual activities. */
+table#user-grades.gf-active th.category.gf-major-header:not(.gf-total-header) :is(a.gradeitemheader,.gradeitemheader,.gradeitemname,.categoryname) {
+  max-inline-size:100% !important; min-inline-size:0;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+table#user-grades.gf-active th.category.gf-major-menu-integrated:not(.gf-total-header) :is(a.gradeitemheader,.gradeitemheader,.gradeitemname,.categoryname) {
+  display:block; inline-size:100%; max-inline-size:100% !important;
+}
+table#user-grades.gf-active th.category.gf-major-menu-integrated:hover { text-decoration:none; }
+/* Center numeric values vertically without changing their right alignment.
+   Avoid changing editable cells or the positioning of native menus. */
+table#user-grades.gf-active tr.userrow > td:is(.grade,.gradecell) {
+  vertical-align:middle !important; text-align:end !important;
+}
+table#user-grades.gf-active tr.userrow > td:is(.grade,.gradecell) > .d-flex:not(:has(input,select,textarea)) {
+  min-block-size:0 !important; block-size:auto !important;
+  align-items:center !important;
+}
+table#user-grades.gf-active tr.userrow > td:is(.grade,.gradecell) .gradevalue {
+  vertical-align:middle; line-height:1.25;
+}
