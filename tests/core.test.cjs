@@ -40,3 +40,11 @@ test("status filters use only native explicit indicators", () => {
   assert.equal(core.matchesStatus([], "all"), true);
   assert.equal(core.matchesStatus(["fail"], "unknown"), false);
 });
+
+test("logical grid handles rowspan and colspan", () => {
+  const a={rowSpan:2,colSpan:1}, b={rowSpan:1,colSpan:2}, c={rowSpan:1,colSpan:1}, d={rowSpan:1,colSpan:1};
+  const g=core.grid([{cells:[a,b]},{cells:[c,d]}]);
+  assert.equal(g.width,3); assert.equal(g.entries.find(e=>e.cell===c).start,1);
+  assert.equal(g.entries.find(e=>e.cell===d).end,3);
+  assert.equal(core.grid([{cells:[a,b]},{cells:[c]}]),null);
+});

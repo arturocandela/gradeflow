@@ -38,3 +38,7 @@ Validar con la fixture sintética y después en un entorno autorizado: búsqueda
 ## 0.2.1
 
 Comprobar barra compacta, apertura/cierre de filtros y restauración de la vista. En un curso de prueba con grupos, comprobar que el formulario nativo de selección se integra solo si su estructura es reconocida y que la selección realiza la navegación nativa, con los permisos originales. En cursos sin grupos no debe aparecer un selector inventado. Si la estructura no coincide, el selector original permanece en su sitio. Validación real pendiente; la captura disponible no contiene selector de grupos. No se altera el modo de grupos del curso.
+
+## 0.2.2
+
+Validar ocultación del correo, enfoque de una categoría, restauración de colspans y modo ampliado (Escape para salir). Probar con cabeceras multinivel y datos sintéticos, categorías de distinta anchura, filtros y Dark Reader. El mapa lógico rechaza tablas irregulares, con colgroup o varias secciones; en ese caso se deshabilitan controles de columnas. El modo ampliado es una superposición CSS, no fullscreen del navegador; comprobar que la barra no tapa el contenido, especialmente a distintos tamaños. El plegado independiente de categorías queda pendiente. No se modifican notas ni controles de Moodle.

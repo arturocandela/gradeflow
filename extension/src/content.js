@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.1";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.2";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -52,7 +52,9 @@
   category.setAttribute("aria-label", "Ir a una categoría");
   const jump = makeButton("Ir a categoría");
   const nav = create("div", "gf-nav");
-  nav.append(category, jump);
+  const focus = makeButton("Enfocar");
+  focus.setAttribute("aria-pressed", "false");
+  nav.append(category, jump, focus);
   const filters = create("details", "gf-advanced");
   const summary = create("summary", "", "Filtros");
   const panel = create("div", "gf-filters");
@@ -60,7 +62,11 @@
   filters.append(summary, panel);
   const groupSlot = create("div", "gf-group");
   groupSlot.hidden = true;
-  tools.append(label, groupSlot, nav, count, density, filters);
+  const email = makeButton("Ocultar correo");
+  email.setAttribute("aria-pressed", "false");
+  const expand = makeButton("Ampliar");
+  expand.setAttribute("aria-pressed", "false");
+  tools.append(label, groupSlot, nav, count, density, email, expand, filters);
   bar.append(button, status, tools);
   const anchor = table.closest(".gradeparent") || table;
   anchor.parentNode.insertBefore(bar, anchor);
@@ -91,11 +97,60 @@
   let active = false;
   let compact = true;
   let categories = [];
+  let hideEmail = false, focusCell = null, expanded = false;
+  const changed = new Map();
+  function restoreColumns() {
+    for (const [cell, original] of changed) {
+      cell.classList.remove("gf-column-hidden");
+      if (original === null) cell.removeAttribute("colspan");
+      else cell.setAttribute("colspan", original);
+    }
+    changed.clear();
+  }
+  function applyColumns() {
+    restoreColumns();
+    // Reject split/irregular layouts instead of guessing column alignment.
+    const grid = table.tBodies.length === 1 && !table.tHead && !table.tFoot &&
+      !table.querySelector("colgroup") ? core.grid(Array.from(table.tBodies[0].rows)) : null;
+    const heading = grid && grid.entries.filter(e => e.cell.parentElement.classList.contains("heading"));
+    const mail = heading && heading.filter(e => e.cell.classList.contains("useremail"));
+    const identity = heading && heading.filter(e => e.cell.classList.contains("userfield") ||
+      e.cell.classList.contains("c0") || e.cell.classList.contains("user"));
+    const target = grid && grid.entries.find(e => e.cell === focusCell);
+    email.disabled = !grid || !mail.length;
+    focus.disabled = !grid || !category.value || !identity.length;
+    if (email.disabled) hideEmail = false;
+    if (!target || !identity.length) focusCell = null;
+    email.textContent = hideEmail ? "Mostrar correo" : "Ocultar correo";
+    email.setAttribute("aria-pressed", String(hideEmail));
+    focus.textContent = focusCell ? "Ver todo" : "Enfocar";
+    focus.setAttribute("aria-pressed", String(!!focusCell));
+    if (!grid || (!hideEmail && !focusCell)) return;
+    const keep = Array.from({length:grid.width}, (_, i) =>
+      (!focusCell || (i >= target.start && i < target.end) ||
+        identity.some(e => i >= e.start && i < e.end)) &&
+      (!hideEmail || !mail.some(e => i >= e.start && i < e.end)));
+    for (const {cell,start,end} of grid.entries) {
+      const n = keep.slice(start,end).filter(Boolean).length;
+      if (n === end-start) continue;
+      changed.set(cell, cell.getAttribute("colspan"));
+      if (!n) cell.classList.add("gf-column-hidden");
+      else cell.colSpan = n;
+    }
+  }
+  function setExpanded(value) {
+    expanded = value;
+    anchor.classList.toggle("gf-expanded", value);
+    bar.classList.toggle("gf-expanded-bar", value);
+    expand.textContent = value ? "Reducir" : "Ampliar";
+    expand.setAttribute("aria-pressed", String(value));
+  }
   const decorated = new Set();
   const filtered = new Set();
   const rows = () => Array.from(table.querySelectorAll("tbody tr.userrow"));
   const nativeVisible = row => !row.hidden && !row.classList.contains("d-none") && row.style.display !== "none";
   function clear() {
+    restoreColumns();
     table.classList.remove("gf-active", "gf-compact");
     for (const cell of decorated) cell.classList.remove("gf-pass", "gf-fail");
     for (const row of filtered) row.classList.remove("gf-filtered");
@@ -146,6 +201,7 @@
     }
     applyFilters();
     updateCategories();
+    applyColumns();
   }
   density.addEventListener("click", () => {
     compact = !compact;
@@ -158,7 +214,20 @@
   reset.addEventListener("click", () => {
     search.value = ""; filter.value = "all"; applyFilters(); search.focus();
   });
-  category.addEventListener("change", () => { jump.disabled = !category.value; });
+  category.addEventListener("change", () => {
+    jump.disabled = !category.value;
+    if (focusCell) { focusCell = categories[Number(category.value)-1] || null; }
+    applyColumns();
+  });
+  email.addEventListener("click", () => { hideEmail = !hideEmail; applyColumns(); });
+  focus.addEventListener("click", () => {
+    focusCell = focusCell ? null : categories[Number(category.value)-1] || null;
+    applyColumns();
+  });
+  expand.addEventListener("click", () => setExpanded(!expanded));
+  document.addEventListener("keydown", event => {
+    if (expanded && event.key === "Escape") setExpanded(false);
+  });
   jump.addEventListener("click", () => {
     const cell = categories[Number(category.value) - 1];
     if (active && cell && cell.isConnected) cell.scrollIntoView({block:"nearest", inline:"center", behavior:"auto"});
@@ -169,6 +238,7 @@
     if (active) { mountGroup(); decorate(); }
     else {
       restoreGroup(); filters.open = false;
+      setExpanded(false); hideEmail = false; focusCell = null;
       clear(); search.value = ""; filter.value = "all";
       categories = []; category.replaceChildren(); count.textContent = "";
     }

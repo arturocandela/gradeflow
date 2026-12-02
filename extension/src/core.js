@@ -25,6 +25,33 @@
       if (filter === "unknown") return !states.includes("pass") && !states.includes("fail");
       return false;
     },
+    // Build logical column coordinates, accounting for both kinds of spans.
+    grid(rows) {
+      const occupied = [], entries = [];
+      let width = 0;
+      for (let r = 0; r < rows.length; r++) {
+        occupied[r] ||= [];
+        let col = 0;
+        for (const cell of rows[r].cells) {
+          while (occupied[r][col]) col++;
+          const span = cell.colSpan || 1;
+          const height = cell.rowSpan || (cell.rowSpan === 0 ? rows.length - r : 1);
+          if (col + span > 4096 || r + height > rows.length) return null;
+          for (let y = r; y < r + height; y++) {
+            occupied[y] ||= [];
+            for (let x = col; x < col + span; x++) {
+              if (occupied[y][x]) return null;
+              occupied[y][x] = true;
+            }
+          }
+          entries.push({cell, start:col, end:col+span, row:r});
+          col += span;
+          width = Math.max(width, col);
+        }
+      }
+      if (!occupied.every(row => row.length === width && row.filter(Boolean).length === width)) return null;
+      return {entries,width};
+    },
     gradeState(cell) {
       // Only trust explicit Moodle semantics, never assume a passing threshold.
       const pass = cell.classList.contains("gradepass");
