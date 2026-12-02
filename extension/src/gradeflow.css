@@ -166,3 +166,20 @@ table#user-grades.gf-active th.category.gf-major-header.gf-header-color:not(.gf-
 table#user-grades.gf-active th.gf-sub-header,
 table#user-grades.gf-active tr.heading th.gf-header-color,
 table#user-grades.gf-active tr.heading th.gf-any-title { border-block-start:0 !important; }
+
+/* Remove both sides of the internal header seams, not the major top accent. */
+table#user-grades.gf-active th.category.gf-major-header.gf-header-color:not(.gf-total-header),
+table#user-grades.gf-active th.gf-sub-header,
+table#user-grades.gf-active .gf-gap-tint {
+  border-block-end:0 !important;
+}
+table#user-grades.gf-active th.gf-sub-header,
+table#user-grades.gf-active .gf-gap-tint,
+table#user-grades.gf-active tr.heading > :is(th,td) {
+  border-block-start:0 !important;
+}
+/* Use an inset accent independent of collapsed table border conflict resolution. */
+table#user-grades.gf-active th.category.gf-major-header.gf-header-color:not(.gf-total-header) {
+  border-block-start:0 !important;
+  box-shadow:inset 0 3px 0 var(--gf-accent) !important;
+}
