@@ -223,3 +223,13 @@ table#user-grades.gf-active .gf-total-upper:not(.gf-total-band) > .gf-total-symb
 table#user-grades.gf-active th.gf-total-band.gf-total-upper .gf-total-symbol.gf-menu-target {
   transform:none;
 }
+
+/* Match the complete background, not just the translucent overlay: native
+   Moodle header and total cells can have different underlying backgrounds. */
+table#user-grades.gf-active th.category.gf-major-header.gf-header-color:not(.gf-total-header),
+table#user-grades.gf-active th.gf-total-band.gf-header-color,
+table#user-grades.gf-active .gf-gap-tint,
+table#user-grades.gf-active td.gf-major-total.gf-column-color {
+  background-color:color-mix(in srgb,var(--gf-accent) 20%,var(--bs-body-bg,Canvas)) !important;
+  background-image:none !important;
+}

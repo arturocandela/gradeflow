@@ -90,3 +90,7 @@ Comprobar continuidad cromática de la cabecera del total y hueco superior, clic
 ## 0.2.14
 
 Comprobar alineación vertical de x̄ con subcategorías, apertura por clic y teclado, cambio de foco, ocultación de columnas, restauración y ausencia de símbolos duplicados. Si no hay celda superior inequívoca o disparador único, conservar la presentación anterior. Validación en Aules pendiente.
+
+## 0.2.15
+
+Comparar el fondo de la cabecera principal, las dos celdas superiores del total y los valores del total en modo claro y Dark Reader. Se usa una única mezcla con el fondo del tema, no una capa translúcida sobre fondos distintos. Verificar contraste y modo sin colores. Pendiente de comprobación visual en Aules.
