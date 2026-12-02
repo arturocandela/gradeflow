@@ -23,3 +23,7 @@ La tabla permite añadir y eliminar relaciones, editar códigos y porcentajes y 
 ## Vista RA (beta 3.3)
 
 Vista → Vista por RA abre una instantánea temporal, sin alterar el calificador. Se reconstruyen las coordenadas originales sin mutar spans; solo se leen celdas de nota con un gradevalue numérico inequívoco, excluyendo metadatos de ocultación nativa y modo de edición. Un RA muestra una estimación con asterisco solo si todos sus instrumentos tienen valor y atributos explícitos data-grademin=0 y data-grademax=10. En ausencia de esa evidencia se muestran valores originales y no se calcula el RA. No incorpora reglas de recuperación, aprobado ni redondeo oficial. No presupone escala 0–10; las variantes HTML no reconocidas fallan de forma conservadora. La vista solo incluye filas visibles de la página y se borra al cerrar.
+
+## Importación XLSX (beta 3.4)
+
+Plantilla reconocida: Formació en Centre; filas 1 SA (incluidas celdas combinadas), 3 Activitat, 4 RA numérico único, 5 peso absoluto como fracción Excel. Repetir instrumento en distintas columnas permite pesos distintos por RA. No interpreta listas ambiguas de RA, fórmulas en la estructura, criterios, recuperaciones o formación en empresa de peso cero. Se revisan nombres y jerarquía existentes individualmente; las decisiones son orientativas y no escriben en Moodle. Cargar sustituye solo el borrador tras confirmación; Guardar modelo es otra acción explícita. Los vínculos siguen siendo manuales. No se guardan títulos ni decisiones. Requiere navegador compatible con DecompressionStream deflate-raw.

@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.3";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.4";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -146,7 +146,63 @@
   }
   editorHead.append(editorHeader);editorTable.append(editorHead,editorBody);
   const editorWrap=create("div","gf-editor-wrap");editorWrap.append(editorTable);
-  editorToolbar.append(addInstrument,textMode);
+  const importButton=makeButton("Importar Excel");
+  const importFile=create("input");importFile.type="file";importFile.accept=".xlsx";importFile.hidden=true;
+  const importReview=create("section","gf-import-review");importReview.hidden=true;
+  let importToken=0;
+  importButton.addEventListener("click",()=>importFile.click());
+  importFile.addEventListener("change",async()=>{
+    const file=importFile.files?.[0];importFile.value="";if(!file)return;
+    const token=++importToken;importReview.hidden=false;importReview.replaceChildren(create("p","","Leyendo estructura curricular local…"));
+    try{
+      const data=await globalThis.GradeFlowXlsx.read(await file.arrayBuffer(),curriculum.validate);
+      if(token!==importToken||!curriculumDialog.open)return;
+      importReview.replaceChildren(create("h3","","Revisión de importación"),create("p","",data.rows.length+" relaciones · "+data.categories.length+" categorías Excel. No se modificará Moodle."));
+      for(const error of [...data.errors,...data.notes])importReview.append(create("p","",error));
+      const proposals=create("div","gf-import-proposals");
+      const native=Array.from(table.querySelectorAll("th.category")).map(cell=>({cell,title:headerLabel(cell)}));
+      const check=(title,detail)=>{
+        const line=create("div","gf-import-proposal");
+        line.append(create("strong","",title),create("p","",detail));
+        const decision=create("select","form-select");
+        decision.setAttribute("aria-label","Revisar "+title);
+        for(const [v,t] of [["pending","Pendiente de revisar"],["keep","Mantener Moodle"],["consider","Considerar cambio manual"]]){
+          const o=create("option","",t);o.value=v;decision.append(o);
+        }
+        line.append(decision);proposals.append(line);return decision;
+      };
+      for(const cat of data.categories){
+        const matches=native.filter(n=>core.parseLabel(n.title)?.code===cat.code);
+        if(matches.length!==1)check(cat.code,matches.length?"Varias categorías coinciden; revisar manualmente.":"No hay categoría con este código. Excel: "+cat.title);
+        else if(core.normalize(matches[0].title)!==core.normalize(cat.title))check(cat.code,"Moodle: "+matches[0].title+" | Excel: "+cat.title);
+      }
+      const grid=raLogicalGrid();
+      const candidates=gradeItemCandidates();
+      for(const code of [...new Set(data.rows.map(r=>r.instrument))]){
+        const relations=data.rows.filter(r=>r.instrument===code);
+        const matches=candidates.filter(c=>c.code===code);
+        const expected=[...new Set(relations.map(r=>r.sa))];
+        if(matches.length!==1){check(code,"Excel: "+relations.map(r=>r.sa+" → "+r.ra+" ("+r.weight/100+"%)").join(", ")+". Elemento Moodle no identificado de forma única.");continue;}
+        const leaf=grid?.entries.find(e=>e.cell===matches[0].cell);
+        const owners=leaf?grid.entries.filter(e=>e.cell.matches("th.category")&&e.row<leaf.row&&e.start<=leaf.start&&e.end>=leaf.end).map(e=>core.parseLabel(headerLabel(e.cell))?.code).filter(Boolean):[];
+        if(!expected.every(sa=>owners.includes(sa))||!relations.every(r=>owners.includes(r.ra)))check(code,"Moodle: "+(owners.join(" / ")||"jerarquía no reconocida")+" | Excel: "+relations.map(r=>r.sa+" → "+r.ra+" ("+r.weight/100+"%)").join(", ")+". La relación curricular no exige mover la actividad.");
+      }
+      importReview.append(proposals);
+      const apply=makeButton("Cargar modelo en editor","btn btn-primary");
+      apply.disabled=!!data.errors.length;
+      const decisions=()=>Array.from(proposals.querySelectorAll("select"));
+      function ready(){apply.disabled=!!data.errors.length||decisions().some(d=>d.value==="pending");}
+      proposals.addEventListener("change",ready);ready();
+      apply.addEventListener("click",()=>{
+        if(apply.disabled||!confirm("¿Sustituir únicamente el borrador curricular del editor? Moodle no cambiará. Debes guardar el modelo por separado."))return;
+        curriculumInput.value=curriculum.serialize(data.rows);
+        graphical=false;setEditorMode(true);bindingPanel.hidden=true;
+        importReview.replaceChildren(create("p","","Borrador importado. Revisa y guarda el modelo. Los cambios de Moodle siguen siendo manuales."));
+      });
+      importReview.append(apply);
+    }catch(e){if(token===importToken)importReview.replaceChildren(create("p","","Importación rechazada: "+String(e.message||"archivo no válido")));}
+  });
+  editorToolbar.append(addInstrument,textMode,importButton,importFile);
   let graphical=true;
   const editorRows=()=>Array.from(editorBody.rows).map(row=>Array.from(row.querySelectorAll("input")).map(input=>input.value));
   function syncEditorText(){curriculumInput.value=editorRows().map(r=>r.join(";")).join("\n");}
@@ -259,7 +315,7 @@
   const curriculumDelete=makeButton("Borrar modelo");
   const curriculumActions=create("div","gf-curriculum-actions");
   curriculumActions.append(curriculumSave,curriculumDelete,curriculumClose);
-  curriculumDialog.append(curriculumTitle,curriculumHelp,editorToolbar,editorWrap,curriculumInput,curriculumSummary,curriculumActions,bindingPanel);
+  curriculumDialog.append(curriculumTitle,curriculumHelp,editorToolbar,importReview,editorWrap,curriculumInput,curriculumSummary,curriculumActions,bindingPanel);
   document.body.append(curriculumDialog);
   function showCurriculum(){
     const result=curriculum.parse(curriculumInput.value);
@@ -291,6 +347,7 @@
     catch{curriculumSummary.textContent="No se ha podido borrar el modelo.";}
   });
   curriculumClose.addEventListener("click",()=>curriculumDialog.close());
+  curriculumDialog.addEventListener("close",()=>{importToken++;importReview.replaceChildren();importReview.hidden=true;});
   const raViewButton=makeButton("Vista por RA");
   raViewButton.disabled=!curriculumKey;
   const raDialog=create("dialog","gf-curriculum-dialog gf-ra-dialog");

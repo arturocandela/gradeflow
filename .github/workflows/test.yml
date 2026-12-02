@@ -15,3 +15,5 @@ jobs:
       - run: node --test tests/*.test.cjs
 
       - run: node --check extension/src/curriculum.js
+
+      - run: node --check extension/src/xlsx.js

@@ -158,3 +158,7 @@ Probar añadir/eliminar filas, decimales con coma, total distinto de 100%, códi
 ## 0.3.0-beta.3.3
 
 Probar vínculos completos/parciales, filtros, plegado, escala desconocida, nota cero, celdas ocultas, elemento duplicado, edición nativa, cambio de grupo y cierre. Verificar que la vista no persiste nombres ni notas, no modifica spans y no permite inferir calificaciones oficiales. Validación con Aules pendiente.
+
+## 0.3.0-beta.3.4
+
+Validar XLSX real, celdas combinadas, instrumentos compartidos, discrepancias y confirmación individual, cancelación, archivo corrupto, ausencia de hoja, pesos incorrectos y fórmulas. Comprobar que no hay peticiones de red ni escrituras Moodle. Pruebas de extracción sintética incluidas; integración pendiente.

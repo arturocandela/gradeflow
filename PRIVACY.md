@@ -9,3 +9,5 @@ Desde beta 3, la configuración curricular voluntaria también guarda la clave t
 Beta 3.1 guarda también los identificadores técnicos de elementos de calificación seleccionados explícitamente; no guarda sus títulos ni valores de alumnado.
 
 Beta 3.3 genera una vista temporal de nombres y valores numéricos ya presentes en el informe autorizado, sin correos ni persistencia. El contenido se retira al cerrar la vista. No se exportan datos ni se realizan peticiones externas.
+
+Beta 3.4 abre XLSX localmente en memoria. Analiza el XML de la hoja de estructura y las cadenas compartidas; solo extrae filas 1, 3, 4 y 5. No conserva el archivo ni lee valores de filas de alumnado para el modelo. No ejecuta fórmulas ni macros ni realiza solicitudes de red.

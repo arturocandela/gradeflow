@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.3.4 — desarrollo
+
+- Importación local XLSX de estructura curricular, revisión individual de discrepancias y confirmación de sustitución del borrador.
+- Sin escritura de categorías, relaciones, fórmulas o notas en Moodle.
+
+
 ## 0.3.0-beta.3.3 — desarrollo
 
 - Vista de consulta por RA a partir de vínculos explícitos, respetando filtros y filas de la página actual.
