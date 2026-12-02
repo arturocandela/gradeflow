@@ -12,4 +12,6 @@ jobs:
           node-version: '22'
       - run: node --check extension/src/content.js
       - run: node --check extension/src/core.js
-      - run: node --test tests/core.test.cjs
+      - run: node --test tests/*.test.cjs
+
+      - run: node --check extension/src/curriculum.js

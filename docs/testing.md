@@ -142,3 +142,7 @@ Verificar que los tres puntos no invaden la categoría siguiente, que el menú i
 ## 0.3.0-beta.2.6
 
 Probar títulos directos y títulos con enlaces largos, tres puntos, plegado/desplegado repetido, foco, menú abierto y restauración. Verificar que ningún título invade el bloque contiguo en reposo. El recorte de seguridad se desactiva mientras hay foco interno o menú abierto. Validación real pendiente.
+
+## 0.3.0-beta.3.0
+
+Probar Vista → Modelo RA, pesos decimales, duplicados, suma incorrecta, guardar, recargar, aislamiento entre cursos, borrar y cancelar. Verificar que la vista existente no cambia, que solo se guardan códigos/pesos y clave de curso, y que no se realizan escrituras de notas. Las pruebas unitarias no sustituyen integración real.

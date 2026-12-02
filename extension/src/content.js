@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.6";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.0";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -121,6 +121,59 @@
       savedStatus.textContent="Vista guardada";
     } catch { savedStatus.textContent="No se ha podido guardar"; }
   });
+  // Curriculum configuration is local to this course, explicitly saved.
+  const curriculum=globalThis.GradeFlowCurriculum;
+  const courseId=new URL(location.href).searchParams.get("id");
+  const curriculumKey=curriculum && /^[1-9]\d{0,11}$/.test(courseId||"") ?
+    "gradeflow.curriculum.v1:"+location.origin+location.pathname+":"+courseId : null;
+  const curriculumButton=makeButton("Modelo RA");
+  curriculumButton.disabled=!curriculumKey;
+  const curriculumDialog=create("dialog","gf-curriculum-dialog");
+  const curriculumTitle=create("h2","","Modelo de evaluación por RA");
+  const curriculumHelp=create("p","","Configuración local del curso. Una línea por instrumento y RA: SA;RA;instrumento;peso porcentual. Los pesos absolutos deben sumar 100%. No introducir nombres, notas ni otros datos personales.");
+  const curriculumInput=create("textarea","form-control");
+  curriculumInput.rows=12;curriculumInput.maxLength=16000;
+  curriculumInput.setAttribute("aria-label","Relaciones SA, RA, instrumento y peso");
+  curriculumInput.placeholder="SA1;RA2;PO-Q.1.1.x;60\nSA1;RA2;AA-Q.1.2.x;40";
+  const curriculumSummary=create("div","gf-curriculum-summary");
+  curriculumSummary.setAttribute("role","status");
+  const curriculumSave=makeButton("Guardar modelo","btn btn-primary");
+  const curriculumClose=makeButton("Cerrar");
+  const curriculumDelete=makeButton("Borrar modelo");
+  const curriculumActions=create("div","gf-curriculum-actions");
+  curriculumActions.append(curriculumSave,curriculumDelete,curriculumClose);
+  curriculumDialog.append(curriculumTitle,curriculumHelp,curriculumInput,curriculumSummary,curriculumActions);
+  document.body.append(curriculumDialog);
+  function showCurriculum(){
+    const result=curriculum.parse(curriculumInput.value);
+    curriculumSave.disabled=!result.ok;
+    curriculumSummary.textContent=result.ok?result.totals.map(r=>r.ra+": "+r.weight/100+"%").join(" · "):result.errors.join(" ");
+    return result;
+  }
+  curriculumInput.addEventListener("input",showCurriculum);
+  curriculumButton.addEventListener("click",async()=>{
+    if(!curriculumKey||curriculumDialog.open)return;
+    curriculumInput.value="";
+    try{
+      const data=await chrome.storage.local.get(curriculumKey);
+      const existing=curriculum.validate(data[curriculumKey]?.rows);
+      if(existing.ok)curriculumInput.value=curriculum.serialize(existing.rows);
+      showCurriculum();
+    }catch{curriculumSummary.textContent="No se ha podido leer la configuración.";curriculumSave.disabled=true;}
+    if(active)curriculumDialog.showModal();
+  });
+  curriculumSave.addEventListener("click",async()=>{
+    const result=showCurriculum();if(!result.ok||!curriculumKey)return;
+    try{await chrome.storage.local.set({[curriculumKey]:{version:1,rows:result.rows}});curriculumSummary.textContent+=" · Modelo guardado.";}
+    catch{curriculumSummary.textContent="No se ha podido guardar el modelo.";}
+  });
+  curriculumDelete.addEventListener("click",async()=>{
+    if(!curriculumKey||!confirm("¿Borrar la configuración curricular local de este curso?"))return;
+    try{await chrome.storage.local.remove(curriculumKey);curriculumInput.value="";showCurriculum();}
+    catch{curriculumSummary.textContent="No se ha podido borrar el modelo.";}
+  });
+  curriculumClose.addEventListener("click",()=>curriculumDialog.close());
+  appearancePanel.append(curriculumButton);
   appearance.append(appearanceSummary, appearancePanel);
   tools.append(label, groupSlot, nav, count, density, email, expand, appearance, filters);
   bar.append(button, status, tools);
@@ -739,6 +792,7 @@
     if (active) { mountGroup(); decorate(); }
     else {
       restoreGroup(); filters.open = false; appearance.open = false;
+      if(curriculumDialog.open)curriculumDialog.close();
       restoreNames();
       restoreRowFocus();
       restoreCollapseControls();

@@ -1,0 +1,5 @@
+const test=require("node:test");const assert=require("node:assert/strict");const c=require("../extension/src/curriculum.js");
+test("explicit RA mapping and absolute weights",()=>{const r=c.parse("SA1;RA8;PO-Q.1.1.x;4\nSA1;RA8;AP-Q.1.2.x;3\nSA2;RA1;AA-Q.2.2.x;93");assert.equal(r.ok,true);assert.deepEqual(r.totals,[{ra:"RA1",weight:9300},{ra:"RA8",weight:700}]);assert.deepEqual(c.parse(c.serialize(r.rows)).rows,r.rows);});
+test("rejects incomplete weights, invalid codes and duplicates",()=>{for(const t of ["SA1;RA1;PO-Q.1.1.x;50","SA1;RA1;PERSONA;100","SA1;RA1;PO-Q.1.1.x;50\nSA1;RA1;PO-Q.1.1.x;50","SA1;RA1;PO-Q.1.1.x;-100"])assert.equal(c.parse(t).ok,false);});
+test("fractional weights and multiple RA allocations are explicit",()=>{assert.equal(c.parse("SA1;RA1;PO-Q.1.1.x;33,33\nSA1;RA2;PO-Q.1.1.x;66.67").ok,true);});
+test("only whitelisted fields persist",()=>{const r=c.validate([{sa:"SA1",ra:"RA1",instrument:"PO-Q.1.1.x",weight:10000,student:"discard"}]);assert.equal(r.ok,true);assert.equal("student" in r.rows[0],false);});

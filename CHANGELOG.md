@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.3.0 — desarrollo
+
+- Configuración explícita del modelo curricular local por curso con validación de pesos absolutos y códigos.
+- No se calculan notas, no se vinculan todavía elementos nativos y no se modifica el informe visual existente.
+
+
 ## 0.3.0-beta.2.6 — desarrollo
 
 - Encapsula los títulos de categoría que Moodle presenta como nodos de texto directos para aplicar elipsis real.
