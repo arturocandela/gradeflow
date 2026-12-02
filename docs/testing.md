@@ -34,3 +34,7 @@ Activar GradeFlow muestra una segunda fila de herramientas, un contador de filas
 ## 0.2.0
 
 Validar con la fixture sintética y después en un entorno autorizado: búsqueda con tildes y varios términos, filtros de indicadores nativos, contador de filas, limpiar filtros, alternar densidad, navegar por categorías y volver a Moodle. No confundir un indicador de suspenso en una actividad con suspender el módulo. Los filtros no recalculan totales ni afectan a otras páginas. Comprobar que los encabezados, promedios y controles nativos siguen visibles, y que las filas ocultas originalmente no se muestran. Las categorías se navegan, no se colapsan: el plegado requiere validar colspans y cabeceras multinivel. No se persisten búsquedas. Probar Dark Reader y modo de edición nativo; se recomienda utilizar filtros en modo consulta.
+
+## 0.2.1
+
+Comprobar barra compacta, apertura/cierre de filtros y restauración de la vista. En un curso de prueba con grupos, comprobar que el formulario nativo de selección se integra solo si su estructura es reconocida y que la selección realiza la navegación nativa, con los permisos originales. En cursos sin grupos no debe aparecer un selector inventado. Si la estructura no coincide, el selector original permanece en su sitio. Validación real pendiente; la captura disponible no contiene selector de grupos. No se altera el modo de grupos del curso.

@@ -22,10 +22,10 @@
   bar.id = "gradeflow-controls";
   const button = makeButton("Activar GradeFlow", "btn btn-outline-primary");
   button.setAttribute("aria-pressed", "false");
-  const status = create("span", "", "Vista original · mejora visual experimental");
+  const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "", "GradeFlow 0.2.0");
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.1";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -53,13 +53,41 @@
   const jump = makeButton("Ir a categoría");
   const nav = create("div", "gf-nav");
   nav.append(category, jump);
-  const filters = create("div", "gf-filters");
-  filters.append(search, filter, reset);
-  tools.append(label, density, count, filters, nav);
+  const filters = create("details", "gf-advanced");
+  const summary = create("summary", "", "Filtros");
+  const panel = create("div", "gf-filters");
+  panel.append(search, filter, reset);
+  filters.append(summary, panel);
+  const groupSlot = create("div", "gf-group");
+  groupSlot.hidden = true;
+  tools.append(label, groupSlot, nav, count, density, filters);
   bar.append(button, status, tools);
   const anchor = table.closest(".gradeparent") || table;
   anchor.parentNode.insertBefore(bar, anchor);
 
+  // Move only a recognized native group form, never clone or synthesize group IDs.
+  // Leave unsupported selectors in their original location.
+  let groupForm = null, groupMarker = null;
+  function mountGroup() {
+    const candidates = Array.from(document.querySelectorAll("form")).filter(form => {
+      const select = form.querySelector('select[name="group"]');
+      if (!select || form.contains(table) || form.contains(bar) || form.closest("[hidden], .d-none")) return false;
+      const action = new URL(form.getAttribute("action") || location.href, location.href);
+      return action.origin === location.origin && core.isGraderPath(action.pathname) &&
+        form.querySelectorAll("select").length === 1 &&
+        !form.querySelector('input:not([type="hidden"]):not([type="submit"]), textarea');
+    });
+    if (candidates.length !== 1) return;
+    groupForm = candidates[0];
+    groupMarker = document.createComment("GradeFlow native group form");
+    groupForm.before(groupMarker);
+    groupSlot.append(groupForm);
+    groupSlot.hidden = false;
+  }
+  function restoreGroup() {
+    if (groupForm && groupMarker && groupMarker.isConnected) groupMarker.replaceWith(groupForm);
+    groupForm = null; groupMarker = null; groupSlot.hidden = true;
+  }
   let active = false;
   let compact = true;
   let categories = [];
@@ -89,7 +117,7 @@
       if (match) visible++;
       else { row.classList.add("gf-filtered"); filtered.add(row); }
     }
-    count.textContent = visible + " de " + total + " filas de alumnado en esta página";
+    count.textContent = visible === total ? total + " alumnos" : visible + "/" + total + " alumnos"; count.title = "Filas de alumnado en esta página";
   }
   function updateCategories() {
     const previous = category.value;
@@ -138,14 +166,15 @@
   button.addEventListener("click", () => {
     active = !active;
     tools.hidden = !active;
-    if (active) decorate();
+    if (active) { mountGroup(); decorate(); }
     else {
+      restoreGroup(); filters.open = false;
       clear(); search.value = ""; filter.value = "all";
       categories = []; category.replaceChildren(); count.textContent = "";
     }
     button.setAttribute("aria-pressed", String(active));
     button.textContent = active ? "Volver a Moodle" : "Activar GradeFlow";
-    status.textContent = active ? "GradeFlow · filtros locales · sin modificar notas" : "Vista original · mejora visual experimental";
+    bar.classList.toggle("gf-enabled", active);
   });
   const observer = new MutationObserver(() => { if (active) decorate(); });
   observer.observe(table, {childList:true, subtree:true, characterData:true});

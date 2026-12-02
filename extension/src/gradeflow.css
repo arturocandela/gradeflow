@@ -43,3 +43,16 @@ table#user-grades.gf-active:not(.gf-compact) > thead > tr > th {
 #gradeflow-controls .gf-search { flex:1 1 12rem; min-width:0; width:auto; }
 #gradeflow-controls .gf-select { flex:1 1 16rem; min-width:0; width:auto; }
 table#user-grades.gf-active > tbody > tr.userrow.gf-filtered { display:none !important; }
+
+/* Compact toolbar. Advanced filters take space only when explicitly opened. */
+#gradeflow-controls { padding:.25rem .4rem; margin-block:.3rem; border:0; border-radius:0; gap:.4rem; }
+#gradeflow-controls .gf-tools { flex:1 1 auto; border:0; padding:0; gap:.5rem; }
+#gradeflow-controls button, #gradeflow-controls select { font-size:.8rem; padding:.2rem .45rem; min-height:1.9rem; }
+#gradeflow-controls .gf-nav { flex:1 1 12rem; min-width:0; flex-wrap:nowrap; }
+#gradeflow-controls .gf-nav[hidden], #gradeflow-controls .gf-group[hidden] { display:none; }
+#gradeflow-controls .gf-nav select { max-width:22rem; flex:1 1 auto; }
+#gradeflow-controls .gf-count { white-space:nowrap; margin-inline-start:auto; }
+#gradeflow-controls .gf-group form { margin:0 !important; }
+#gradeflow-controls .gf-advanced { position:relative; }
+#gradeflow-controls .gf-advanced summary { cursor:pointer; padding:.25rem .4rem; }
+#gradeflow-controls .gf-advanced[open] .gf-filters { position:absolute; inset-inline-end:0; top:100%; z-index:20; width:min(24rem,80vw); background:var(--bs-body-bg, Canvas); color:var(--bs-body-color, CanvasText); border:1px solid var(--bs-border-color,currentColor); padding:.75rem; border-radius:.4rem; box-shadow:0 4px 12px #0002; }
