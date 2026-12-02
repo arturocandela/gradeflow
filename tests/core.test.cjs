@@ -119,3 +119,11 @@ test("hierarchy fails open on crossing anchors",()=>{
  const a={start:1,end:5,row:1,label:core.parseLabel("SA1")}, b={start:3,end:7,row:1,label:core.parseLabel("RA2")}, leaf={start:3,end:4,row:2};
  assert.equal(core.hierarchy([a,b],[leaf]).find(x=>x.entry===leaf).root,null);
 });
+
+test("folding requires exactly one native principal total",()=>{
+ const root={start:1,end:4,row:1,label:core.parseLabel("SA1")};
+ const leaf={start:1,end:2,row:2,label:core.parseLabel("PO-Q.1.1.1")};
+ const total={start:3,end:4,row:2,label:core.parseLabel("Total SA1"),total:true};
+ assert.deepEqual(core.collapsibleGroups(core.hierarchy([root],[leaf,total])),[{root,total}]);
+ assert.deepEqual(core.collapsibleGroups(core.hierarchy([root],[leaf])),[]);
+});

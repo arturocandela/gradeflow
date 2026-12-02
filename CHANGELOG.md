@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.2.2 — desarrollo
+
+- Plegado independiente de categorías principales SA/RA con total nativo inequívoco y visible. Conserva el total y los nombres del alumnado.
+- Selección temporal y reversible; no disponible en edición. No se pliegan categorías ambiguas ni sin total.
+
+
 ## 0.3.0-beta.2.1 — desarrollo
 
 - Unifica la asignación de colores, límites y totales principales mediante el mapa de contención de categorías.

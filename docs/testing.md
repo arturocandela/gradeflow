@@ -122,3 +122,7 @@ Probar tests/hierarchy-fixture.html mediante el método local documentado. Compa
 ## 0.3.0-beta.2.1
 
 Comparar el curso SA y el curso RA anidado. Verificar que la misma categoría gobierna colores, huecos, separadores y totales. Probar sin colores (totales en negrita), recuperación oculta, enfoque y restauración. No ampliar la ocultación de subtotales. Validación real pendiente.
+
+## 0.3.0-beta.2.2
+
+Probar plegar dos SA independientes, desplegar una, conservar sus totales y nombres, combinar con correo oculto, enfoque y subtotales, restaurar la vista y cambiar a edición. Probar categorías sin total, total oculto, recuperación y jerarquía irregular. Verificar alineación de cabeceras y notas y acceso por teclado. Pendiente de pruebas reales e integración.

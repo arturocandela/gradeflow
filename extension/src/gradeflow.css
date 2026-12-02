@@ -300,3 +300,8 @@ table#user-grades.gf-active th.gf-hierarchy-depth.gf-sub-header {
 
 /* Empty intermediate header cells inherit their structural owner. */
 table#user-grades.gf-active .gf-hierarchy-gap { background-color:color-mix(in srgb,var(--gf-accent) 7%,var(--bs-body-bg,Canvas)) !important; background-image:none !important; border-block:0 !important; }
+
+/* Independent category folding: no new table column or toolbar row. */
+table#user-grades.gf-active .gf-collapse { display:inline-flex; align-items:center; justify-content:center; width:1.2rem; height:1.2rem; padding:0; margin-inline-end:.3rem; border:1px solid currentColor; border-radius:.2rem; background:transparent; color:inherit; font-weight:700; cursor:pointer; vertical-align:middle; }
+table#user-grades.gf-active .gf-collapse:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+table#user-grades.gf-active th.gf-collapsed-category :is(.categoryname,.gradeitemheader) { max-inline-size:4rem !important; }

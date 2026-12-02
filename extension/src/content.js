@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.1";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.2";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -158,6 +158,44 @@
   let categories = [];
   let hideEmail = true, focusCell = null, expanded = false;
   const changed = new Map();
+  const collapsed = new Set();
+  const collapseControls = new Map();
+  function collapseGroups(grid) {
+    if(!grid) return [];
+    const cats=grid.entries.filter(e=>e.cell.matches("th.category")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell))}));
+    const leaves=grid.entries.filter(e=>e.cell.parentElement.classList.contains("heading") && e.end-e.start===1 && !e.cell.matches(".user,.userfield,.c0,.topleft")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell)),total:/^Total\b/i.test(headerLabel(e.cell))}));
+    return core.collapsibleGroups(core.hierarchy(cats,leaves)).filter(g=>visibleCell(g.total.cell));
+  }
+  function syncCollapseControls(groups) {
+    const wanted=new Set(groups.map(g=>g.root.cell));
+    for(const [cell,control] of collapseControls) {
+      if(!wanted.has(cell)) {control.remove();cell.classList.remove("gf-collapsed-category");collapseControls.delete(cell);collapsed.delete(cell);}
+    }
+    for(const {root} of groups) {
+      const cell=root.cell;
+      let control=collapseControls.get(cell);
+      if(!control) {
+        control=makeButton("","gf-collapse");
+        control.addEventListener("click",event=>{
+          event.preventDefault();event.stopPropagation();
+          if(!active)return;
+          if(collapsed.has(cell)) collapsed.delete(cell);else collapsed.add(cell);
+          applyColumns();
+        });
+        cell.prepend(control);collapseControls.set(cell,control);
+      }
+      const folded=collapsed.has(cell);
+      if(control.textContent!==(folded?"+":"−"))control.textContent=folded?"+":"−";
+      control.setAttribute("aria-expanded",String(!folded));
+      control.setAttribute("aria-label",folded?"Desplegar categoría":"Plegar categoría");
+      control.title=control.getAttribute("aria-label");
+      cell.classList.toggle("gf-collapsed-category",folded);
+    }
+  }
+  function restoreCollapseControls() {
+    for(const [cell,control] of collapseControls){control.remove();cell.classList.remove("gf-collapsed-category");}
+    collapseControls.clear();collapsed.clear();
+  }
   function nativeGrid() {
     return table.tBodies.length===1 && !table.tHead && !table.tFoot && !table.querySelector("colgroup")
       ? core.grid(Array.from(table.tBodies[0].rows)) : null;
@@ -168,7 +206,11 @@
       !cell.querySelector(".hidden,.dimmed_text");
   }
   function headerLabel(cell) {
-    return (cell.querySelector(".gradeitemheader,.categoryname")?.textContent || cell.textContent).replace(/^x̄\s*/,"").trim();
+    const title=cell.querySelector(".gradeitemheader,.categoryname");
+    if(title)return title.textContent.replace(/^x̄\s*/,"").trim();
+    const clone=cell.cloneNode(true);
+    clone.querySelectorAll(".gf-collapse,.gf-total-symbol").forEach(n=>n.remove());
+    return clone.textContent.trim();
   }
   function redundantColumns(grid) {
     const result = new Set();
@@ -207,13 +249,19 @@
     focus.textContent = focusCell ? "Ver todo" : "Enfocar";
     focus.setAttribute("aria-pressed", String(!!focusCell));
     syncEmailButtons(grid, mail);
-    if (!grid || table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")) return;
+    const editing=!!table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea");
+    const groups=active && !editing ? collapseGroups(grid) : [];
+    syncCollapseControls(groups);
+    if (!grid || editing) return;
     const redundant = redundantColumns(grid);
-    if (!hideEmail && !focusCell && !redundant.size) return;
+    const folded=groups.filter(g=>collapsed.has(g.root.cell) && (!target || target.cell===g.root.cell || target.end<=g.root.start || target.start>=g.root.end));
+    const foldedColumns=new Set();
+    for(const {root,total} of folded) for(let i=root.start;i<root.end;i++) if(i!==total.start) foldedColumns.add(i);
+    if (!hideEmail && !focusCell && !redundant.size && !foldedColumns.size) return;
     const keep = Array.from({length:grid.width}, (_, i) =>
       (!focusCell || (i >= target.start && i < target.end) ||
         identity.some(e => i >= e.start && i < e.end)) &&
-      (!hideEmail || !mail.some(e => i >= e.start && i < e.end)) && !redundant.has(i));
+      (!hideEmail || !mail.some(e => i >= e.start && i < e.end)) && !redundant.has(i) && !foldedColumns.has(i));
     for (const {cell,start,end} of grid.entries) {
       const n = keep.slice(start,end).filter(Boolean).length;
       if (n === end-start) continue;
@@ -570,7 +618,7 @@
   function updateCategories() {
     const next = Array.from(table.querySelectorAll("th.category")).filter(cell =>
       cell.textContent.trim() && !cell.hidden && !cell.classList.contains("d-none") && !cell.closest("[hidden], .d-none"));
-    const labels = next.map(cell => cell.textContent.trim().replace(/\s+/g, " ").slice(0, 160));
+    const labels = next.map(cell => headerLabel(cell).replace(/\s+/g, " ").slice(0, 160));
     if (core.sameOptions(categoryLabels, labels) &&
         next.length === categories.length && next.every((cell, i) => cell === categories[i]) &&
         category.options.length === next.length + 1) return;
@@ -647,6 +695,7 @@
       restoreGroup(); filters.open = false; appearance.open = false;
       restoreNames();
       restoreRowFocus();
+      restoreCollapseControls();
       removeEmailButtons(); status.hidden=true; status.textContent="";
       setExpanded(false); hideEmail = true; focusCell = null;
       clear(); search.value = ""; filter.value = "all";
@@ -668,7 +717,7 @@
     });
   }
   const observer = new MutationObserver(records => {
-    if(records.some(r=>(r.type==="characterData" && nameTextNodes.get(r.target)?.formatted!==r.target.nodeValue) || [...r.addedNodes,...r.removedNodes].some(n=>!(n.nodeType===1 && (n.classList.contains("gf-total-symbol") || n.classList.contains("gf-copy-email") || n.classList.contains("gf-row-focus")))))) scheduleRefresh();
+    if(records.some(r=>(r.type==="characterData" && !r.target.parentElement?.closest(".gf-collapse") && nameTextNodes.get(r.target)?.formatted!==r.target.nodeValue) || [...r.addedNodes,...r.removedNodes].some(n=>!(n.nodeType===1 && (n.classList.contains("gf-total-symbol") || n.classList.contains("gf-copy-email") || n.classList.contains("gf-row-focus") || n.classList.contains("gf-collapse")))))) scheduleRefresh();
   });
   observer.observe(table, {childList:true, subtree:true, characterData:true});
   const classes = new MutationObserver(records => {

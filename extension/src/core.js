@@ -50,6 +50,20 @@
         return {entry:e,root,depth,majorTotal};
       });
     },
+    // Only collapse an unambiguous principal category with its own native total.
+    collapsibleGroups(model) {
+      const result = [];
+      for (const item of model) {
+        const root = item.root;
+        if (!root || item.entry !== root) continue;
+        const totals = model.filter(x => x.root === root && x.majorTotal);
+        if (totals.length !== 1 || root.end - root.start < 2) continue;
+        const total = totals[0].entry;
+        if(total.end-total.start !== 1) continue;
+        result.push({root,total});
+      }
+      return result;
+    },
     emailAddress(text) {
       const address=String(text||"").trim();
       return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address) ? address : null;
