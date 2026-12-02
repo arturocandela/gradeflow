@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.5";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.6";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -135,7 +135,7 @@
   let active = false;
   let compact = true;
   let categories = [];
-  let hideEmail = false, focusCell = null, expanded = false;
+  let hideEmail = true, focusCell = null, expanded = false;
   const changed = new Map();
   function nativeGrid() {
     return table.tBodies.length===1 && !table.tHead && !table.tFoot && !table.querySelector("colgroup")
@@ -198,12 +198,13 @@
     const target = grid && grid.entries.find(e => e.cell === focusCell);
     email.disabled = !grid || !mail.length;
     focus.disabled = !grid || !category.value || !identity.length;
-    if (email.disabled) hideEmail = false;
+    // Keep the preference even if the native table is temporarily unavailable.
     if (!target || !identity.length) focusCell = null;
-    email.textContent = hideEmail ? "Mostrar correo" : "Ocultar correo";
+    email.textContent = hideEmail && !email.disabled ? "Mostrar correo" : "Ocultar correo";
     email.setAttribute("aria-pressed", String(hideEmail));
     focus.textContent = focusCell ? "Ver todo" : "Enfocar";
     focus.setAttribute("aria-pressed", String(!!focusCell));
+    syncEmailButtons(grid, mail);
     if (!grid) return;
     const redundant = redundantColumns(grid);
     if (!hideEmail && !focusCell && !redundant.size) return;
@@ -217,6 +218,51 @@
       changed.set(cell, cell.getAttribute("colspan"));
       if (!n) cell.classList.add("gf-column-hidden");
       else cell.colSpan = n;
+    }
+  }
+  // Keep only DOM references, never a separate address cache. Copy on explicit click.
+  const emailButtons = new Map();
+  function removeEmailButtons() {
+    for (const button of emailButtons.values()) button.remove();
+    emailButtons.clear();
+  }
+  function readEmail(cell) {
+    if (!cell || !cell.isConnected || cell.hidden || cell.matches(".hidden,.dimmed_text,.d-none") ||
+        cell.querySelector(".hidden,.dimmed_text,[hidden],.d-none")) return null;
+    return core.emailAddress(cell.textContent);
+  }
+  function syncEmailButtons(grid, mail) {
+    const wanted=new Map();
+    if (active && grid && mail.length===1 && mail[0].end-mail[0].start===1 && visibleCell(mail[0].cell)) {
+      for (const row of table.querySelectorAll("tbody tr.userrow")) {
+        const name=row.querySelector("th.user,td.user");
+        const entry=grid.entries.find(e=>e.cell.parentElement===row && e.start===mail[0].start && e.end-e.start===1);
+        if(name && entry && visibleCell(entry.cell) && readEmail(entry.cell)) wanted.set(name,entry.cell);
+      }
+    }
+    for (const [name,btn] of emailButtons) {
+      if (!wanted.has(name)) {btn.remove();emailButtons.delete(name);}
+    }
+    for (const [name,cell] of wanted) {
+      let btn=emailButtons.get(name);
+      if(!btn) {
+        btn=makeButton("✉","gf-copy-email");
+        btn.setAttribute("aria-label","Copiar correo electrónico");
+        btn.title="Copiar correo electrónico";
+        name.append(btn);
+        emailButtons.set(name,btn);
+      }
+      btn.onclick=async event=>{
+        event.preventDefault();event.stopPropagation();
+        const address=active && readEmail(cell);
+        if(!address) return;
+        try {
+          await navigator.clipboard.writeText(address);
+          status.hidden=false;status.textContent="Correo copiado";
+        } catch {
+          status.hidden=false;status.textContent="No se ha podido copiar; muestra la columna de correo.";
+        }
+      };
     }
   }
   function setExpanded(value) {
@@ -391,7 +437,8 @@
     if (active) { mountGroup(); decorate(); }
     else {
       restoreGroup(); filters.open = false; appearance.open = false;
-      setExpanded(false); hideEmail = false; focusCell = null;
+      removeEmailButtons(); status.hidden=true; status.textContent="";
+      setExpanded(false); hideEmail = true; focusCell = null;
       clear(); search.value = ""; filter.value = "all";
       categories = []; categoryLabels = []; category.replaceChildren(); count.textContent = "";
     }
@@ -407,11 +454,11 @@
     refreshPending = true;
     requestAnimationFrame(() => {
       refreshPending = false;
-      if (active && !bar.contains(document.activeElement)) decorate();
+      if (active && !bar.contains(document.activeElement) && !document.activeElement?.classList.contains("gf-copy-email")) decorate();
     });
   }
   const observer = new MutationObserver(records => {
-    if(records.some(r=>r.type==="characterData" || [...r.addedNodes,...r.removedNodes].some(n=>!(n.nodeType===1 && n.classList.contains("gf-total-symbol"))))) scheduleRefresh();
+    if(records.some(r=>r.type==="characterData" || [...r.addedNodes,...r.removedNodes].some(n=>!(n.nodeType===1 && (n.classList.contains("gf-total-symbol") || n.classList.contains("gf-copy-email")))))) scheduleRefresh();
   });
   observer.observe(table, {childList:true, subtree:true, characterData:true});
   const classes = new MutationObserver(records => {

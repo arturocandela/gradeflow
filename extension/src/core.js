@@ -27,6 +27,10 @@
         qualifyingHint:/^(PO|AA)(-Q)?$|^(AP|PI)-Q$/.test(prefix),
         total:/^Total\b/i.test(full), full};
     },
+    emailAddress(text) {
+      const address=String(text||"").trim();
+      return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address) ? address : null;
+    },
     visualPrefs(p) {
       p=p||{};
       return {title:["short","code","full"].includes(p.title)?p.title:"short",

@@ -54,3 +54,7 @@ Probar menú Vista: compacto, solo códigos y nombres originales; colores activa
 ## 0.2.5
 
 Comprobar colores de columna, modo cabeceras, modo sin colores, totales compactos y guardado tras recargar. El permiso storage permite guardar únicamente tres preferencias enumeradas en chrome.storage.local. No se guardan IDs de cursos, notas, nombres ni filtros. El símbolo x̄ es una abreviatura visual del total, no garantiza media aritmética. Los subtotales coincidentes se ocultan opcionalmente solo si hay una única actividad visible identificada y coinciden las notas mostradas en todas las filas cargadas, con al menos un valor numérico; no se ocultan totales SA/RA/curso. La equivalencia de fórmulas no se verifica y puede cambiar entre páginas. Probar con elementos ocultos, notas distintas, escalas, edición y Dark Reader. Validación en navegador pendiente.
+
+## 0.2.6
+
+Al activar GradeFlow, comprobar que el correo se oculta si el mapa de columnas es válido. Pasar el ratón por el nombre, usar Tab y copiar mediante clic o Enter; pegar únicamente en un destino local autorizado. La confirmación no contiene la dirección. Mostrar correo restaura la columna; Volver a Moodle restaura la vista y elimina los botones. No se consulta información ausente de la tabla ni se guarda el correo. Clipboard API bajo gesto explícito, sin nuevos permisos; si falla, mostrar la columna. Probar también usuarios sin correo y Dark Reader. Validación real pendiente.

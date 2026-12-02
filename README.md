@@ -4,7 +4,7 @@
 
 GradeFlow es un proyecto de extensión de navegador para mejorar la experiencia de evaluación en Moodle, con especial atención a Aules y a la Formación Profesional. Moodle sigue siendo la única fuente de verdad de las calificaciones oficiales.
 
-**Estado:** v0.2.5, prototipo visual experimental. Pendiente de validación en Aules real.
+**Estado:** v0.2.6, prototipo visual experimental. Pendiente de validación en Aules real.
 
 ## Objetivos
 
@@ -100,3 +100,5 @@ Antes de la edición profesional: consolidar interfaz limpia de consulta, vistas
 La v0.2.4 incorpora preferencias visuales temporales: colores de cabeceras SA/RA, identificación de códigos y abreviación de enlaces de encabezado reconocidos. No cambia nombres oficiales, relaciones ni calificaciones. Los encabezados desconocidos se conservan.
 
 La v0.2.5 añade tintes de columna, totales compactos y guardado local explícito de tres preferencias visuales. La ocultación experimental de subtotales coincidentes es opcional, solo para la página actual, y exige coincidencia de las notas visibles. No se guardan datos del alumnado.
+
+La v0.2.6 oculta por defecto el correo al activar GradeFlow y permite copiarlo mediante un botón junto al nombre, visible al pasar el puntero o al enfocar con teclado. Solo utiliza la columna nativa disponible, sin consultas ni persistencia de direcciones. Si no se reconoce la tabla, conserva la vista nativa.

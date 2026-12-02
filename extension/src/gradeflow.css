@@ -92,3 +92,9 @@ table#user-grades.gf-active th.gf-total-compact :is(a.gradeitemheader,.gradeitem
 table#user-grades.gf-active th.gf-total-compact :is(a.gradeitemheader,.gradeitemheader,.gradeitemname,.categoryname):focus-within { max-inline-size:12rem; }
 table#user-grades.gf-active th.gf-total-compact::before { content:none; }
 .gf-total-symbol { font-size:1.15rem; font-weight:600; margin-inline-end:.25rem; }
+
+/* Reserve a small target beside the name; reveal on hover, keyboard focus or touch. */
+table#user-grades.gf-active .gf-copy-email { opacity:0; pointer-events:none; font:inherit; border:0; background:transparent; color:inherit; cursor:pointer; padding:.15rem .3rem; margin-inline-start:.3rem; vertical-align:middle; }
+table#user-grades.gf-active :is(th,td):hover > .gf-copy-email, table#user-grades.gf-active :is(th,td):focus-within > .gf-copy-email, table#user-grades.gf-active .gf-copy-email:focus-visible { opacity:1; pointer-events:auto; }
+@media (hover:none) { table#user-grades.gf-active .gf-copy-email { opacity:1; pointer-events:auto; } }
+#gradeflow-controls .gf-status { font-size:.8rem; }

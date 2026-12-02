@@ -78,3 +78,8 @@ test("redundancy requires equal displayed grades and at least one number",()=>{
  assert.equal(core.equalDisplayedGrades([null]),false);
  assert.equal(core.equalDisplayedGrades([["8","8","pass","fail"]]),false);
 });
+
+test("email copying accepts a single address only",()=>{
+ assert.equal(core.emailAddress("  alumno@example.org  "),"alumno@example.org");
+ for(const value of ["—","", "a@example.org b@example.org","<a@example.org>","a@"]) assert.equal(core.emailAddress(value),null);
+});
