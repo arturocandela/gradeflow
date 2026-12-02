@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0-beta.3.5 — desarrollo
+
+- Revisión explicativa de Excel con acciones recomendadas. No exige categorías RA dentro de SA ni crear categorías sin peso. Normaliza puntuación y pesos de títulos. No modifica Moodle.
+
+
 ## 0.3.0-beta.3.4 — desarrollo
 
 - Importación local XLSX de estructura curricular, revisión individual de discrepancias y confirmación de sustitución del borrador.

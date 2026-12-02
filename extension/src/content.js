@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.4";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.5";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -157,42 +157,65 @@
     try{
       const data=await globalThis.GradeFlowXlsx.read(await file.arrayBuffer(),curriculum.validate);
       if(token!==importToken||!curriculumDialog.open)return;
-      importReview.replaceChildren(create("h3","","Revisión de importación"),create("p","",data.rows.length+" relaciones · "+data.categories.length+" categorías Excel. No se modificará Moodle."));
-      for(const error of [...data.errors,...data.notes])importReview.append(create("p","",error));
+      const total=data.rows.reduce((sum,r)=>sum+r.weight,0)/100;
+      importReview.replaceChildren(create("h3","","Resultado de la importación"),create("p","",data.rows.length+" relaciones · "+new Set(data.rows.map(r=>r.ra)).size+" RA · "+total+"% del módulo."));
+      importReview.append(create("p","","Solo se importa el modelo curricular. Moodle permanece intacto."));
+      for(const error of data.errors)importReview.append(create("p","gf-import-error",error));
       const proposals=create("div","gf-import-proposals");
+      const progress=create("p","gf-import-progress");progress.setAttribute("role","status");
       const native=Array.from(table.querySelectorAll("th.category")).map(cell=>({cell,title:headerLabel(cell)}));
-      const check=(title,detail)=>{
-        const line=create("div","gf-import-proposal");
-        line.append(create("strong","",title),create("p","",detail));
-        const decision=create("select","form-select");
-        decision.setAttribute("aria-label","Revisar "+title);
-        for(const [v,t] of [["pending","Pendiente de revisar"],["keep","Mantener Moodle"],["consider","Considerar cambio manual"]]){
-          const o=create("option","",t);o.value=v;decision.append(o);
+      const norm=t=>core.normalize(t).replace(/\(\s*\d+(?:[.,]\d+)?\s*%\s*\)/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+      let correct=0,info=0;
+      function check(code,kind,current,expected,reason,action,optional=false){
+        const line=create("article","gf-import-proposal");
+        line.append(create("strong","",code+" — "+kind));
+        for(const [label,value] of [["En Moodle",current],["En Excel",expected],["Qué significa",reason],["Qué hacer",action]]){
+          const p=create("p");p.append(create("b","",label+": "),document.createTextNode(value));line.append(p);
         }
-        line.append(decision);proposals.append(line);return decision;
-      };
+        if(optional){info++;line.classList.add("gf-import-info");}
+        else {
+          const decision=create("select","form-select");decision.setAttribute("aria-label","Revisar "+code+" "+kind);
+          for(const [v,t] of [["pending","Elegir qué hacer…"],["keep","Mantener Moodle como está"],["consider","Revisar o realizar el cambio manualmente"]]){
+            const o=create("option","",t);o.value=v;decision.append(o);
+          }
+          line.append(decision);
+        }
+        proposals.append(line);
+      }
       for(const cat of data.categories){
         const matches=native.filter(n=>core.parseLabel(n.title)?.code===cat.code);
-        if(matches.length!==1)check(cat.code,matches.length?"Varias categorías coinciden; revisar manualmente.":"No hay categoría con este código. Excel: "+cat.title);
-        else if(core.normalize(matches[0].title)!==core.normalize(cat.title))check(cat.code,"Moodle: "+matches[0].title+" | Excel: "+cat.title);
+        const weight=data.rows.filter(r=>r.sa===cat.code).reduce((sum,r)=>sum+r.weight,0);
+        if(matches.length>1)check(cat.code,"Identificar categoría",matches.map(m=>m.title).join(" / "),cat.title,"Hay varias categorías con el mismo código.","Comprueba cuál corresponde en Configuración del libro de calificaciones. No borres ni muevas ninguna automáticamente.");
+        else if(!matches.length&&!weight)check(cat.code,"Sin peso numérico","Sin coincidencia en este informe.",cat.title,"No aporta peso al modelo numérico importado.","No necesitas crearla para este cálculo. Revisa por separado los requisitos de formación en empresa.",true);
+        else if(!matches.length)check(cat.code,"Categoría no encontrada","Sin coincidencia en este informe.",cat.title,"Puede existir con otro nombre, estar oculta o faltar.","Comprueba primero la configuración del libro. Si realmente falta y organizas por SA, crea una categoría con el nombre indicado. Si organizas por RA, puedes mantener tu estructura.");
+        else if(norm(matches[0].title)!==norm(cat.title))check(cat.code,"Nombre diferente",matches[0].title,cat.title,"El código coincide. Un nombre más corto no implica un error en las notas.","Puedes mantener el nombre actual o renombrar manualmente para que coincida con Excel. No cambies pesos ni fórmulas por esta diferencia.");
+        else correct++;
       }
-      const grid=raLogicalGrid();
-      const candidates=gradeItemCandidates();
+      const grid=raLogicalGrid(),candidates=gradeItemCandidates();
+      const headings=Array.from(table.querySelectorAll("tr.heading th")).map(cell=>({cell,title:headerLabel(cell),parsed:core.parseLabel(headerLabel(cell))}));
       for(const code of [...new Set(data.rows.map(r=>r.instrument))]){
-        const relations=data.rows.filter(r=>r.instrument===code);
-        const matches=candidates.filter(c=>c.code===code);
-        const expected=[...new Set(relations.map(r=>r.sa))];
-        if(matches.length!==1){check(code,"Excel: "+relations.map(r=>r.sa+" → "+r.ra+" ("+r.weight/100+"%)").join(", ")+". Elemento Moodle no identificado de forma única.");continue;}
+        const relations=data.rows.filter(r=>r.instrument===code),expected=[...new Set(relations.map(r=>r.sa))];
+        const description=relations.map(r=>r.sa+" → "+r.ra+" ("+r.weight/100+"% del módulo)").join("; ");
+        const matches=candidates.filter(c=>c.code===code),textual=headings.filter(h=>h.parsed?.code===code);
+        if(matches.length!==1){
+          check(code,matches.length||textual.length>1?"Identificar instrumento":textual.length?"Vínculo técnico pendiente":"Instrumento no encontrado",textual.map(h=>h.title).join(" / ")||"Sin coincidencia exacta en este informe.",description,textual.length?"Hay una coincidencia de nombre, pero no un identificador inequívoco disponible.":"Puede estar oculto, usar otro código o no existir.","Busca primero el elemento en Configuración del libro de calificaciones. Si existe, vincúlalo al modelo; si realmente falta, crea la actividad o elemento que corresponda. No dupliques una actividad existente.");
+          continue;
+        }
         const leaf=grid?.entries.find(e=>e.cell===matches[0].cell);
         const owners=leaf?grid.entries.filter(e=>e.cell.matches("th.category")&&e.row<leaf.row&&e.start<=leaf.start&&e.end>=leaf.end).map(e=>core.parseLabel(headerLabel(e.cell))?.code).filter(Boolean):[];
-        if(!expected.every(sa=>owners.includes(sa))||!relations.every(r=>owners.includes(r.ra)))check(code,"Moodle: "+(owners.join(" / ")||"jerarquía no reconocida")+" | Excel: "+relations.map(r=>r.sa+" → "+r.ra+" ("+r.weight/100+"%)").join(", ")+". La relación curricular no exige mover la actividad.");
+        const saOwners=owners.filter(o=>/^SA\d+$/.test(o));
+        if(saOwners.length&&expected.some(sa=>!saOwners.includes(sa)))check(code,"Ubicación didáctica diferente",owners.join(" / "),description,"La actividad está en otra SA. La ubicación no determina el RA.","Comprueba si la ubicación es intencionada. Solo si es incorrecta, considera moverla manualmente; revisa antes los totales y fórmulas afectados.");
+        else if(!leaf||!saOwners.length)check(code,"Ubicación no verificable",owners.join(" / ")||matches[0].title,description,"La estructura no permite confirmar la SA o está organizada por RA.","Puedes conservar la jerarquía y vincular el instrumento explícitamente. No es necesario crear categorías RA.",true);
+        else correct++;
       }
-      importReview.append(proposals);
-      const apply=makeButton("Cargar modelo en editor","btn btn-primary");
-      apply.disabled=!!data.errors.length;
+      importReview.append(create("p","",correct+" comprobaciones correctas. Las relaciones RA se importan aunque Moodle esté organizado por SA."),progress,proposals);
+      const apply=makeButton("Cargar modelo curricular","btn btn-primary");
+      const cancelImport=makeButton("Cancelar importación");
+      cancelImport.addEventListener("click",()=>{importToken++;importReview.hidden=true;importReview.replaceChildren();});
       const decisions=()=>Array.from(proposals.querySelectorAll("select"));
-      function ready(){apply.disabled=!!data.errors.length||decisions().some(d=>d.value==="pending");}
+      function ready(){const list=decisions(),pending=list.filter(d=>d.value==="pending").length;progress.textContent=pending+" de "+list.length+" decisiones pendientes · "+info+" avisos informativos.";apply.disabled=!!data.errors.length||pending>0;}
       proposals.addEventListener("change",ready);ready();
+      importReview.append(cancelImport);
       apply.addEventListener("click",()=>{
         if(apply.disabled||!confirm("¿Sustituir únicamente el borrador curricular del editor? Moodle no cambiará. Debes guardar el modelo por separado."))return;
         curriculumInput.value=curriculum.serialize(data.rows);

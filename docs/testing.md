@@ -162,3 +162,7 @@ Probar vínculos completos/parciales, filtros, plegado, escala desconocida, nota
 ## 0.3.0-beta.3.4
 
 Validar XLSX real, celdas combinadas, instrumentos compartidos, discrepancias y confirmación individual, cancelación, archivo corrupto, ausencia de hoja, pesos incorrectos y fórmulas. Comprobar que no hay peticiones de red ni escrituras Moodle. Pruebas de extracción sintética incluidas; integración pendiente.
+
+## 0.3.0-beta.3.5
+
+Verificar SA1/RA8 correctamente ubicada, SA9 sin peso, diferencias de nombre, categorías duplicadas, actividad ausente, cancelación y decisiones individuales. Validación real pendiente.
