@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.2";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.3";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -214,7 +214,7 @@
       if(ids.size!==1)continue;
       const title=headerLabel(cell), p=core.parseLabel(title);
       if(!title||title.length>500)continue;
-      candidates.push({id:[...ids][0],title,code:p?.code||""});
+      candidates.push({id:[...ids][0],title,code:p?.code||"",cell});
     }
     return candidates.filter(c=>candidates.filter(d=>d.id===c.id).length===1);
   }
@@ -291,7 +291,115 @@
     catch{curriculumSummary.textContent="No se ha podido borrar el modelo.";}
   });
   curriculumClose.addEventListener("click",()=>curriculumDialog.close());
-  appearancePanel.append(curriculumButton);
+  const raViewButton=makeButton("Vista por RA");
+  raViewButton.disabled=!curriculumKey;
+  const raDialog=create("dialog","gf-curriculum-dialog gf-ra-dialog");
+  const raNotice=create("p","gf-ra-notice");
+  raNotice.setAttribute("role","status");
+  const raGrid=create("div","gf-ra-grid");
+  const raClose=makeButton("Cerrar");
+  const raRefresh=makeButton("Actualizar vista");
+  const raActions=create("div","gf-curriculum-actions");
+  raActions.append(raRefresh,raClose);
+  raDialog.append(create("h2","","Vista por resultados de aprendizaje"),raNotice,raActions,raGrid);
+  document.body.append(raDialog);
+  // Reconstruct original logical spans without touching the displayed Moodle table.
+  function raLogicalGrid(){
+    if(table.tBodies.length!==1||table.tHead||table.tFoot||table.querySelector("colgroup"))return null;
+    const rows=Array.from(table.tBodies[0].rows);
+    const proxies=rows.map(row=>({cells:Array.from(row.cells,cell=>({
+      cell,colSpan:changed.has(cell)?Number(changed.get(cell)||1):cell.colSpan,rowSpan:cell.rowSpan
+    }))}));
+    const grid=core.grid(proxies);
+    return grid&&{entries:grid.entries.map(e=>({...e,cell:e.cell.cell})),width:grid.width};
+  }
+  function nativeReadable(cell){
+    // Ignore GradeFlow-only column hiding, but respect native hidden metadata.
+    return !!cell&&!cell.closest("[hidden],.d-none,.hidden,.dimmed_text,[aria-hidden=true]")&&
+      !cell.querySelector(".hidden,.dimmed_text")&&
+      cell.style.display!=="none"&&cell.style.visibility!=="hidden";
+  }
+  function readOfficialValue(cell,head){
+    if(!nativeReadable(cell)||!nativeReadable(head)||!cell.matches("td.grade,td.gradecell")||
+      cell.querySelector("input,select,textarea"))return {status:"unknown"};
+    const values=cell.querySelectorAll(".gradevalue");
+    if(values.length!==1||!nativeReadable(values[0]))return {status:"unknown"};
+    const text=values[0].textContent.trim();
+    if(!text||text.length>40||!/^\d+(?:[.,]\d+)?$/.test(text))return {status:"unknown"};
+    const min=head.getAttribute("data-grademin"),max=head.getAttribute("data-grademax");
+    return {text,status:core.gradeState(cell)||"unknown",min:min===null?null:curriculum.numericGrade(min),max:max===null?null:curriculum.numericGrade(max)};
+  }
+  let raRenderToken=0;
+  async function renderRA(){
+    const token=++raRenderToken;
+    raGrid.replaceChildren();raNotice.textContent="Leyendo configuración local…";
+    try{
+      const data=await chrome.storage.local.get(curriculumKey);
+      if(token!==raRenderToken||!active||!raDialog.open)return;
+      const saved=data[curriculumKey],model=curriculum.validate(saved?.rows);
+      if(!model.ok){raNotice.textContent="Guarda primero un modelo válido en Vista → Modelo RA.";return;}
+      if(table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")){
+        raNotice.textContent="Desactiva la edición de calificaciones de Moodle antes de abrir esta vista.";return;
+      }
+      const grid=raLogicalGrid();
+      if(!grid){raNotice.textContent="La estructura de este informe no permite alinear las columnas con seguridad.";return;}
+      const candidates=gradeItemCandidates().filter(c=>nativeReadable(c.cell));
+      const links=curriculum.bindings(model.rows,candidates,saved?.bindings);
+      const linked=new Map();
+      for(const b of links){
+        if(!b.available||links.filter(x=>x.id===b.id).length!==1)continue;
+        const candidate=candidates.find(c=>c.id===b.id);
+        const entry=grid.entries.find(e=>e.cell===candidate.cell&&e.end-e.start===1);
+        if(entry)linked.set(b.code,entry);
+      }
+      const out=create("table","gf-ra-table");
+      const thead=create("thead"),tr=create("tr");
+      const first=create("th","","Alumnado");first.scope="col";tr.append(first);
+      for(const r of model.totals){
+        const th=create("th","",r.ra);th.scope="col";th.append(create("small","",r.weight/100+"%"));tr.append(th);
+      }
+      thead.append(tr);out.append(thead);
+      const tbody=create("tbody");let count=0;
+      const byRow=new Map();
+      for(const e of grid.entries){if(!byRow.has(e.row))byRow.set(e.row,[]);byRow.get(e.row).push(e);}
+      for(const [index,entries] of byRow){
+        const row=entries[0]?.cell.parentElement;
+        if(!row?.matches("tr.userrow")||!nativeVisible(row)||row.classList.contains("gf-filtered"))continue;
+        const name=row.querySelector("th.user,td.user");
+        if(!nativeReadable(name))continue;
+        const nameClone=name.cloneNode(true);
+        nameClone.querySelectorAll("button,.dropdown-menu,.accesshide,.sr-only,.visually-hidden,[aria-hidden=true],img").forEach(n=>n.remove());
+        const displayName=nameClone.textContent.trim();
+        if(!displayName)continue;
+        const values=Object.create(null);
+        for(const [code,head] of linked){
+          const entry=entries.find(e=>e.start===head.start&&e.end===head.end);
+          values[code]=readOfficialValue(entry?.cell,head.cell);
+        }
+        const rowOut=create("tr"),identity=create("th","",displayName);identity.scope="row";rowOut.append(identity);
+        for(const ra of curriculum.raSummary(model.rows,values)){
+          const td=create("td","gf-ra-cell");
+          if(ra.estimate!==null)td.append(create("strong","gf-ra-estimate",ra.estimate.toFixed(2).replace(".",",")+"*"));
+          else td.append(create("strong","gf-ra-estimate gf-ra-unknown","—"));
+          for(const item of ra.items){
+            const line=create("div","gf-ra-item");
+            line.append(create("span","",item.instrument),create("span","gf-ra-value"+(item.status==="pass"?" gf-ra-pass":item.status==="fail"?" gf-ra-fail":""),item.text));
+            line.title=item.weight/100+"% del módulo";
+            td.append(line);
+          }
+          rowOut.append(td);
+        }
+        tbody.append(rowOut);count++;
+      }
+      out.append(tbody);raGrid.append(out);
+      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados. Valores de Moodle por instrumento; * estimación local solo con todos los valores y escala explícita 0–10. No es una nota oficial de RA. — dato no disponible.";
+    }catch{if(token===raRenderToken)raNotice.textContent="No se ha podido generar la vista de forma segura.";}
+  }
+  raViewButton.addEventListener("click",()=>{if(active&&curriculumKey&&!raDialog.open){appearance.open=false;raDialog.showModal();renderRA();}});
+  raRefresh.addEventListener("click",renderRA);
+  raClose.addEventListener("click",()=>raDialog.close());
+  raDialog.addEventListener("close",()=>{raRenderToken++;raGrid.replaceChildren();raNotice.textContent="";});
+  appearancePanel.append(curriculumButton,raViewButton);
   appearance.append(appearanceSummary, appearancePanel);
   tools.append(label, groupSlot, nav, count, density, email, expand, appearance, filters);
   bar.append(button, status, tools);
@@ -911,6 +1019,7 @@
     else {
       restoreGroup(); filters.open = false; appearance.open = false;
       if(curriculumDialog.open)curriculumDialog.close();
+      if(raDialog.open)raDialog.close();
       restoreNames();
       restoreRowFocus();
       restoreCollapseControls();

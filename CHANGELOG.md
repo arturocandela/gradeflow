@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.3.3 — desarrollo
+
+- Vista de consulta por RA a partir de vínculos explícitos, respetando filtros y filas de la página actual.
+- Estimaciones marcadas como locales únicamente para RA completos con escala 0–10 explícita. Sin notas oficiales nuevas ni escritura en Moodle.
+
+
 ## 0.3.0-beta.3.2 — desarrollo
 
 - Editor gráfico de relaciones SA/RA, instrumentos y pesos, con alta y eliminación de filas.

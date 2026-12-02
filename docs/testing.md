@@ -154,3 +154,7 @@ Probar selección explícita, sugerencias, duplicados, guardado parcial, cambio 
 ## 0.3.0-beta.3.2
 
 Probar añadir/eliminar filas, decimales con coma, total distinto de 100%, códigos duplicados, alternar texto/tabla, texto mal formado, guardar, recargar, borrar y conservar vínculos existentes. Comprobar navegación por teclado y tema oscuro. Pendiente de integración real.
+
+## 0.3.0-beta.3.3
+
+Probar vínculos completos/parciales, filtros, plegado, escala desconocida, nota cero, celdas ocultas, elemento duplicado, edición nativa, cambio de grupo y cierre. Verificar que la vista no persiste nombres ni notas, no modifica spans y no permite inferir calificaciones oficiales. Validación con Aules pendiente.

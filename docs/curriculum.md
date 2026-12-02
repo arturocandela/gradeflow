@@ -19,3 +19,7 @@ Guardar primero el modelo; seleccionar después un elemento Moodle por instrumen
 ## Editor gráfico (beta 3.2)
 
 La tabla permite añadir y eliminar relaciones, editar códigos y porcentajes y comprobar el peso válido acumulado. El botón Edición de texto permite pegar el formato anterior; volver al editor gráfico requiere cuatro campos por línea y hasta 200 filas. Guardar modelo conserva los vínculos de los códigos existentes. Los cambios no guardados no se aplican. El editor todavía no calcula calificaciones ni representa instrumentos de peso cero.
+
+## Vista RA (beta 3.3)
+
+Vista → Vista por RA abre una instantánea temporal, sin alterar el calificador. Se reconstruyen las coordenadas originales sin mutar spans; solo se leen celdas de nota con un gradevalue numérico inequívoco, excluyendo metadatos de ocultación nativa y modo de edición. Un RA muestra una estimación con asterisco solo si todos sus instrumentos tienen valor y atributos explícitos data-grademin=0 y data-grademax=10. En ausencia de esa evidencia se muestran valores originales y no se calcula el RA. No incorpora reglas de recuperación, aprobado ni redondeo oficial. No presupone escala 0–10; las variantes HTML no reconocidas fallan de forma conservadora. La vista solo incluye filas visibles de la página y se borra al cerrar.

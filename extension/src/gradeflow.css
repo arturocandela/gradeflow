@@ -414,3 +414,19 @@ table#user-grades.gf-active th.category:has(> .gf-collapse):is(:focus-within,:ha
 .gf-editor-table th:last-child {width:2.5rem;}
 .gf-editor-table input {width:100%;min-width:0;box-sizing:border-box;}
 .gf-remove-instrument {border:1px solid currentColor;border-radius:.3rem;color:inherit;background:transparent;cursor:pointer;min-width:1.75rem;}
+
+/* Read-only curricular snapshot; never replace the native gradebook. */
+.gf-ra-dialog {width:min(96vw,90rem);max-width:96vw;}
+.gf-ra-grid {overflow:auto;max-height:65vh;margin-top:.7rem;}
+.gf-ra-table {border-collapse:separate;border-spacing:0;width:100%;font-size:.85rem;}
+.gf-ra-table th,.gf-ra-table td {padding:.45rem .6rem;border-bottom:1px solid var(--bs-border-color,#aaa);vertical-align:middle;}
+.gf-ra-table thead th {position:sticky;top:0;background:var(--bs-body-bg,Canvas);z-index:2;text-align:center;}
+.gf-ra-table th:first-child {position:sticky;left:0;background:var(--bs-body-bg,Canvas);text-align:start;z-index:1;min-width:10rem;}
+.gf-ra-table thead th:first-child {z-index:3;}
+.gf-ra-table th small {display:block;font-weight:400;}
+.gf-ra-cell {min-width:8rem;border-inline-end:1px solid var(--bs-border-color,#aaa);}
+.gf-ra-estimate {display:block;text-align:center;font-size:1.15em;margin-bottom:.3rem;}
+.gf-ra-unknown {opacity:.55;}
+.gf-ra-item {display:flex;justify-content:space-between;gap:.55rem;white-space:nowrap;font-size:.75rem;}
+.gf-ra-value {font-variant-numeric:tabular-nums;font-weight:600;}
+.gf-ra-pass {color:var(--bs-success,#278249);}.gf-ra-fail {color:var(--bs-danger,#ba3546);}

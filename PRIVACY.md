@@ -7,3 +7,5 @@ La extensión no garantiza por sí sola el cumplimiento de la normativa ni const
 Desde beta 3, la configuración curricular voluntaria también guarda la clave técnica del curso (origen, ruta e ID de curso), códigos SA/RA/instrumento y pesos. No almacena identificadores de estudiantes ni sus notas. Puede borrarse desde Modelo RA.
 
 Beta 3.1 guarda también los identificadores técnicos de elementos de calificación seleccionados explícitamente; no guarda sus títulos ni valores de alumnado.
+
+Beta 3.3 genera una vista temporal de nombres y valores numéricos ya presentes en el informe autorizado, sin correos ni persistencia. El contenido se retira al cerrar la vista. No se exportan datos ni se realizan peticiones externas.

@@ -52,6 +52,31 @@
     }
     return out;
   }
-  const api=Object.freeze({validate,parse,serialize,bindings,cleanBindings});
+  // No inferred scale. Numeric values are comparable only with an explicit 0–10 range.
+  function numericGrade(value){
+    const text=String(value??"").trim();
+    if(!/^\d{1,6}(?:[.,]\d{1,8})?$/.test(text))return null;
+    const n=Number(text.replace(",","."));
+    return Number.isFinite(n)?n:null;
+  }
+  function raSummary(rows, values){
+    const result=[];
+    for(const ra of [...new Set(rows.map(r=>r.ra))].sort((a,b)=>Number(a.slice(2))-Number(b.slice(2)))){
+      const members=rows.filter(r=>r.ra===ra);
+      const total=members.reduce((n,r)=>n+r.weight,0);
+      let weighted=0, known=0;
+      const items=members.map(r=>{
+        const v=values[r.instrument]||{};
+        const n=numericGrade(v.text);
+        const comparable=v.min===0&&v.max===10&&n!==null&&n>=0&&n<=10;
+        if(comparable){weighted+=n*r.weight;known+=r.weight;}
+        return {instrument:r.instrument,weight:r.weight,text:v.text||"—",status:v.status||"unknown",comparable};
+      });
+      // Only a fully comparable RA receives a calculated estimate.
+      result.push({ra,weight:total,estimate:known===total&&total>0?weighted/total:null,items});
+    }
+    return result;
+  }
+  const api=Object.freeze({validate,parse,serialize,bindings,cleanBindings,numericGrade,raSummary});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowCurriculum=api;
 })(globalThis);
