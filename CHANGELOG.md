@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.3.2 — desarrollo
+
+- Editor gráfico de relaciones SA/RA, instrumentos y pesos, con alta y eliminación de filas.
+- Validación en directo y modo texto alternativo compatible con el modelo anterior. No modifica calificaciones.
+
+
 ## 0.3.0-beta.3.1 — desarrollo
 
 - Vínculos explícitos entre instrumentos y elementos de calificación Moodle con identificador estable reconocido.

@@ -150,3 +150,7 @@ Probar Vista → Modelo RA, pesos decimales, duplicados, suma incorrecta, guarda
 ## 0.3.0-beta.3.1
 
 Probar selección explícita, sugerencias, duplicados, guardado parcial, cambio de modelo, recarga, cambio de grupo, elementos eliminados y aislamiento por curso. Si Aules no expone los atributos reconocidos, el selector queda vacío: inspeccionar solo cabeceras anonimizadas. Verificar que no se escriben notas ni se altera la tabla.
+
+## 0.3.0-beta.3.2
+
+Probar añadir/eliminar filas, decimales con coma, total distinto de 100%, códigos duplicados, alternar texto/tabla, texto mal formado, guardar, recargar, borrar y conservar vínculos existentes. Comprobar navegación por teclado y tema oscuro. Pendiente de integración real.

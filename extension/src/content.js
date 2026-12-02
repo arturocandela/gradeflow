@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.1";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.2";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -135,6 +135,56 @@
   curriculumInput.rows=12;curriculumInput.maxLength=16000;
   curriculumInput.setAttribute("aria-label","Relaciones SA, RA, instrumento y peso");
   curriculumInput.placeholder="SA1;RA2;PO-Q.1.1.x;60\nSA1;RA2;AA-Q.1.2.x;40";
+  const editorToolbar=create("div","gf-editor-toolbar");
+  const addInstrument=makeButton("Añadir instrumento");
+  const textMode=makeButton("Edición de texto");
+  const editorTable=create("table","gf-editor-table");
+  const editorHead=create("thead"), editorBody=create("tbody");
+  const editorHeader=create("tr");
+  for(const name of ["SA","RA","Instrumento","Peso (%)",""]) {
+    const th=create("th","",name);th.scope="col";editorHeader.append(th);
+  }
+  editorHead.append(editorHeader);editorTable.append(editorHead,editorBody);
+  const editorWrap=create("div","gf-editor-wrap");editorWrap.append(editorTable);
+  editorToolbar.append(addInstrument,textMode);
+  let graphical=true;
+  const editorRows=()=>Array.from(editorBody.rows).map(row=>Array.from(row.querySelectorAll("input")).map(input=>input.value));
+  function syncEditorText(){curriculumInput.value=editorRows().map(r=>r.join(";")).join("\n");}
+  function editorChanged(){syncEditorText();showCurriculum();bindingPanel.hidden=true;}
+  function appendEditorRow(values=["","","",""]){
+    if(editorBody.rows.length>=200)return;
+    const row=create("tr");
+    ["SA","RA","Instrumento","Peso porcentual"].forEach((name,index)=>{
+      const td=create("td"), input=create("input","form-control");
+      input.type="text";input.maxLength=index===2?40:12;input.autocomplete="off";
+      input.setAttribute("aria-label",name);input.value=values[index]||"";
+      if(index===3)input.inputMode="decimal";
+      input.addEventListener("input",editorChanged);
+      td.append(input);row.append(td);
+    });
+    const td=create("td"), remove=makeButton("×","gf-remove-instrument");
+    remove.setAttribute("aria-label","Eliminar instrumento");
+    remove.addEventListener("click",()=>{row.remove();editorChanged();});
+    td.append(remove);row.append(td);editorBody.append(row);
+    return row;
+  }
+  function loadEditorText(){
+    editorBody.replaceChildren();
+    const lines=curriculumInput.value.trim().split(/\r?\n/).filter(l=>l.trim());
+    if(lines.length>200 || lines.some(l=>l.split(";").length!==4))return false;
+    for(const line of lines)appendEditorRow(line.split(";").map(v=>v.trim()));
+    if(!lines.length)appendEditorRow();
+    return true;
+  }
+  function setEditorMode(graph){
+    if(graph&&!loadEditorText()){curriculumSummary.textContent="Revisa el formato: cuatro campos por línea y un máximo de 200 filas.";return;}
+    if(!graph&&graphical)syncEditorText();
+    graphical=graph;editorWrap.hidden=!graph;addInstrument.hidden=!graph;
+    curriculumInput.hidden=graph;textMode.textContent=graph?"Edición de texto":"Editor gráfico";
+    showCurriculum();
+  }
+  addInstrument.addEventListener("click",()=>{const row=appendEditorRow();if(row){editorChanged();row.querySelector("input").focus();}});
+  textMode.addEventListener("click",()=>setEditorMode(!graphical));
   const curriculumSummary=create("div","gf-curriculum-summary");
   curriculumSummary.setAttribute("role","status");
   const curriculumSave=makeButton("Guardar modelo","btn btn-primary");
@@ -209,12 +259,13 @@
   const curriculumDelete=makeButton("Borrar modelo");
   const curriculumActions=create("div","gf-curriculum-actions");
   curriculumActions.append(curriculumSave,curriculumDelete,curriculumClose);
-  curriculumDialog.append(curriculumTitle,curriculumHelp,curriculumInput,curriculumSummary,curriculumActions,bindingPanel);
+  curriculumDialog.append(curriculumTitle,curriculumHelp,editorToolbar,editorWrap,curriculumInput,curriculumSummary,curriculumActions,bindingPanel);
   document.body.append(curriculumDialog);
   function showCurriculum(){
     const result=curriculum.parse(curriculumInput.value);
     curriculumSave.disabled=!result.ok;
-    curriculumSummary.textContent=result.ok?result.totals.map(r=>r.ra+": "+r.weight/100+"%").join(" · "):result.errors.join(" ");
+    const weight=result.rows.reduce((sum,r)=>sum+r.weight,0)/100;
+    curriculumSummary.textContent="Peso válido: "+weight+"% / 100%. "+(result.ok?result.totals.map(r=>r.ra+": "+r.weight/100+"%").join(" · "):result.errors.join(" "));
     return result;
   }
   curriculumInput.addEventListener("input",()=>{showCurriculum();bindingPanel.hidden=true;});
@@ -225,18 +276,18 @@
       const data=await chrome.storage.local.get(curriculumKey);
       const existing=curriculum.validate(data[curriculumKey]?.rows);
       if(existing.ok){curriculumInput.value=curriculum.serialize(existing.rows);storedModel=existing;savedBindings=data[curriculumKey]?.bindings||{};}
-      showCurriculum();renderBindings();
+      setEditorMode(true);renderBindings();
     }catch{curriculumSummary.textContent="No se ha podido leer la configuración.";curriculumSave.disabled=true;}
     if(active)curriculumDialog.showModal();
   });
   curriculumSave.addEventListener("click",async()=>{
-    const result=showCurriculum();if(!result.ok||!curriculumKey)return;
+    if(graphical)syncEditorText();const result=showCurriculum();if(!result.ok||!curriculumKey)return;
     try{const next=Object.fromEntries([...new Set(result.rows.map(r=>r.instrument))].filter(code=>typeof savedBindings[code]==="string"&&/^[1-9]\d{0,14}$/.test(savedBindings[code])).map(code=>[code,savedBindings[code]]));await chrome.storage.local.set({[curriculumKey]:{version:2,rows:result.rows,bindings:next}});storedModel=result;savedBindings=next;renderBindings();curriculumSummary.textContent+=" · Modelo guardado.";}
     catch{curriculumSummary.textContent="No se ha podido guardar el modelo.";}
   });
   curriculumDelete.addEventListener("click",async()=>{
     if(!curriculumKey||!confirm("¿Borrar la configuración curricular local de este curso?"))return;
-    try{await chrome.storage.local.remove(curriculumKey);curriculumInput.value="";storedModel=null;savedBindings={};showCurriculum();renderBindings();}
+    try{await chrome.storage.local.remove(curriculumKey);curriculumInput.value="";storedModel=null;savedBindings={};setEditorMode(true);renderBindings();}
     catch{curriculumSummary.textContent="No se ha podido borrar el modelo.";}
   });
   curriculumClose.addEventListener("click",()=>curriculumDialog.close());

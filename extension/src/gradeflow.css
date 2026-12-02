@@ -400,3 +400,17 @@ table#user-grades.gf-active th.category:has(> .gf-collapse):is(:focus-within,:ha
 .gf-binding-line {display:grid;grid-template-columns:minmax(8rem,1fr) minmax(0,3fr);gap:.5rem;align-items:center;}
 .gf-binding-line select {min-width:0;width:100%;}
 .gf-binding-status {margin:.75rem 0;}
+
+/* Curricular grid is separate from Moodle's native grade table. */
+.gf-curriculum-dialog {width:min(54rem,94vw);}
+.gf-editor-toolbar {display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.6rem;}
+.gf-editor-wrap {overflow:auto;max-height:42vh;}
+.gf-editor-wrap[hidden],.gf-editor-toolbar [hidden],.gf-curriculum-dialog textarea[hidden] {display:none!important;}
+.gf-editor-table {width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;}
+.gf-editor-table th {position:sticky;top:0;background:var(--bs-body-bg,Canvas);text-align:start;font-size:.85rem;z-index:1;}
+.gf-editor-table th,.gf-editor-table td {padding:.25rem;vertical-align:middle;}
+.gf-editor-table th:nth-child(1),.gf-editor-table th:nth-child(2) {width:14%;}
+.gf-editor-table th:nth-child(4) {width:18%;}
+.gf-editor-table th:last-child {width:2.5rem;}
+.gf-editor-table input {width:100%;min-width:0;box-sizing:border-box;}
+.gf-remove-instrument {border:1px solid currentColor;border-radius:.3rem;color:inherit;background:transparent;cursor:pointer;min-width:1.75rem;}

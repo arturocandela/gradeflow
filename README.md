@@ -2,7 +2,7 @@
 
 > A better gradebook experience for Moodle.
 
-**Rama de desarrollo: v0.3.0-beta.3.1 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
+**Rama de desarrollo: v0.3.0-beta.3.2 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
 
 ## Funciones disponibles
 
@@ -58,3 +58,5 @@ El plegado independiente de SA/RA está disponible cuando se reconoce su total n
 ## Modelo curricular (beta 3)
 
 Vista → Modelo RA permite introducir relaciones explícitas SA–RA–instrumento con pesos absolutos del módulo. Se guardan únicamente códigos y pesos por curso en almacenamiento local. Se pueden vincular manualmente elementos Moodle con identificador estable reconocido. No se calculan notas. Véase docs/curriculum.md.
+
+El modelo curricular dispone de un editor tabular y un modo de texto alternativo, con validación en directo y guardado explícito.

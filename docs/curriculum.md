@@ -15,3 +15,7 @@ La configuración se guarda explícitamente en chrome.storage.local, aislada por
 ## Vínculos (beta 3.1)
 
 Guardar primero el modelo; seleccionar después un elemento Moodle por instrumento y guardar vínculos. Se admiten vínculos parciales. Un instrumento compartido por varios RA usa el mismo vínculo. No se persisten títulos ni posiciones. Solo se reconocen inicialmente atributos explícitos de identificador en cabeceras nativas o ID grade-item-N; otras variantes quedan pendientes de inspección. No se presupone que una coincidencia textual represente el elemento correcto. Un vínculo ausente no se reasigna automáticamente.
+
+## Editor gráfico (beta 3.2)
+
+La tabla permite añadir y eliminar relaciones, editar códigos y porcentajes y comprobar el peso válido acumulado. El botón Edición de texto permite pegar el formato anterior; volver al editor gráfico requiere cuatro campos por línea y hasta 200 filas. Guardar modelo conserva los vínculos de los códigos existentes. Los cambios no guardados no se aplican. El editor todavía no calcula calificaciones ni representa instrumentos de peso cero.
