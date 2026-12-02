@@ -94,3 +94,7 @@ Comprobar alineación vertical de x̄ con subcategorías, apertura por clic y te
 ## 0.2.15
 
 Comparar el fondo de la cabecera principal, las dos celdas superiores del total y los valores del total en modo claro y Dark Reader. Se usa una única mezcla con el fondo del tema, no una capa translúcida sobre fondos distintos. Verificar contraste y modo sin colores. Pendiente de comprobación visual en Aules.
+
+## 0.2.16
+
+Comprobar que la celda del símbolo x̄ no tiene un segundo degradado sobre el fondo sólido y coincide con el resto de la banda del total. Verificar ambos temas y el menú original. Validación visual real pendiente.

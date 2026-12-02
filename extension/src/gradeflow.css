@@ -233,3 +233,14 @@ table#user-grades.gf-active td.gf-major-total.gf-column-color {
   background-color:color-mix(in srgb,var(--gf-accent) 20%,var(--bs-body-bg,Canvas)) !important;
   background-image:none !important;
 }
+
+/* The upper total slot already has a solid mixed background. Remove the
+   older, more-specific gradient rule, which otherwise adds a second tint. */
+table#user-grades.gf-active .gf-total-upper.gf-gap-tint,
+table#user-grades.gf-active th.gf-total-band.gf-header-color {
+  background-image:none !important;
+  background-color:color-mix(in srgb,var(--gf-accent) 20%,var(--bs-body-bg,Canvas)) !important;
+}
+table#user-grades.gf-active .gf-total-upper > .gf-total-symbol {
+  background:transparent !important;
+}
