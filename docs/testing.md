@@ -78,3 +78,7 @@ Comprobar línea superior de SA/RA y separador lateral de su total del mismo col
 ## 0.2.11
 
 Comprobar que desaparecen las separaciones SA/subcategoría y subcategoría/actividad, conservando el acento superior, la separación lateral del total y la cuadrícula de notas. Probar con Dark Reader y modo sin colores. Pendiente de validación visual real.
+
+## 0.2.12
+
+Verificar clic y teclado en notas y categorías, navegación de enlaces de actividades y menú desde el fondo de la cabecera. Los botones originales se conservan y vuelven a mostrarse al recibir foco o abrirse. Si no se reconoce un único disparador, no se oculta. Probar apertura, cierre y anclaje del menú en Aules, modo edición y Dark Reader. Los totales conservan el menú en su celda nativa y muestran x̄; la alineación con la fila superior es aproximada y no se mueve el menú a otra fila todavía. Validación real pendiente.

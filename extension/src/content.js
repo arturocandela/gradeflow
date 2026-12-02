@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.11";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.12";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -278,8 +278,54 @@
   const filtered = new Set();
   const rows = () => Array.from(table.querySelectorAll("tbody tr.userrow"));
   const nativeVisible = row => !row.hidden && !row.classList.contains("d-none") && row.style.display !== "none";
+  // Keep the original menu triggers in their original DOM context.
+  const integratedMenus = new Map();
+  function restoreMenus() {
+    for (const [cell, item] of integratedMenus) {
+      item.target.removeEventListener("click",item.open);
+      item.target.removeEventListener("keydown",item.key);
+      item.trigger.classList.remove("gf-native-menu-hidden");
+      item.target.classList.remove("gf-menu-target");
+      for(const [name,value] of item.attrs) {
+        if(value===null) item.target.removeAttribute(name); else item.target.setAttribute(name,value);
+      }
+    }
+    integratedMenus.clear();
+  }
+  function integrateMenus() {
+    // Don't interfere with native quick grading or editable controls.
+    if(table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")) return;
+    for(const cell of table.querySelectorAll("th.category, tr.heading th, tr.userrow td.grade, tr.userrow td.gradecell")) {
+      if(cell.matches(".gf-total-header,.user,.userfield,.topleft,.c0")) continue;
+      const isGrade=cell.parentElement.classList.contains("userrow");
+      const triggers=Array.from(cell.querySelectorAll('button.cellmenubtn, [data-bs-toggle="dropdown"], [data-toggle="dropdown"], a[data-action="toggle"], button[data-action="toggle"]')).filter(t=>!t.closest(".dropdown-menu") && t.closest("td,th")===cell);
+      if(triggers.length!==1) continue;
+      const trigger=triggers[0];
+      const target=isGrade ? cell.querySelector(".gradevalue") : cell.querySelector(".gradeitemheader,.categoryname,.gradeitemname") || (cell.matches("th.category") ? cell : null);
+      if(!target || target===trigger || target.contains(trigger) && target!==cell || trigger.contains(target) || !target.textContent.trim()) continue;
+      // Preserve actual activity links: click the header background for its menu.
+      const surface=target.closest("a[href]") ? cell : target;
+      const attrs=new Map(["tabindex","role","aria-haspopup","title"].map(name=>[name,surface.getAttribute(name)]));
+      const open=event=>{
+        if(!active || !trigger.isConnected || trigger.disabled) return;
+        if(event.target!==surface && event.target.closest("a,button,input,select,textarea,[role=menuitem],.dropdown-menu")) return;
+        event.preventDefault(); event.stopPropagation();
+        trigger.click();
+      };
+      const key=event=>{if(event.target===surface && (event.key==="Enter" || event.key===" ")) open(event);};
+      surface.classList.add("gf-menu-target");
+      if(!surface.matches("button,a[href]")) {surface.setAttribute("tabindex","0"); if(!surface.matches("th,td")) surface.setAttribute("role","button");}
+      surface.setAttribute("aria-haspopup","menu");
+      if(!surface.hasAttribute("title")) surface.title="Abrir acciones de Moodle";
+      surface.addEventListener("click",open);
+      surface.addEventListener("keydown",key);
+      trigger.classList.add("gf-native-menu-hidden");
+      integratedMenus.set(cell,{target:surface,trigger,attrs,open,key});
+    }
+  }
   const styledHeaders = new Set();
   function restoreHeaders() {
+    restoreMenus();
     for (const cell of styledHeaders) {
       cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total","gf-sub-header","gf-gap-tint","gf-major-header","gf-any-title","gf-block-end");
       for (let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
@@ -315,7 +361,7 @@
         const title=cell.querySelector("a.gradeitemheader,.gradeitemheader,.gradeitemname,.categoryname");
         if(title && !title.querySelector("button,input,select")) {
           cell.classList.add("gf-total-compact");
-          const marker=create("span","gf-total-symbol","");
+          const marker=create("span","gf-total-symbol","x̄");
           marker.title=parsed.full+" (total de Moodle; no necesariamente media aritmética)";
           marker.setAttribute("aria-hidden","true");
           cell.prepend(marker);
@@ -431,6 +477,7 @@
     updateCategories();
     applyColumns();
     applyHeaders();
+    integrateMenus();
   }
   density.addEventListener("click", () => {
     compact = !compact;
@@ -484,7 +531,7 @@
     refreshPending = true;
     requestAnimationFrame(() => {
       refreshPending = false;
-      if (active && !bar.contains(document.activeElement) && !document.activeElement?.classList.contains("gf-copy-email")) decorate();
+      if (active && !bar.contains(document.activeElement) && !document.activeElement?.classList.contains("gf-copy-email") && !document.activeElement?.closest(".dropdown-menu,.gf-menu-target") && !table.querySelector(".dropdown-menu.show")) decorate();
     });
   }
   const observer = new MutationObserver(records => {

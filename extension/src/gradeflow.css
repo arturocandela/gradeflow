@@ -183,3 +183,17 @@ table#user-grades.gf-active th.category.gf-major-header.gf-header-color:not(.gf-
   border-block-start:0 !important;
   box-shadow:inset 0 3px 0 var(--gf-accent) !important;
 }
+
+/* Keep original native menu controls accessible to keyboard users and retain
+   their layout anchor for Bootstrap/Moodle. Reveal on direct focus. */
+table#user-grades.gf-active .gf-native-menu-hidden:not(:focus):not([aria-expanded="true"]) {
+  position:absolute !important; inline-size:1px !important; block-size:1px !important;
+  padding:0 !important; margin:0 !important; min-width:0 !important;
+  opacity:0 !important; pointer-events:none;
+}
+table#user-grades.gf-active .gf-menu-target { cursor:pointer; }
+table#user-grades.gf-active .gf-menu-target:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
+table#user-grades.gf-active .gf-menu-target:hover { text-decoration:underline; }
+/* Restore the total symbol without adding a separate row. */
+table#user-grades.gf-active th.gf-total-compact .gf-total-symbol { display:inline-block; margin:0 .2rem; font-size:1rem; }
+table#user-grades.gf-active th.gf-total-compact { vertical-align:top; }
