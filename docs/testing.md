@@ -58,3 +58,7 @@ Comprobar colores de columna, modo cabeceras, modo sin colores, totales compacto
 ## 0.2.6
 
 Al activar GradeFlow, comprobar que el correo se oculta si el mapa de columnas es válido. Pasar el ratón por el nombre, usar Tab y copiar mediante clic o Enter; pegar únicamente en un destino local autorizado. La confirmación no contiene la dirección. Mostrar correo restaura la columna; Volver a Moodle restaura la vista y elimina los botones. No se consulta información ausente de la tabla ni se guarda el correo. Clipboard API bajo gesto explícito, sin nuevos permisos; si falla, mostrar la columna. Probar también usuarios sin correo y Dark Reader. Validación real pendiente.
+
+## 0.2.7
+
+Validar barra integrada, botones nativos [+], comentarios accesibles desde el menú, colores originales y ausencia de asteriscos de feedback. Verificar que otros indicadores (bloqueo, exclusión, sobrescritura) permanecen. Comprobar subtotales de una actividad con valores y estados iguales y distintos; no ocultar totales generales de SA/RA. El criterio es conservador y depende de la estructura y de los valores visibles. Revisar menú y teclado con Dark Reader. La prueba real queda pendiente.

@@ -98,3 +98,21 @@ table#user-grades.gf-active .gf-copy-email { opacity:0; pointer-events:none; fon
 table#user-grades.gf-active :is(th,td):hover > .gf-copy-email, table#user-grades.gf-active :is(th,td):focus-within > .gf-copy-email, table#user-grades.gf-active .gf-copy-email:focus-visible { opacity:1; pointer-events:auto; }
 @media (hover:none) { table#user-grades.gf-active .gf-copy-email { opacity:1; pointer-events:auto; } }
 #gradeflow-controls .gf-status { font-size:.8rem; }
+
+/* Native grader toolbar, with no additional reserved row when space permits. */
+#gradeflow-controls.gf-inline { display:inline-flex; flex:1 1 auto; margin:0; align-self:center; min-width:0; }
+#gradeflow-controls.gf-inline .gf-tools { flex:1 1 auto; }
+#gradeflow-controls.gf-inline .gf-brand { display:none; }
+/* Keep the real action button and dropdown; only replace its decorative icon. */
+table#user-grades.gf-clean-grades tr.userrow td:is(.grade,.gradecell) .header > :is(i.fa-check,i.fa-xmark,i.fa-times) { display:none !important; }
+table#user-grades.gf-clean-grades tr.userrow td:is(.grade,.gradecell) .grade_icons i.fa-asterisk { display:none !important; }
+table#user-grades.gf-clean-grades tr.userrow td:is(.grade,.gradecell) .grade_icons:not(:has(i:not(.fa-asterisk))) { display:none !important; }
+table#user-grades.gf-clean-grades tr.userrow td:is(.grade,.gradecell) .d-flex.align-items-end:has(> .grade_icons):not(:has(.grade_icons i:not(.fa-asterisk))) { display:none !important; }
+table#user-grades.gf-clean-grades tr.userrow td:is(.grade,.gradecell) button.cellmenubtn:has(i.fa-ellipsis-h) > i.fa-ellipsis-h { display:none !important; }
+table#user-grades.gf-clean-grades tr.userrow td:is(.grade,.gradecell) button.cellmenubtn:has(i.fa-ellipsis-h)::before { content:"+"; font-weight:600; font-size:1rem; }
+table#user-grades.gf-clean-grades tr.userrow td:is(.grade,.gradecell) button.cellmenubtn { min-width:1.6rem; padding:.1rem .25rem !important; }
+/* Totals remain real Moodle columns, visually narrow, with original accessible titles. */
+table#user-grades.gf-active th.gf-total-compact { min-width:2.6rem !important; width:2.6rem !important; max-width:4rem !important; }
+table#user-grades.gf-active th.gf-total-compact .gf-total-symbol { display:none; }
+table#user-grades.gf-active th.gf-total-compact .gradeitemheader { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+table#user-grades.gf-active th.gf-total-compact .gradeitemheader:focus-within { position:static; width:auto; height:auto; clip-path:none; }

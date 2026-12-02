@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.6";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.7";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -107,7 +107,10 @@
   tools.append(label, groupSlot, nav, count, density, email, expand, appearance, filters);
   bar.append(button, status, tools);
   const anchor = table.closest(".gradeparent") || table;
-  anchor.parentNode.insertBefore(bar, anchor);
+  const tertiary = document.querySelector("#region-main .tertiary-navigation > .d-flex");
+  const inlineHost = tertiary && !tertiary.closest("form") ? tertiary : null;
+  (inlineHost || anchor.parentNode).insertBefore(bar, inlineHost ? null : anchor);
+  if (inlineHost) bar.classList.add("gf-inline");
 
   // Move only a recognized native group form, never clone or synthesize group IDs.
   // Leave unsupported selectors in their original location.
@@ -147,7 +150,7 @@
       !cell.querySelector(".hidden,.dimmed_text");
   }
   function headerLabel(cell) {
-    return cell.textContent.replace(/^x̄\s*/,"");
+    return (cell.querySelector(".gradeitemheader,.categoryname")?.textContent || cell.textContent).replace(/^x̄\s*/,"").trim();
   }
   function redundantColumns(grid) {
     const result=new Set();
@@ -173,7 +176,9 @@
         const b=entries.find(e=>e.start===total.start)?.cell;
         if(!a || !b || !visibleCell(a) || !visibleCell(b) ||
            a.matches(".overridden,.excluded,.locked") || b.matches(".overridden,.excluded,.locked")) return null;
-        return [a.textContent.trim(),b.textContent.trim(),core.gradeState(a),core.gradeState(b)];
+        const av=a.querySelector(".gradevalue"), bv=b.querySelector(".gradevalue");
+        if(!av || !bv) return null;
+        return [av.textContent.trim(),bv.textContent.trim(),core.gradeState(av),core.gradeState(bv)];
       });
       if(core.equalDisplayedGrades(pairs)) result.add(total.start);
     }
@@ -303,7 +308,7 @@
         const title=cell.querySelector("a.gradeitemheader,.gradeitemheader,.gradeitemname,.categoryname");
         if(title && !title.querySelector("button,input,select")) {
           cell.classList.add("gf-total-compact");
-          const marker=create("span","gf-total-symbol","x̄");
+          const marker=create("span","gf-total-symbol","");
           marker.title=parsed.full+" (total de Moodle; no necesariamente media aritmética)";
           marker.setAttribute("aria-hidden","true");
           cell.prepend(marker);
@@ -338,7 +343,7 @@
   function clear() {
     restoreHeaders();
     restoreColumns();
-    table.classList.remove("gf-active", "gf-compact");
+    table.classList.remove("gf-active", "gf-compact", "gf-clean-grades");
     for (const cell of decorated) cell.classList.remove("gf-pass", "gf-fail");
     for (const row of filtered) row.classList.remove("gf-filtered");
     decorated.clear();
@@ -393,6 +398,7 @@
     clear();
     table.classList.add("gf-active");
     table.classList.toggle("gf-compact", compact);
+    table.classList.add("gf-clean-grades");
     for (const cell of table.querySelectorAll("td.gradepass, td.gradefail")) {
       const state = core.gradeState(cell);
       if (state) { cell.classList.add("gf-" + state); decorated.add(cell); }

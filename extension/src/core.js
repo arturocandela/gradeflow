@@ -35,7 +35,7 @@
       p=p||{};
       return {title:["short","code","full"].includes(p.title)?p.title:"short",
         color:["column","on","off"].includes(p.color)?p.color:"column",
-        total:["compact","redundant","full"].includes(p.total)?p.total:"compact"};
+        total:["compact","redundant","full"].includes(p.total)?p.total:"redundant"};
     },
     equalDisplayedGrades(pairs) {
       if(!pairs.length || pairs.some(p=>!p)) return false;

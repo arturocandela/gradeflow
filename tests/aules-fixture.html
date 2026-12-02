@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8"><title>GradeFlow — synthetic Aules layout</title>
 <link rel="stylesheet" href="/extension/src/gradeflow.css">
-<h1>Informe del calificador — datos ficticios</h1>
+<h1>Informe del calificador — datos ficticios</h1><section id="region-main"><div class="tertiary-navigation"><div class="d-flex"><span>Informe del calificador</span></div></div></section>
 <style>.d-none{display:none}.gradeparent{overflow:auto;max-height:180px;max-width:480px}th,td{min-width:110px}</style>
 <form method="get" action="/grade/report/grader/index.php"><label>Grupo <select name="group"><option value="0">Todos</option><option value="1">Grupo ficticio A</option></select></label><button type="submit">Aplicar</button></form>
 <div class="gradeparent"><table id="user-grades" class="table gradereport-grader-table d-none"><tbody>
 <tr><th class="topleft" rowspan="2" colspan="2" scope="row">Curso ficticio</th><th class="category catlevel1" colspan="2" scope="col">Evaluación</th></tr>
 <tr><th class="category catlevel2">SA1 — Redes ficticias</th><th class="category catlevel2">RA6 — Resultado ficticio</th></tr>
 <tr class="heading"><th class="header c0" scope="col">Alumno</th><th class="userfield useremail c1" scope="col">Correo ficticio</th><th class="item grade_type_value" scope="col"><a class="gradeitemheader" href="#demo">PO-Q.1.1.x — Prueba ficticia con descripción larga</a></th><th class="item grade_type_value" scope="col">RA6</th></tr>
-<tr class="userrow odd"><th class="header user c0" scope="row">Alumno ficticio 01</th><td class="userfield">alumno01@example.org</td><td class="gradecell grade gradepass">8</td><td class="gradecell grade gradefail">4</td></tr>
+<tr class="userrow odd"><th class="header user c0" scope="row">Alumno ficticio 01</th><td class="userfield">alumno01@example.org</td><td class="gradecell grade gradepass"><div class="header"><i class="fa fa-check"></i><span class="gradevalue gradepass">8</span></div><button type="button" class="cellmenubtn" aria-label="Acciones"><i class="fa fa-ellipsis-h"></i></button><div class="grade_icons"><i class="fa fa-asterisk"></i></div></td><td class="gradecell grade gradefail">4</td></tr>
 <tr class="userrow even"><th class="header user c0" scope="row">Alumno ficticio 02</th><td class="userfield">alumno02@example.org</td><td class="gradecell grade">7</td><td class="gradecell grade">—</td></tr>
 </tbody></table></div>
 <script src="/extension/src/core.js"></script><script src="/extension/src/content.js"></script>
