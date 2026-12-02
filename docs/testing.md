@@ -70,3 +70,7 @@ Validar que los totales SA/RA aparecen en negrita con cualquier modo de color; c
 ## 0.2.9
 
 Comprobar huecos de encabezado en los límites de SA, jerarquía de tintes, títulos largos sin código, acceso al menú y restauración. En Vista, seleccionar colores personalizados, cambiar un color, guardar y recargar; volver a modo heredado. Verificar Dark Reader activo/inactivo y que colores de aprobado/suspenso siguen siendo los nativos. Los colores personalizados son por tipo de instrumento, no por identificador de curso o alumno. No se restringe la altura de menús ni se ocultan títulos desconocidos sin estructura reconocible. Validación real pendiente.
+
+## 0.2.10
+
+Comprobar línea superior de SA/RA y separador lateral de su total del mismo color, ausencia de líneas superiores en subcategorías y actividades, y ausencia de acentos propios en modo sin colores. Verificar con Dark Reader y restauración de la vista original. Cambio exclusivamente visual; validación en navegador pendiente.

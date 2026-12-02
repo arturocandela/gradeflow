@@ -121,9 +121,9 @@ table#user-grades.gf-active th.gf-total-compact .gradeitemheader:focus-within { 
 table#user-grades.gf-active tr.userrow td.gf-major-total,
 table#user-grades.gf-active tr.userrow td.gf-major-total .gradevalue { font-weight:700 !important; }
 
-/* Softer hierarchy: no colored top stripes; preserve native text contrast. */
+/* Softer hierarchy: only major category headings retain the colored stripe. */
 table#user-grades.gf-active th.gf-header-color {
-  border-block-start:1px solid var(--bs-border-color,transparent) !important;
+  border-block-start:0 !important;
   background-image:linear-gradient(color-mix(in srgb,var(--gf-accent) 20%,transparent),color-mix(in srgb,var(--gf-accent) 20%,transparent));
 }
 table#user-grades.gf-active th.gf-sub-header {
@@ -136,7 +136,7 @@ table#user-grades.gf-active td.gf-major-total.gf-column-color {
 table#user-grades.gf-active td.gf-column-color:not(.gf-major-total) {
   background-image:linear-gradient(color-mix(in srgb,var(--gf-custom-accent,var(--gf-accent)) 7%,transparent),color-mix(in srgb,var(--gf-custom-accent,var(--gf-accent)) 7%,transparent));
 }
-table#user-grades.gf-active td.gf-block-end { border-inline-end:2px solid var(--bs-border-color,currentColor); }
+table#user-grades.gf-active td.gf-block-end.gf-column-color { border-inline-end:2px solid var(--gf-accent) !important; }
 /* Remove redundant status stripes; native grade text remains colored. */
 table#user-grades.gf-active td:is(.gf-pass,.gf-fail) { box-shadow:none; }
 /* Clip every recognized activity-title element, even without a naming code.
@@ -158,3 +158,11 @@ table#user-grades.gf-active tr.heading th.gf-any-title :is(.gradeitemheader,.gra
 #gradeflow-controls .gf-subcolors[hidden] { display:none; }
 #gradeflow-controls .gf-color-option { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin:0; }
 #gradeflow-controls .gf-color-option input { width:2.4rem; height:1.6rem; padding:0; }
+
+/* Major category headings only, never activity or total headings. */
+table#user-grades.gf-active th.category.gf-major-header.gf-header-color:not(.gf-total-header) {
+  border-block-start:3px solid var(--gf-accent) !important;
+}
+table#user-grades.gf-active th.gf-sub-header,
+table#user-grades.gf-active tr.heading th.gf-header-color,
+table#user-grades.gf-active tr.heading th.gf-any-title { border-block-start:0 !important; }
