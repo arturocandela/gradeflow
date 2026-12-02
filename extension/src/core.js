@@ -64,6 +64,19 @@
       }
       return result;
     },
+    // Only a native total with an exact code and structural containment qualifies.
+    categoryTotals(categories, totals) {
+      return categories.flatMap(category=>{
+        if(!category.label?.code||category.label.total)return [];
+        const matches=totals.filter(t=>t.label?.total&&t.label.code===category.label.code&&
+          t.row>category.row&&t.end-t.start===1&&t.start>=category.start&&t.end===category.end);
+        if(matches.length!==1)return [];
+        const total=matches[0];
+        if(categories.filter(c=>c.label?.code===category.label.code&&!c.label.total&&
+          c.row<total.row&&c.start<=total.start&&c.end===total.end).length!==1)return [];
+        return [{category,total}];
+      });
+    },
     emailAddress(text) {
       const address=String(text||"").trim();
       return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address) ? address : null;

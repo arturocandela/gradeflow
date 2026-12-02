@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.3.6 — desarrollo
+
+- Vínculos exclusivamente con totales de categorías; se excluyen actividades individuales.
+- Conserva relaciones y pesos importados; exige confirmar de nuevo los vínculos anteriores. Sin cambios en Moodle.
+
+
 ## 0.3.0-beta.3.5 — desarrollo
 
 - Revisión explicativa de Excel con acciones recomendadas. No exige categorías RA dentro de SA ni crear categorías sin peso. Normaliza puntuación y pesos de títulos. No modifica Moodle.

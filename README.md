@@ -2,7 +2,7 @@
 
 > A better gradebook experience for Moodle.
 
-**Rama de desarrollo: v0.3.0-beta.3.5 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
+**Rama de desarrollo: v0.3.0-beta.3.6 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
 
 ## Funciones disponibles
 
@@ -64,3 +64,5 @@ El modelo curricular dispone de un editor tabular y un modo de texto alternativo
 Vista → Vista por RA muestra una instantánea de solo lectura de los instrumentos vinculados, agrupados por RA. Las estimaciones locales se identifican con asterisco y solo aparecen con todas las notas numéricas y escala 0–10 explícita. No sustituye a la nota oficial.
 
 Importar Excel: lectura local de la plantilla Formació en Centre, revisión individual de discrepancias y carga en borrador. Nunca modifica Moodle.
+
+Desde beta 3.6 solo se vinculan totales nativos de categorías. Los vínculos previos deben confirmarse de nuevo; se conserva el modelo curricular.

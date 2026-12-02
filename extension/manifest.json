@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GradeFlow",
-  "version": "0.3.0.14",
+  "version": "0.3.0.15",
   "description": "Mejora visual reversible del libro de calificaciones de Aules.",
   "content_scripts": [
     {
@@ -24,5 +24,5 @@
   "permissions": [
     "storage"
   ],
-  "version_name": "0.3.0-beta.3.5"
+  "version_name": "0.3.0-beta.3.6"
 }

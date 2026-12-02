@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.5";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.6";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -192,19 +192,19 @@
         else correct++;
       }
       const grid=raLogicalGrid(),candidates=gradeItemCandidates();
-      const headings=Array.from(table.querySelectorAll("tr.heading th")).map(cell=>({cell,title:headerLabel(cell),parsed:core.parseLabel(headerLabel(cell))}));
+      const headings=Array.from(table.querySelectorAll("th.category")).map(cell=>({cell,title:headerLabel(cell),parsed:core.parseLabel(headerLabel(cell))}));
       for(const code of [...new Set(data.rows.map(r=>r.instrument))]){
         const relations=data.rows.filter(r=>r.instrument===code),expected=[...new Set(relations.map(r=>r.sa))];
         const description=relations.map(r=>r.sa+" → "+r.ra+" ("+r.weight/100+"% del módulo)").join("; ");
         const matches=candidates.filter(c=>c.code===code),textual=headings.filter(h=>h.parsed?.code===code);
         if(matches.length!==1){
-          check(code,matches.length||textual.length>1?"Identificar instrumento":textual.length?"Vínculo técnico pendiente":"Instrumento no encontrado",textual.map(h=>h.title).join(" / ")||"Sin coincidencia exacta en este informe.",description,textual.length?"Hay una coincidencia de nombre, pero no un identificador inequívoco disponible.":"Puede estar oculto, usar otro código o no existir.","Busca primero el elemento en Configuración del libro de calificaciones. Si existe, vincúlalo al modelo; si realmente falta, crea la actividad o elemento que corresponda. No dupliques una actividad existente.");
+          check(code,matches.length||textual.length>1?"Identificar instrumento":textual.length?"Vínculo técnico pendiente":"Categoría de instrumento no encontrada",textual.map(h=>h.title).join(" / ")||"Sin coincidencia exacta en este informe.",description,textual.length?"La categoría existe, pero no se ha identificado su total nativo de forma inequívoca.":"Puede estar oculto, usar otro código o no existir.","Comprueba la categoría y su total en Configuración del libro de calificaciones. Si realmente falta, considera crear una categoría para este instrumento. No crees actividades ni muevas elementos sin revisar las fórmulas existentes.");
           continue;
         }
         const leaf=grid?.entries.find(e=>e.cell===matches[0].cell);
         const owners=leaf?grid.entries.filter(e=>e.cell.matches("th.category")&&e.row<leaf.row&&e.start<=leaf.start&&e.end>=leaf.end).map(e=>core.parseLabel(headerLabel(e.cell))?.code).filter(Boolean):[];
         const saOwners=owners.filter(o=>/^SA\d+$/.test(o));
-        if(saOwners.length&&expected.some(sa=>!saOwners.includes(sa)))check(code,"Ubicación didáctica diferente",owners.join(" / "),description,"La actividad está en otra SA. La ubicación no determina el RA.","Comprueba si la ubicación es intencionada. Solo si es incorrecta, considera moverla manualmente; revisa antes los totales y fórmulas afectados.");
+        if(saOwners.length&&expected.some(sa=>!saOwners.includes(sa)))check(code,"Ubicación didáctica diferente",owners.join(" / "),description,"La categoría está en otra SA. La ubicación no determina el RA.","Comprueba si la ubicación es intencionada. Solo si es incorrecta, considera moverla manualmente; revisa antes los totales y fórmulas afectados.");
         else if(!leaf||!saOwners.length)check(code,"Ubicación no verificable",owners.join(" / ")||matches[0].title,description,"La estructura no permite confirmar la SA o está organizada por RA.","Puedes conservar la jerarquía y vincular el instrumento explícitamente. No es necesario crear categorías RA.",true);
         else correct++;
       }
@@ -269,7 +269,7 @@
   const curriculumSave=makeButton("Guardar modelo","btn btn-primary");
   const curriculumClose=makeButton("Cerrar");
   const bindingPanel=create("section","gf-binding-panel");
-  const bindingHelp=create("p","","Vincula cada instrumento a un elemento de calificación de Moodle. Las sugerencias por código no se guardan automáticamente. Solo se ofrecen elementos con identificador inequívoco.");
+  const bindingHelp=create("p","","Vincula cada instrumento del Excel exclusivamente al total de una categoría de Moodle. Las actividades individuales no se ofrecen. Confirma los vínculos antes de guardar.");
   const bindingRows=create("div","gf-binding-rows");
   const bindingStatus=create("p","gf-binding-status");
   bindingStatus.setAttribute("role","status");
@@ -279,21 +279,20 @@
   bindingPanel.hidden=true;
   let storedModel=null, savedBindings={}, candidateSnapshot=[], bindingInputs=new Map();
   function gradeItemCandidates(){
-    // Moodle grade item IDs appear in native grader header IDs (grade-item-N)
-    // or an explicit data-itemid/data-gradeitemid attribute on the header.
-    // No IDs from student rows, generic links, or column offsets.
+    // Category-only: no activity or individual grade item can be selected.
+    const grid=raLogicalGrid();if(!grid)return [];
+    const categories=grid.entries.filter(e=>e.cell.matches("th.category")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell))}));
+    const totals=grid.entries.filter(e=>e.cell.matches("tr.heading th")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell))}));
     const candidates=[];
-    for(const cell of table.querySelectorAll("tr.heading th.item,tr.heading th.grade_type_value")){
-      const ids=new Set();
+    for(const {category,total} of core.categoryTotals(categories,totals)){
+      const cell=total.cell,ids=new Set();
       for(const attr of ["data-itemid","data-gradeitemid","data-grade-item-id"]){
         const id=cell.getAttribute(attr);if(id&&/^[1-9]\d{0,14}$/.test(id))ids.add(id);
       }
       const match=/^grade-item-([1-9]\d{0,14})$/.exec(cell.id);
       if(match)ids.add(match[1]);
       if(ids.size!==1)continue;
-      const title=headerLabel(cell), p=core.parseLabel(title);
-      if(!title||title.length>500)continue;
-      candidates.push({id:[...ids][0],title,code:p?.code||"",cell});
+      candidates.push({id:[...ids][0],title:headerLabel(category.cell)+" — Total",code:category.label.code,cell,category:category.cell});
     }
     return candidates.filter(c=>candidates.filter(d=>d.id===c.id).length===1);
   }
@@ -307,7 +306,7 @@
       const line=create("label","gf-binding-line");
       const title=create("span","",entry.code);
       const select=create("select","form-select");
-      select.setAttribute("aria-label","Elemento Moodle para "+entry.code);
+      select.setAttribute("aria-label","Total de categoría Moodle para "+entry.code);
       const empty=create("option","","Sin vincular");empty.value="";select.append(empty);
       for(const item of candidateSnapshot){
         const option=create("option","",item.title+(entry.suggestions.includes(item.id)?" — coincidencia de código":""));
@@ -321,7 +320,7 @@
       bindingInputs.set(entry.code,select);
       line.append(title,select);bindingRows.append(line);
     }
-    bindingStatus.textContent=entries.filter(e=>e.available).length+" de "+entries.length+" instrumentos vinculados y disponibles. "+candidateSnapshot.length+" elementos identificados.";
+    bindingStatus.textContent=entries.filter(e=>e.available).length+" de "+entries.length+" instrumentos vinculados y disponibles. "+candidateSnapshot.length+" totales de categoría identificados.";
     bindingSave.disabled=!candidateSnapshot.length;
   }
   bindingRefresh.addEventListener("click",renderBindings);
@@ -331,7 +330,7 @@
     const next=curriculum.cleanBindings(storedModel.rows,draft,gradeItemCandidates());
     if(!next){bindingStatus.textContent="Hay vínculos duplicados o elementos no disponibles. Revísalos.";return;}
     try{
-      await chrome.storage.local.set({[curriculumKey]:{version:2,rows:storedModel.rows,bindings:next}});
+      await chrome.storage.local.set({[curriculumKey]:{version:3,rows:storedModel.rows,bindings:next}});
       savedBindings=next;renderBindings();bindingStatus.textContent+=" Vínculos guardados.";
     }catch{bindingStatus.textContent="No se han podido guardar los vínculos.";}
   });
@@ -354,14 +353,14 @@
     try{
       const data=await chrome.storage.local.get(curriculumKey);
       const existing=curriculum.validate(data[curriculumKey]?.rows);
-      if(existing.ok){curriculumInput.value=curriculum.serialize(existing.rows);storedModel=existing;savedBindings=data[curriculumKey]?.bindings||{};}
+      if(existing.ok){curriculumInput.value=curriculum.serialize(existing.rows);storedModel=existing;savedBindings=data[curriculumKey]?.version===3?data[curriculumKey].bindings||{}:{};}
       setEditorMode(true);renderBindings();
     }catch{curriculumSummary.textContent="No se ha podido leer la configuración.";curriculumSave.disabled=true;}
     if(active)curriculumDialog.showModal();
   });
   curriculumSave.addEventListener("click",async()=>{
     if(graphical)syncEditorText();const result=showCurriculum();if(!result.ok||!curriculumKey)return;
-    try{const next=Object.fromEntries([...new Set(result.rows.map(r=>r.instrument))].filter(code=>typeof savedBindings[code]==="string"&&/^[1-9]\d{0,14}$/.test(savedBindings[code])).map(code=>[code,savedBindings[code]]));await chrome.storage.local.set({[curriculumKey]:{version:2,rows:result.rows,bindings:next}});storedModel=result;savedBindings=next;renderBindings();curriculumSummary.textContent+=" · Modelo guardado.";}
+    try{const next=Object.fromEntries([...new Set(result.rows.map(r=>r.instrument))].filter(code=>typeof savedBindings[code]==="string"&&/^[1-9]\d{0,14}$/.test(savedBindings[code])).map(code=>[code,savedBindings[code]]));await chrome.storage.local.set({[curriculumKey]:{version:3,rows:result.rows,bindings:next}});storedModel=result;savedBindings=next;renderBindings();curriculumSummary.textContent+=" · Modelo guardado.";}
     catch{curriculumSummary.textContent="No se ha podido guardar el modelo.";}
   });
   curriculumDelete.addEventListener("click",async()=>{
@@ -424,7 +423,7 @@
       const grid=raLogicalGrid();
       if(!grid){raNotice.textContent="La estructura de este informe no permite alinear las columnas con seguridad.";return;}
       const candidates=gradeItemCandidates().filter(c=>nativeReadable(c.cell));
-      const links=curriculum.bindings(model.rows,candidates,saved?.bindings);
+      const links=curriculum.bindings(model.rows,candidates,saved?.version===3?saved.bindings:{});
       const linked=new Map();
       for(const b of links){
         if(!b.available||links.filter(x=>x.id===b.id).length!==1)continue;

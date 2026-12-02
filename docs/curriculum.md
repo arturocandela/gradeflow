@@ -27,3 +27,7 @@ Vista → Vista por RA abre una instantánea temporal, sin alterar el calificado
 ## Importación XLSX (beta 3.4)
 
 Plantilla reconocida: Formació en Centre; filas 1 SA (incluidas celdas combinadas), 3 Activitat, 4 RA numérico único, 5 peso absoluto como fracción Excel. Repetir instrumento en distintas columnas permite pesos distintos por RA. No interpreta listas ambiguas de RA, fórmulas en la estructura, criterios, recuperaciones o formación en empresa de peso cero. Se revisan nombres y jerarquía existentes individualmente; las decisiones son orientativas y no escriben en Moodle. Cargar sustituye solo el borrador tras confirmación; Guardar modelo es otra acción explícita. Los vínculos siguen siendo manuales. No se guardan títulos ni decisiones. Requiere navegador compatible con DecompressionStream deflate-raw.
+
+## Categorías exclusivamente (beta 3.6)
+
+Se sustituye la selección de elementos individuales por totales nativos identificados mediante código, estructura y ID inequívoco. Si no se reconoce el total, no se usa una actividad como sustituto. Los modelos v2 conservan sus relaciones pero no reutilizan vínculos anteriores. La confirmación explícita guarda un modelo v3. No se modifican categorías ni notas en Moodle.
