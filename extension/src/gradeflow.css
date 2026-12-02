@@ -197,3 +197,16 @@ table#user-grades.gf-active .gf-menu-target:hover { text-decoration:underline; }
 /* Restore the total symbol without adding a separate row. */
 table#user-grades.gf-active th.gf-total-compact .gf-total-symbol { display:inline-block; margin:0 .2rem; font-size:1rem; }
 table#user-grades.gf-active th.gf-total-compact { vertical-align:top; }
+
+/* Seamless total band: use exactly the major category tint at both levels. */
+table#user-grades.gf-active th.gf-total-band.gf-header-color,
+table#user-grades.gf-active .gf-total-upper.gf-gap-tint {
+  background-image:linear-gradient(color-mix(in srgb,var(--gf-accent) 20%,transparent),color-mix(in srgb,var(--gf-accent) 20%,transparent)) !important;
+  border-block-start:0 !important; border-block-end:0 !important;
+}
+table#user-grades.gf-active th.gf-total-band { text-align:center; vertical-align:top; }
+table#user-grades.gf-active th.gf-total-band .gf-total-symbol { display:inline-block; font-weight:700; font-size:1.05rem; line-height:1.2; margin:.1rem 0; }
+/* Align the symbol near the upper edge when the preceding slot is empty.
+   The original native trigger remains in its own cell and is keyboard accessible. */
+table#user-grades.gf-active th.gf-total-band.gf-total-upper .gf-total-symbol.gf-menu-target { position:relative; transform:translateY(-.55em); z-index:1; }
+table#user-grades.gf-active th.gf-total-band .gf-total-symbol.gf-menu-target:hover { text-decoration:underline; }

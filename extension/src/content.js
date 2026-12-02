@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.12";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.13";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -296,16 +296,17 @@
     // Don't interfere with native quick grading or editable controls.
     if(table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")) return;
     for(const cell of table.querySelectorAll("th.category, tr.heading th, tr.userrow td.grade, tr.userrow td.gradecell")) {
-      if(cell.matches(".gf-total-header,.user,.userfield,.topleft,.c0")) continue;
+      if(cell.matches(".user,.userfield,.topleft,.c0")) continue;
+      if(cell.matches(".gf-total-header") && !cell.matches(".gf-total-compact")) continue;
       const isGrade=cell.parentElement.classList.contains("userrow");
       const triggers=Array.from(cell.querySelectorAll('button.cellmenubtn, [data-bs-toggle="dropdown"], [data-toggle="dropdown"], a[data-action="toggle"], button[data-action="toggle"]')).filter(t=>!t.closest(".dropdown-menu") && t.closest("td,th")===cell);
       if(triggers.length!==1) continue;
       const trigger=triggers[0];
-      const target=isGrade ? cell.querySelector(".gradevalue") : cell.querySelector(".gradeitemheader,.categoryname,.gradeitemname") || (cell.matches("th.category") ? cell : null);
+      const target=cell.matches(".gf-total-compact") ? cell.querySelector(".gf-total-symbol") : isGrade ? cell.querySelector(".gradevalue") : cell.querySelector(".gradeitemheader,.categoryname,.gradeitemname") || (cell.matches("th.category") ? cell : null);
       if(!target || target===trigger || target.contains(trigger) && target!==cell || trigger.contains(target) || !target.textContent.trim()) continue;
       // Preserve actual activity links: click the header background for its menu.
       const surface=target.closest("a[href]") ? cell : target;
-      const attrs=new Map(["tabindex","role","aria-haspopup","title"].map(name=>[name,surface.getAttribute(name)]));
+      const attrs=new Map(["tabindex","role","aria-haspopup","title","aria-hidden","aria-label"].map(name=>[name,surface.getAttribute(name)]));
       const open=event=>{
         if(!active || !trigger.isConnected || trigger.disabled) return;
         if(event.target!==surface && event.target.closest("a,button,input,select,textarea,[role=menuitem],.dropdown-menu")) return;
@@ -316,6 +317,7 @@
       surface.classList.add("gf-menu-target");
       if(!surface.matches("button,a[href]")) {surface.setAttribute("tabindex","0"); if(!surface.matches("th,td")) surface.setAttribute("role","button");}
       surface.setAttribute("aria-haspopup","menu");
+      if(surface.matches(".gf-total-symbol")) {surface.removeAttribute("aria-hidden"); surface.setAttribute("aria-label","Acciones del total de Moodle");}
       if(!surface.hasAttribute("title")) surface.title="Abrir acciones de Moodle";
       surface.addEventListener("click",open);
       surface.addEventListener("keydown",key);
@@ -327,7 +329,7 @@
   function restoreHeaders() {
     restoreMenus();
     for (const cell of styledHeaders) {
-      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total","gf-sub-header","gf-gap-tint","gf-major-header","gf-any-title","gf-block-end");
+      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total","gf-sub-header","gf-gap-tint","gf-major-header","gf-any-title","gf-block-end","gf-total-band","gf-total-upper");
       for (let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
       cell.removeAttribute("data-gf-label");
       cell.style.removeProperty("--gf-custom-accent");
@@ -379,6 +381,23 @@
         const headers=grid.entries.filter(e=>e.cell.parentElement.classList.contains("heading") && e.end-e.start===1);
         const map=new Map();
         for(const e of headers) {const p=core.parseLabel(headerLabel(e.cell)); if(p) map.set(e.start,p);}
+        // Map each major total to the empty cell immediately above it, without
+        // moving the native trigger or changing the table geometry.
+        for(const h of headers) {
+          const p=map.get(h.start);
+          if(!p?.total || p.instrument || !h.cell.classList.contains("gf-total-compact")) continue;
+          styledHeaders.add(h.cell);
+          h.cell.classList.add("gf-total-band");
+          const upper=grid.entries.filter(e=>e.end-e.start===1 && e.start===h.start &&
+            e.row<h.row && !e.cell.textContent.trim() && !e.cell.querySelector("a,button,input,select,img") &&
+            !e.cell.matches(".topleft,.user,.userfield"));
+          const gap=upper.sort((a,b)=>b.row-a.row)[0];
+          if(gap && gap.row===h.row-1) {
+            styledHeaders.add(gap.cell); gap.cell.classList.add("gf-total-upper");
+            h.cell.classList.add("gf-total-upper");
+            if(colorMode.value!=="off") gap.cell.classList.add("gf-gap-tint","gf-palette-"+((p.number-1+8)%8));
+          }
+        }
         // Fill empty header cells only when all their logical columns belong to one major unit.
         // This avoids painting the student-identity spacer or crossing SA boundaries.
         if(colorMode.value!=="off") {
