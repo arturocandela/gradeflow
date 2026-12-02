@@ -160,9 +160,6 @@ table#user-grades.gf-active tr.heading th.gf-any-title :is(.gradeitemheader,.gra
 #gradeflow-controls .gf-color-option input { width:2.4rem; height:1.6rem; padding:0; }
 
 /* Major category headings only, never activity or total headings. */
-table#user-grades.gf-active th.category.gf-major-header.gf-header-color:not(.gf-total-header) {
-  border-block-start:3px solid var(--gf-accent) !important;
-}
 table#user-grades.gf-active th.gf-sub-header,
 table#user-grades.gf-active tr.heading th.gf-header-color,
 table#user-grades.gf-active tr.heading th.gf-any-title { border-block-start:0 !important; }
@@ -208,7 +205,6 @@ table#user-grades.gf-active th.gf-total-band { text-align:center; vertical-align
 table#user-grades.gf-active th.gf-total-band .gf-total-symbol { display:inline-block; font-weight:700; font-size:1.05rem; line-height:1.2; margin:.1rem 0; }
 /* Align the symbol near the upper edge when the preceding slot is empty.
    The original native trigger remains in its own cell and is keyboard accessible. */
-table#user-grades.gf-active th.gf-total-band.gf-total-upper .gf-total-symbol.gf-menu-target { position:relative; transform:translateY(-.55em); z-index:1; }
 table#user-grades.gf-active th.gf-total-band .gf-total-symbol.gf-menu-target:hover { text-decoration:underline; }
 
 /* Place the generated total symbol in the actual preceding empty header cell.
@@ -219,9 +215,6 @@ table#user-grades.gf-active .gf-total-upper:not(.gf-total-band) {
 table#user-grades.gf-active .gf-total-upper:not(.gf-total-band) > .gf-total-symbol {
   display:inline-block; transform:none; position:static; margin:0;
   font-weight:700; font-size:1.05rem; line-height:1.2;
-}
-table#user-grades.gf-active th.gf-total-band.gf-total-upper .gf-total-symbol.gf-menu-target {
-  transform:none;
 }
 
 /* Match the complete background, not just the translucent overlay: native

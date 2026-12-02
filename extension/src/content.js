@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.19";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.1";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -142,7 +142,7 @@
         form.querySelectorAll("select").length === 1 &&
         !form.querySelector('input:not([type="hidden"]):not([type="submit"]), textarea');
     });
-    if (candidates.length !== 1) return;
+    if (candidates.length !== 1 || groupSlot.closest("form")) return;
     groupForm = candidates[0];
     groupMarker = document.createComment("GradeFlow native group form");
     groupForm.before(groupMarker);
@@ -207,7 +207,7 @@
     focus.textContent = focusCell ? "Ver todo" : "Enfocar";
     focus.setAttribute("aria-pressed", String(!!focusCell));
     syncEmailButtons(grid, mail);
-    if (!grid) return;
+    if (!grid || table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")) return;
     const redundant = redundantColumns(grid);
     if (!hideEmail && !focusCell && !redundant.size) return;
     const keep = Array.from({length:grid.width}, (_, i) =>
@@ -342,7 +342,7 @@
       cell.removeAttribute("data-gf-label");
       cell.style.removeProperty("--gf-custom-accent");
       cell.classList.remove("gf-column-color","gf-total-compact");
-      const marker=cell.querySelector(":scope > .gf-total-symbol"); if(marker) marker.remove();
+      for (const marker of cell.querySelectorAll(":scope > .gf-total-symbol")) marker.remove();
     }
     styledHeaders.clear();
     upperTotals.clear();
@@ -580,7 +580,7 @@
     clear();
     table.classList.add("gf-active");
     table.classList.toggle("gf-compact", compact);
-    table.classList.add("gf-clean-grades");
+    if (!table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")) table.classList.add("gf-clean-grades");
     for (const cell of table.querySelectorAll("td.gradepass, td.gradefail")) {
       const state = core.gradeState(cell);
       if (state) { cell.classList.add("gf-" + state); decorated.add(cell); }

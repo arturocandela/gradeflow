@@ -110,3 +110,7 @@ Verificar continuidad del separador vertical desde la cabecera principal hasta l
 ## 0.2.19
 
 Comprobar selector circular a la izquierda del nombre, selección exclusiva, segundo clic para deseleccionar, teclado, desplazamiento horizontal, filtros y restauración. Verificar que se conservan los colores de las notas y categorías, el separador vertical y los enlaces de perfil. La selección se pierde al recargar o sustituirse la fila nativa. Validación visual real pendiente.
+
+## 0.3.0-beta.1
+
+Antes de distribuir, verificar en un curso sintético: activar/desactivar, cambios de grupos, paginación, menús y teclado, notas bloqueadas, modo edición, subtotal con fórmula especial, tema claro y oscuro, y ausencia de peticiones propias. Las pruebas unitarias y de sintaxis son condición de publicación automática; no certifican la integración real. La licencia queda pendiente de elección.

@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.3.0-beta.1 — primera beta pública experimental
+
+- Interfaz compacta del calificador de Aules, reversible y basada en el DOM nativo.
+- Jerarquía visual SA/RA, colores por instrumento, totales destacados y subtotales de una actividad opcionalmente ocultos.
+- Resaltado de una fila, nombres formateados visualmente, correo ocultable y copia explícita al portapapeles.
+- Navegación y enfoque de categorías, densidad y espacio ampliado; integración del selector de grupos cuando se reconoce.
+- Acciones nativas de Moodle desde las notas y cabeceras reconocidas.
+- Preferencias visuales locales; sin backend, telemetría ni almacenamiento persistente de calificaciones.
+- Permisos de inyección limitados al informe del calificador; precauciones adicionales en edición nativa.
+- Paquete de distribución generado únicamente con los archivos de extensión.
+
+### Limitaciones
+
+Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor de fórmulas, importación de Excel ni plegado independiente de varias categorías. La ocultación estructural de subtotales puede ocultar un valor diferente de su actividad; recuperar mediante Vista o Volver a Moodle. Compatibilidad con otras versiones, grupos y temas pendiente de pruebas amplias. No usar como sustituto del informe oficial ni sin autorización institucional.
