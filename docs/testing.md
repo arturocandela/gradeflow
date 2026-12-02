@@ -42,3 +42,7 @@ Comprobar barra compacta, apertura/cierre de filtros y restauración de la vista
 ## 0.2.2
 
 Validar ocultación del correo, enfoque de una categoría, restauración de colspans y modo ampliado (Escape para salir). Probar con cabeceras multinivel y datos sintéticos, categorías de distinta anchura, filtros y Dark Reader. El mapa lógico rechaza tablas irregulares, con colgroup o varias secciones; en ese caso se deshabilitan controles de columnas. El modo ampliado es una superposición CSS, no fullscreen del navegador; comprobar que la barra no tapa el contenido, especialmente a distintos tamaños. El plegado independiente de categorías queda pendiente. No se modifican notas ni controles de Moodle.
+
+## 0.2.3
+
+Regresión del desplegable: abrir con un clic, mantener abierto sin pulsar, seleccionar mediante ratón y teclado. Repetir con Dark Reader y mientras Moodle modifica filas. Verificar que la opción seleccionada no se pierde durante cambios no relacionados y que los cambios estructurales se actualizan al salir del control. La interfaz real sigue pendiente de prueba. No se rediseñan las categorías en esta revisión.

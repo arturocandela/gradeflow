@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.2";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.3";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -174,23 +174,36 @@
     }
     count.textContent = visible === total ? total + " alumnos" : visible + "/" + total + " alumnos"; count.title = "Filas de alumnado en esta página";
   }
+  // Keep the native select and its options stable during unrelated DOM updates.
+  let categoryLabels = [];
   function updateCategories() {
-    const previous = category.value;
-    categories = Array.from(table.querySelectorAll("th.category")).filter(cell =>
+    const next = Array.from(table.querySelectorAll("th.category")).filter(cell =>
       cell.textContent.trim() && !cell.hidden && !cell.classList.contains("d-none") && !cell.closest("[hidden], .d-none"));
-    category.replaceChildren();
+    const labels = next.map(cell => cell.textContent.trim().replace(/\s+/g, " ").slice(0, 160));
+    if (core.sameOptions(categoryLabels, labels) &&
+        next.length === categories.length && next.every((cell, i) => cell === categories[i]) &&
+        category.options.length === next.length + 1) return;
+    // Do not change options while the browser's native picker has focus.
+    if (document.activeElement === category) return;
+    const previousCell = categories[Number(category.value)-1];
+    categories = next;
+    categoryLabels = labels;
     const placeholder = create("option", "", "Seleccionar categoría");
     placeholder.value = "";
-    category.append(placeholder);
-    categories.forEach((cell, index) => {
-      const option = create("option", "", cell.textContent.trim().replace(/\s+/g, " ").slice(0, 160));
+    const options = labels.map((label, index) => {
+      const option = create("option", "", label);
       option.value = String(index + 1);
-      category.append(option);
+      return option;
     });
-    if (Array.from(category.options).some(option => option.value === previous)) category.value = previous;
-    nav.hidden = categories.length === 0;
+    category.replaceChildren(placeholder, ...options);
+    const index = next.indexOf(previousCell);
+    category.value = index < 0 ? "" : String(index + 1);
+    nav.hidden = !next.length;
     jump.disabled = !category.value;
   }
+  category.addEventListener("blur", () => {
+    if (active) scheduleRefresh();
+  });
   function decorate() {
     clear();
     table.classList.add("gf-active");
@@ -240,20 +253,29 @@
       restoreGroup(); filters.open = false;
       setExpanded(false); hideEmail = false; focusCell = null;
       clear(); search.value = ""; filter.value = "all";
-      categories = []; category.replaceChildren(); count.textContent = "";
+      categories = []; categoryLabels = []; category.replaceChildren(); count.textContent = "";
     }
     button.setAttribute("aria-pressed", String(active));
     button.textContent = active ? "Volver a Moodle" : "Activar GradeFlow";
     bar.classList.toggle("gf-enabled", active);
   });
-  const observer = new MutationObserver(() => { if (active) decorate(); });
+  // Moodle and Dark Reader may make frequent DOM changes. Coalesce them and
+  // never rebuild the picker while it is being used.
+  let refreshPending = false;
+  function scheduleRefresh() {
+    if (!active || refreshPending) return;
+    refreshPending = true;
+    requestAnimationFrame(() => {
+      refreshPending = false;
+      if (active && document.activeElement !== category) decorate();
+    });
+  }
+  const observer = new MutationObserver(scheduleRefresh);
   observer.observe(table, {childList:true, subtree:true, characterData:true});
-  // Native class changes (including the initial d-none removal) are relevant;
-  // ignore all changes caused solely by GradeFlow itself.
   const classes = new MutationObserver(records => {
     if (!active) return;
     const native = value => String(value || "").split(/\s+/).filter(c => c && !c.startsWith("gf-")).sort().join(" ");
-    if (records.some(r => native(r.oldValue) !== native(r.target.getAttribute("class")))) decorate();
+    if (records.some(r => native(r.oldValue) !== native(r.target.getAttribute("class")))) scheduleRefresh();
   });
   classes.observe(table, {attributes:true, attributeFilter:["class"], attributeOldValue:true, subtree:true});
   window.addEventListener("pagehide", event => {

@@ -48,3 +48,9 @@ test("logical grid handles rowspan and colspan", () => {
   assert.equal(g.entries.find(e=>e.cell===d).end,3);
   assert.equal(core.grid([{cells:[a,b]},{cells:[c]}]),null);
 });
+
+test("category options remain stable when labels are unchanged", () => {
+  assert.equal(core.sameOptions(["SA1","RA1"], ["SA1","RA1"]), true);
+  assert.equal(core.sameOptions(["SA1","RA1"], ["RA1","SA1"]), false);
+  assert.equal(core.sameOptions(["SA1"], ["SA1","RA1"]), false);
+});

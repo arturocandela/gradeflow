@@ -11,6 +11,9 @@
           table.querySelector("tbody tr.heading") &&
           table.querySelector("tbody tr.userrow"))));
     },
+    sameOptions(previous, next) {
+      return previous.length === next.length && previous.every((label, i) => label === next[i]);
+    },
     normalize(text) {
       return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim();
     },
