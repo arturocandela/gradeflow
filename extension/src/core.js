@@ -27,6 +27,18 @@
         qualifyingHint:/^(PO|AA)(-Q)?$|^(AP|PI)-Q$/.test(prefix),
         total:/^Total\b/i.test(full), full};
     },
+    visualPrefs(p) {
+      p=p||{};
+      return {title:["short","code","full"].includes(p.title)?p.title:"short",
+        color:["column","on","off"].includes(p.color)?p.color:"column",
+        total:["compact","redundant","full"].includes(p.total)?p.total:"compact"};
+    },
+    equalDisplayedGrades(pairs) {
+      if(!pairs.length || pairs.some(p=>!p)) return false;
+      const numeric=/^[+-]?\d+(?:[.,]\d+)?$/;
+      return pairs.some(p=>numeric.test(p[0])) && pairs.every(([a,b,x,y])=>
+        a===b && x===y && (numeric.test(a)||a==="-"||a==="—"));
+    },
     sameOptions(previous, next) {
       return previous.length === next.length && previous.every((label, i) => label === next[i]);
     },

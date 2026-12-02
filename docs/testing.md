@@ -50,3 +50,7 @@ Regresión del desplegable: abrir con un clic, mantener abierto sin pulsar, sele
 ## 0.2.4
 
 Probar menú Vista: compacto, solo códigos y nombres originales; colores activados/desactivados; Dark Reader; cabeceras SA/RA e instrumentos. Verificar que los enlaces, menús, texto accesible y calificaciones nativas no cambian. Algunos temas con títulos sin envoltorio reconocido conservarán el texto completo incluso en modo códigos (se añade una etiqueta corta); no se recortan elementos desconocidos. No se infiere relación SA-RA ni se ocultan actividades por su prefijo. Validación visual real pendiente.
+
+## 0.2.5
+
+Comprobar colores de columna, modo cabeceras, modo sin colores, totales compactos y guardado tras recargar. El permiso storage permite guardar únicamente tres preferencias enumeradas en chrome.storage.local. No se guardan IDs de cursos, notas, nombres ni filtros. El símbolo x̄ es una abreviatura visual del total, no garantiza media aritmética. Los subtotales coincidentes se ocultan opcionalmente solo si hay una única actividad visible identificada y coinciden las notas mostradas en todas las filas cargadas, con al menos un valor numérico; no se ocultan totales SA/RA/curso. La equivalencia de fórmulas no se verifica y puede cambiar entre páginas. Probar con elementos ocultos, notas distintas, escalas, edición y Dark Reader. Validación en navegador pendiente.

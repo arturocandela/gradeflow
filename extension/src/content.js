@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.4";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.5";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -76,10 +76,33 @@
   }
   const colorMode = create("select", "form-select gf-select");
   colorMode.setAttribute("aria-label", "Colores de los encabezados");
-  for (const [value, text] of [["on","Colores por SA / RA"],["off","Sin colores"]]) {
+  for (const [value, text] of [["column","Colores en toda la columna"],["on","Solo cabeceras"],["off","Sin colores"]]) {
     const option = create("option", "", text); option.value = value; colorMode.append(option);
   }
-  appearancePanel.append(titleMode, colorMode);
+  const totalMode = create("select", "form-select gf-select");
+  totalMode.setAttribute("aria-label", "Presentación de totales");
+  for (const [value,text] of [["compact","Totales compactos"],["redundant","Ocultar subtotales coincidentes"],["full","Totales originales"]]) {
+    const option = create("option","",text); option.value=value; totalMode.append(option);
+  }
+  const save = makeButton("Guardar vista");
+  const savedStatus = create("span","gf-save-status");
+  savedStatus.setAttribute("role","status");
+  appearancePanel.append(titleMode, colorMode, totalMode, save, savedStatus);
+  const prefsKey = "gradeflow.visual.v1";
+  async function loadPrefs() {
+    try {
+      const result=await chrome.storage.local.get(prefsKey);
+      const p=core.visualPrefs(result[prefsKey]);
+      titleMode.value=p.title; colorMode.value=p.color; totalMode.value=p.total;
+      if(active) decorate();
+    } catch {}
+  }
+  save.addEventListener("click", async () => {
+    try {
+      await chrome.storage.local.set({[prefsKey]:core.visualPrefs({title:titleMode.value,color:colorMode.value,total:totalMode.value})});
+      savedStatus.textContent="Vista guardada";
+    } catch { savedStatus.textContent="No se ha podido guardar"; }
+  });
   appearance.append(appearanceSummary, appearancePanel);
   tools.append(label, groupSlot, nav, count, density, email, expand, appearance, filters);
   bar.append(button, status, tools);
@@ -114,6 +137,48 @@
   let categories = [];
   let hideEmail = false, focusCell = null, expanded = false;
   const changed = new Map();
+  function nativeGrid() {
+    return table.tBodies.length===1 && !table.tHead && !table.tFoot && !table.querySelector("colgroup")
+      ? core.grid(Array.from(table.tBodies[0].rows)) : null;
+  }
+  function visibleCell(cell) {
+    return !cell.closest("[hidden], .d-none") && getComputedStyle(cell).display!=="none" &&
+      getComputedStyle(cell).visibility!=="hidden" && !cell.matches(".hidden,.dimmed_text") &&
+      !cell.querySelector(".hidden,.dimmed_text");
+  }
+  function headerLabel(cell) {
+    return cell.textContent.replace(/^x̄\s*/,"");
+  }
+  function redundantColumns(grid) {
+    const result=new Set();
+    if(!grid || totalMode.value!=="redundant") return result;
+    const heads=grid.entries.filter(e=>e.cell.parentElement.classList.contains("heading") && e.end-e.start===1);
+    const groups=grid.entries.filter(e=>e.cell.matches("th.category") && visibleCell(e.cell));
+    const studentRows=Array.from(table.querySelectorAll("tbody tr.userrow"));
+    if(!studentRows.length || table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")) return result;
+    for(const total of heads) {
+      const p=core.parseLabel(headerLabel(total.cell));
+      if(!p?.total || !p.instrument || !visibleCell(total.cell)) continue;
+      const matching=groups.filter(g=>core.parseLabel(headerLabel(g.cell))?.code===p.code &&
+        (g.end===total.start || (g.start<=total.start && g.end>total.start)));
+      if(matching.length!==1) continue;
+      const group=matching[0];
+      const leaves=heads.filter(e=>e.start>=group.start && e.start<group.end && e!==total && visibleCell(e.cell));
+      if(leaves.length!==1) continue;
+      const source=leaves[0], q=core.parseLabel(headerLabel(source.cell));
+      if(!q?.instrument || q.total || q.group!==p.group || q.instrument!==p.instrument) continue;
+      const pairs=studentRows.map(row=>{
+        const entries=grid.entries.filter(e=>e.cell.parentElement===row && e.end-e.start===1);
+        const a=entries.find(e=>e.start===source.start)?.cell;
+        const b=entries.find(e=>e.start===total.start)?.cell;
+        if(!a || !b || !visibleCell(a) || !visibleCell(b) ||
+           a.matches(".overridden,.excluded,.locked") || b.matches(".overridden,.excluded,.locked")) return null;
+        return [a.textContent.trim(),b.textContent.trim(),core.gradeState(a),core.gradeState(b)];
+      });
+      if(core.equalDisplayedGrades(pairs)) result.add(total.start);
+    }
+    return result;
+  }
   function restoreColumns() {
     for (const [cell, original] of changed) {
       cell.classList.remove("gf-column-hidden");
@@ -125,8 +190,7 @@
   function applyColumns() {
     restoreColumns();
     // Reject split/irregular layouts instead of guessing column alignment.
-    const grid = table.tBodies.length === 1 && !table.tHead && !table.tFoot &&
-      !table.querySelector("colgroup") ? core.grid(Array.from(table.tBodies[0].rows)) : null;
+    const grid = nativeGrid();
     const heading = grid && grid.entries.filter(e => e.cell.parentElement.classList.contains("heading"));
     const mail = heading && heading.filter(e => e.cell.classList.contains("useremail"));
     const identity = heading && heading.filter(e => e.cell.classList.contains("userfield") ||
@@ -140,11 +204,13 @@
     email.setAttribute("aria-pressed", String(hideEmail));
     focus.textContent = focusCell ? "Ver todo" : "Enfocar";
     focus.setAttribute("aria-pressed", String(!!focusCell));
-    if (!grid || (!hideEmail && !focusCell)) return;
+    if (!grid) return;
+    const redundant = redundantColumns(grid);
+    if (!hideEmail && !focusCell && !redundant.size) return;
     const keep = Array.from({length:grid.width}, (_, i) =>
       (!focusCell || (i >= target.start && i < target.end) ||
         identity.some(e => i >= e.start && i < e.end)) &&
-      (!hideEmail || !mail.some(e => i >= e.start && i < e.end)));
+      (!hideEmail || !mail.some(e => i >= e.start && i < e.end)) && !redundant.has(i));
     for (const {cell,start,end} of grid.entries) {
       const n = keep.slice(start,end).filter(Boolean).length;
       if (n === end-start) continue;
@@ -170,6 +236,8 @@
       cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header");
       for (let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
       cell.removeAttribute("data-gf-label");
+      cell.classList.remove("gf-column-color","gf-total-compact");
+      const marker=cell.querySelector(":scope > .gf-total-symbol"); if(marker) marker.remove();
     }
     styledHeaders.clear();
   }
@@ -177,22 +245,50 @@
     restoreHeaders();
     // Do not touch student cells, native links, menus, or original text nodes.
     for (const cell of table.querySelectorAll("th.category, tr.heading th.item, tr.heading th.grade_type_value")) {
-      const parsed = core.parseLabel(cell.textContent);
+      const parsed = core.parseLabel(headerLabel(cell));
       if (!parsed) continue;
       styledHeaders.add(cell);
-      if (colorMode.value === "on") {
+      if (colorMode.value !== "off") {
         cell.classList.add("gf-header-color","gf-palette-"+((parsed.number-1+8)%8));
         if (parsed.kind==="RA") cell.classList.add("gf-ra-header");
       }
       if (parsed.total) cell.classList.add("gf-total-header");
+      if (parsed.total && cell.closest("tr.heading") && totalMode.value !== "full") {
+        const title=cell.querySelector("a.gradeitemheader,.gradeitemheader,.gradeitemname,.categoryname");
+        if(title && !title.querySelector("button,input,select")) {
+          cell.classList.add("gf-total-compact");
+          const marker=create("span","gf-total-symbol","x̄");
+          marker.title=parsed.full+" (total de Moodle; no necesariamente media aritmética)";
+          marker.setAttribute("aria-hidden","true");
+          cell.prepend(marker);
+        }
+      }
       if (titleMode.value !== "full") {
         cell.classList.add(titleMode.value==="code"?"gf-title-code":"gf-title-short");
         cell.setAttribute("data-gf-label",(parsed.total?"Total ":"")+parsed.code);
       }
     }
+    if(colorMode.value==="column") {
+      restoreColumns();
+      const grid=nativeGrid();
+      if(grid) {
+        const headers=grid.entries.filter(e=>e.cell.parentElement.classList.contains("heading") && e.end-e.start===1);
+        const map=new Map();
+        for(const e of headers) {const p=core.parseLabel(headerLabel(e.cell)); if(p) map.set(e.start,p);}
+        for(const e of grid.entries) {
+          if(e.end-e.start!==1 || !e.cell.matches("tr.userrow td.grade,tr.userrow td.gradecell")) continue;
+          const p=map.get(e.start);
+          if(!p) continue;
+          styledHeaders.add(e.cell);
+          e.cell.classList.add("gf-column-color","gf-palette-"+((p.number-1+8)%8));
+        }
+      }
+      applyColumns();
+    }
   }
   titleMode.addEventListener("change", applyHeaders);
-  colorMode.addEventListener("change", applyHeaders);
+  colorMode.addEventListener("change", decorate);
+  totalMode.addEventListener("change", decorate);
   function clear() {
     restoreHeaders();
     restoreColumns();
@@ -314,7 +410,9 @@
       if (active && !bar.contains(document.activeElement)) decorate();
     });
   }
-  const observer = new MutationObserver(scheduleRefresh);
+  const observer = new MutationObserver(records => {
+    if(records.some(r=>r.type==="characterData" || [...r.addedNodes,...r.removedNodes].some(n=>!(n.nodeType===1 && n.classList.contains("gf-total-symbol"))))) scheduleRefresh();
+  });
   observer.observe(table, {childList:true, subtree:true, characterData:true});
   const classes = new MutationObserver(records => {
     if (!active) return;
@@ -322,6 +420,7 @@
     if (records.some(r => native(r.oldValue) !== native(r.target.getAttribute("class")))) scheduleRefresh();
   });
   classes.observe(table, {attributes:true, attributeFilter:["class"], attributeOldValue:true, subtree:true});
+  loadPrefs();
   window.addEventListener("pagehide", event => {
     if (!event.persisted) { observer.disconnect(); classes.disconnect(); }
   });

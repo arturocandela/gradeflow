@@ -66,3 +66,15 @@ test("labels distinguish SA, RA and assessment instruments", () => {
   for(const name of ["AF.1.1.x","AR.1.2.x","AP.1.1"]) assert.equal(core.parseLabel(name).qualifyingHint,false);
   assert.equal(core.parseLabel("Actividad sin código"),null);
 });
+
+test("visual preferences whitelist only three enumerated values",()=>{
+ assert.deepEqual(core.visualPrefs({title:"code",color:"off",total:"full",student:"ignored"}),{title:"code",color:"off",total:"full"});
+ assert.equal(core.visualPrefs({color:"invalid"}).color,"column");
+});
+test("redundancy requires equal displayed grades and at least one number",()=>{
+ assert.equal(core.equalDisplayedGrades([["8,5","8,5","pass","pass"],["—","—","",""]]),true);
+ assert.equal(core.equalDisplayedGrades([["8","7","pass","pass"]]),false);
+ assert.equal(core.equalDisplayedGrades([["—","—","",""]]),false);
+ assert.equal(core.equalDisplayedGrades([null]),false);
+ assert.equal(core.equalDisplayedGrades([["8","8","pass","fail"]]),false);
+});

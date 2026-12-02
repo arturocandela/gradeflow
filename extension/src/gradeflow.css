@@ -84,3 +84,11 @@ table#user-grades.gf-active th.gf-title-code :is(a.gradeitemheader, .gradeitemhe
    unrecognized structure. The short code remains an explicit visual cue. */
 table#user-grades.gf-active th.gf-title-code::before { content:attr(data-gf-label); display:block; font-size:.8rem; font-weight:700; }
 #gradeflow-controls .gf-appearance[open] .gf-filters { width:min(19rem,80vw); }
+
+/* Subtle full-column tint preserves Moodle's native text and grade status. */
+table#user-grades.gf-active td.gf-column-color { background-image:linear-gradient(color-mix(in srgb,var(--gf-accent) 9%,transparent),color-mix(in srgb,var(--gf-accent) 9%,transparent)); }
+table#user-grades.gf-active th.gf-total-compact { min-width:3.5rem !important; width:3.5rem !important; max-width:5rem !important; white-space:nowrap; }
+table#user-grades.gf-active th.gf-total-compact :is(a.gradeitemheader,.gradeitemheader,.gradeitemname,.categoryname) { display:inline-block; max-inline-size:0; overflow:hidden; padding:0; margin:0; }
+table#user-grades.gf-active th.gf-total-compact :is(a.gradeitemheader,.gradeitemheader,.gradeitemname,.categoryname):focus-within { max-inline-size:12rem; }
+table#user-grades.gf-active th.gf-total-compact::before { content:none; }
+.gf-total-symbol { font-size:1.15rem; font-weight:600; margin-inline-end:.25rem; }
