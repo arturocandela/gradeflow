@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.3.1 — desarrollo
+
+- Vínculos explícitos entre instrumentos y elementos de calificación Moodle con identificador estable reconocido.
+- Sugerencias por código, sin asignación automática; detección de vínculos duplicados o no disponibles. Sin cálculos ni escritura de notas.
+
+
 ## 0.3.0-beta.3.0 — desarrollo
 
 - Configuración explícita del modelo curricular local por curso con validación de pesos absolutos y códigos.

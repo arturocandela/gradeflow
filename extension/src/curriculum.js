@@ -32,6 +32,26 @@
     }));
   }
   function serialize(rows){return rows.map(r=>[r.sa,r.ra,r.instrument,(r.weight/100).toFixed(2)].join(";")).join("\n");}
-  const api=Object.freeze({validate,parse,serialize});
+  // Bind only explicit Moodle grade-item identifiers; never column positions.
+  function bindings(rows, candidates, saved) {
+    const codes=[...new Set(rows.map(r=>r.instrument))];
+    const valid=candidates.filter(c=>/^[1-9]\d{0,14}$/.test(c.id));
+    const unique=valid.filter(c=>valid.filter(d=>d.id===c.id).length===1);
+    return codes.map(code=>{
+      const id=typeof saved?.[code]==="string"?saved[code]:"";
+      const chosen=unique.find(c=>c.id===id);
+      return {code,id,available:!!chosen,suggestions:unique.filter(c=>c.code===code).map(c=>c.id)};
+    });
+  }
+  function cleanBindings(rows, selections, candidates) {
+    const out=Object.create(null), used=new Set();
+    for(const entry of bindings(rows,candidates,selections)){
+      if(!entry.id)continue;
+      if(!entry.available||used.has(entry.id))return null;
+      used.add(entry.id);out[entry.code]=entry.id;
+    }
+    return out;
+  }
+  const api=Object.freeze({validate,parse,serialize,bindings,cleanBindings});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowCurriculum=api;
 })(globalThis);

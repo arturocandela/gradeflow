@@ -11,3 +11,7 @@ SA1;RA2;AA-Q.1.2.x;40
 El editor rechaza duplicados por instrumento y RA, códigos no reconocidos, pesos no positivos y sumas distintas de 100%. No representa todavía instrumentos de peso cero ni formación en empresa, criterios, recuperaciones, escalas o reglas de aprobado. No importa archivos ni guarda texto libre. No se incluye la plantilla real de ningún docente. El vínculo con elementos de Moodle deberá confirmarse expresamente en una fase posterior, y la vista RA usará únicamente calificaciones oficiales accesibles. No se desarrollará un registro paralelo.
 
 La configuración se guarda explícitamente en chrome.storage.local, aislada por origen, ruta e ID de curso. No se sincroniza entre dispositivos. No se modifica la configuración de Moodle. Se puede borrar desde el editor.
+
+## Vínculos (beta 3.1)
+
+Guardar primero el modelo; seleccionar después un elemento Moodle por instrumento y guardar vínculos. Se admiten vínculos parciales. Un instrumento compartido por varios RA usa el mismo vínculo. No se persisten títulos ni posiciones. Solo se reconocen inicialmente atributos explícitos de identificador en cabeceras nativas o ID grade-item-N; otras variantes quedan pendientes de inspección. No se presupone que una coincidencia textual represente el elemento correcto. Un vínculo ausente no se reasigna automáticamente.

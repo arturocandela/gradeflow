@@ -393,3 +393,10 @@ table#user-grades.gf-active th.category:has(> .gf-collapse):is(:focus-within,:ha
 .gf-curriculum-dialog textarea { width:100%; font-family:monospace; }
 .gf-curriculum-summary { padding:.65rem 0; overflow-wrap:anywhere; }
 .gf-curriculum-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+
+.gf-binding-panel { margin-top:1rem; border-top:1px solid var(--bs-border-color,#aaa); padding-top:1rem; }
+.gf-binding-panel[hidden] {display:none!important;}
+.gf-binding-rows {display:grid;gap:.45rem;}
+.gf-binding-line {display:grid;grid-template-columns:minmax(8rem,1fr) minmax(0,3fr);gap:.5rem;align-items:center;}
+.gf-binding-line select {min-width:0;width:100%;}
+.gf-binding-status {margin:.75rem 0;}

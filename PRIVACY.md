@@ -5,3 +5,5 @@ GradeFlow actúa en el navegador sobre el informe del calificador de Aules. No s
 La extensión no garantiza por sí sola el cumplimiento de la normativa ni constituye autorización institucional. Para comunicar incidencias, utilizar datos sintéticos y nunca compartir HTML autenticado, capturas con notas, identificadores, direcciones o claves de sesión.
 
 Desde beta 3, la configuración curricular voluntaria también guarda la clave técnica del curso (origen, ruta e ID de curso), códigos SA/RA/instrumento y pesos. No almacena identificadores de estudiantes ni sus notas. Puede borrarse desde Modelo RA.
+
+Beta 3.1 guarda también los identificadores técnicos de elementos de calificación seleccionados explícitamente; no guarda sus títulos ni valores de alumnado.

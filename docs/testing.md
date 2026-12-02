@@ -146,3 +146,7 @@ Probar títulos directos y títulos con enlaces largos, tres puntos, plegado/des
 ## 0.3.0-beta.3.0
 
 Probar Vista → Modelo RA, pesos decimales, duplicados, suma incorrecta, guardar, recargar, aislamiento entre cursos, borrar y cancelar. Verificar que la vista existente no cambia, que solo se guardan códigos/pesos y clave de curso, y que no se realizan escrituras de notas. Las pruebas unitarias no sustituyen integración real.
+
+## 0.3.0-beta.3.1
+
+Probar selección explícita, sugerencias, duplicados, guardado parcial, cambio de modelo, recarga, cambio de grupo, elementos eliminados y aislamiento por curso. Si Aules no expone los atributos reconocidos, el selector queda vacío: inspeccionar solo cabeceras anonimizadas. Verificar que no se escriben notas ni se altera la tabla.
