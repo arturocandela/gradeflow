@@ -118,3 +118,7 @@ Antes de distribuir, verificar en un curso sintético: activar/desactivar, cambi
 ## 0.3.0-beta.2
 
 Probar tests/hierarchy-fixture.html mediante el método local documentado. Comparar organización SA anterior y RA con evaluación continua, recuperación, actividades sin código y códigos discordantes. Los colores deben seguir la categoría contenedora, no el código de actividad. Comprobar totales de recuperación, indicadores de ocultación nativos, modo sin colores, edición y restauración. No se amplía la ocultación de subtotales. Pruebas de integración pendientes.
+
+## 0.3.0-beta.2.1
+
+Comparar el curso SA y el curso RA anidado. Verificar que la misma categoría gobierna colores, huecos, separadores y totales. Probar sin colores (totales en negrita), recuperación oculta, enfoque y restauración. No ampliar la ocultación de subtotales. Validación real pendiente.

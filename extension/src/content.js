@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.1";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -337,7 +337,7 @@
   function restoreHeaders() {
     restoreMenus();
     for (const cell of styledHeaders) {
-      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total","gf-sub-header","gf-gap-tint","gf-major-header","gf-any-title","gf-block-end","gf-total-band","gf-total-upper","gf-header-end","gf-hierarchy-depth");
+      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total","gf-sub-header","gf-gap-tint","gf-major-header","gf-any-title","gf-block-end","gf-total-band","gf-total-upper","gf-header-end","gf-hierarchy-depth","gf-hierarchy-gap");
       for (let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
       cell.removeAttribute("data-gf-label");
       cell.style.removeProperty("--gf-custom-accent");
@@ -388,105 +388,78 @@
       restoreColumns();
       const grid=nativeGrid();
       if(grid) {
-        const headers=grid.entries.filter(e=>e.cell.parentElement.classList.contains("heading") && e.end-e.start===1);
-        const map=new Map();
-        for(const e of headers) {const p=core.parseLabel(headerLabel(e.cell)); if(p) map.set(e.start,p);}
-        // Extend the separator to each header ending at the major total column.
-        // Never paint a cell spanning into the next major category.
-        if(colorMode.value!=="off") {
-          const boundary=new Map(headers.filter(h=>{const p=map.get(h.start);return p?.total && !p.instrument;}).map(h=>[h.end,map.get(h.start)]));
-          const firstHeaderRow=grid.entries.filter(e=>e.cell.matches("th.category") && e.cell.classList.contains("gf-major-header") && !e.cell.classList.contains("gf-total-header"));
-          for(const e of grid.entries) {
-            const p=boundary.get(e.end);
-            if(!p || e.cell.closest("tr.userrow") || !firstHeaderRow.some(h=>h.row<=e.row && h.start<=e.start && h.end===e.end && core.parseLabel(headerLabel(h.cell))?.group===p.group)) continue;
-            styledHeaders.add(e.cell);
-            e.cell.classList.add("gf-header-end","gf-palette-"+((p.number-1+8)%8));
-          }
-        }
-        // Map each major total to the empty cell immediately above it, without
-        // moving the native trigger or changing the table geometry.
-        for(const h of headers) {
-          const p=map.get(h.start);
-          if(!p?.total || p.instrument || !h.cell.classList.contains("gf-total-compact")) continue;
-          styledHeaders.add(h.cell);
-          h.cell.classList.add("gf-total-band");
-          const upper=grid.entries.filter(e=>e.end-e.start===1 && e.start===h.start &&
-            e.row<h.row && !e.cell.textContent.trim() && !e.cell.querySelector("a,button,input,select,img") &&
-            !e.cell.matches(".topleft,.user,.userfield"));
-          const gap=upper.sort((a,b)=>b.row-a.row)[0];
-          if(gap && gap.row===h.row-1) {
-            styledHeaders.add(gap.cell); gap.cell.classList.add("gf-total-upper");
-            h.cell.classList.add("gf-total-upper");
-            upperTotals.set(h.cell,gap.cell);
-            if(colorMode.value!=="off") gap.cell.classList.add("gf-gap-tint","gf-palette-"+((p.number-1+8)%8));
-          }
-        }
-        // Fill empty header cells only when all their logical columns belong to one major unit.
-        // This avoids painting the student-identity spacer or crossing SA boundaries.
-        if(colorMode.value!=="off") {
-          for(const e of grid.entries) {
-            if(!e.cell.matches("th,td") || e.cell.closest("tr.userrow,tr.heading") ||
-               e.cell.textContent.trim() || e.cell.querySelector("a,button,input,select,img") ||
-               e.cell.matches(".topleft,.user,.userfield")) continue;
-            const labels=Array.from({length:e.end-e.start},(_,i)=>map.get(e.start+i));
-            if(!labels.length || labels.some(p=>!p || p.group!==labels[0].group)) continue;
-            styledHeaders.add(e.cell);
-            e.cell.classList.add("gf-gap-tint","gf-palette-"+((labels[0].number-1+8)%8));
-          }
-        }
-        for(const e of grid.entries) {
-          if(e.end-e.start!==1 || !e.cell.matches("tr.userrow td.grade,tr.userrow td.gradecell")) continue;
-          const p=map.get(e.start);
-          if(!p) continue;
-          styledHeaders.add(e.cell);
-          if (p.total && !p.instrument) e.cell.classList.add("gf-major-total","gf-block-end");
-          if(p.instrument && subColors.value==="custom" && colorMode.value==="column") {
-            const input=colorInputs.get(p.instrument.replace(/-Q$/,"")); if(input) e.cell.style.setProperty("--gf-custom-accent",input.value);
-          }
-          if (colorMode.value==="column") e.cell.classList.add("gf-column-color","gf-palette-"+((p.number-1+8)%8));
-        }
-      }
-      // Inherit color from actual header containment, not descendant codes.
-      if(grid && colorMode.value!=="off") {
-        const catEntries=grid.entries.filter(e=>e.cell.matches("th.category")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell))}));
-        const leafEntries=grid.entries.filter(e=>e.cell.parentElement.classList.contains("heading") && e.end-e.start===1 &&
-          !e.cell.matches(".user,.userfield,.c0,.topleft")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell)),total:/^Total\b/i.test(headerLabel(e.cell))}));
-        const model=core.hierarchy(catEntries,leafEntries);
-        const leafOwners=new Map();
-        const recolor=(cell,owner)=>{
+        const headers=grid.entries.filter(e=>e.cell.parentElement.classList.contains("heading") && e.end-e.start===1 && !e.cell.matches(".user,.userfield,.c0,.topleft"));
+        const cats=grid.entries.filter(e=>e.cell.matches("th.category")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell))}));
+        const leaves=headers.map(e=>({...e,label:core.parseLabel(headerLabel(e.cell)),total:/^Total\b/i.test(headerLabel(e.cell))}));
+        const model=core.hierarchy(cats,leaves);
+        const owners=new Map(model.filter(x=>leaves.includes(x.entry)).map(x=>[x.entry.start,x]));
+        const palette=(cell,root)=>{
           styledHeaders.add(cell);
           for(let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
-          cell.classList.add("gf-palette-"+((owner.label.number-1+8)%8));
+          cell.classList.add("gf-palette-"+((root.label.number-1+8)%8));
         };
+        // One owner map drives every color, total and boundary.
         for(const item of model) {
           const {entry,root,depth,majorTotal}=item;
-          if(!root) continue;
           const cell=entry.cell;
-          recolor(cell,root);
-          if(catEntries.includes(entry)) {
+          if(!root) {
+            // Unowned or ambiguous columns keep their native appearance.
+            cell.classList.remove("gf-header-color","gf-major-header","gf-sub-header","gf-ra-header");
+            for(let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
+            continue;
+          }
+          if(colorMode.value!=="off") {
+            palette(cell,root);
             cell.classList.add("gf-header-color");
-            if(entry!==root) {
-              cell.classList.remove("gf-major-header");
-              cell.classList.add("gf-sub-header","gf-hierarchy-depth");
+            cell.classList.toggle("gf-major-header",entry===root);
+            cell.classList.toggle("gf-sub-header",entry!==root);
+            if(cats.includes(entry)&&entry!==root) {
+              cell.classList.add("gf-hierarchy-depth");
               cell.style.setProperty("--gf-depth-tint",Math.max(5,14-depth*3)+"%");
             }
-          } else {
-            leafOwners.set(entry.start,item);
-            cell.classList.add("gf-header-color");
-            if(!majorTotal) {
-              cell.classList.remove("gf-major-header");
-              cell.classList.add("gf-sub-header");
+          }
+          if(majorTotal && cell.classList.contains("gf-total-compact")) {
+            styledHeaders.add(cell);
+            cell.classList.add("gf-total-band");
+            const upper=grid.entries.find(e=>e.start===entry.start && e.end===entry.end && e.row===entry.row-1 &&
+              !e.cell.textContent.trim() && !e.cell.querySelector("a,button,input,select,img") && !e.cell.matches(".topleft,.user,.userfield"));
+            if(upper) {
+              styledHeaders.add(upper.cell);upper.cell.classList.add("gf-total-upper");
+              cell.classList.add("gf-total-upper");upperTotals.set(cell,upper.cell);
             }
           }
         }
         for(const e of grid.entries) {
-          if(e.end-e.start!==1 || !e.cell.matches("tr.userrow td.grade,tr.userrow td.gradecell")) continue;
-          const item=leafOwners.get(e.start);
-          if(!item || colorMode.value!=="column") continue;
-          recolor(e.cell,item.root);
-          e.cell.classList.add("gf-column-color");
-          e.cell.classList.toggle("gf-major-total",item.majorTotal);
-          e.cell.classList.toggle("gf-block-end",item.majorTotal);
+          const cell=e.cell;
+          if(cell.closest("tr.userrow")) {
+            if(e.end-e.start!==1 || !cell.matches("td.grade,td.gradecell")) continue;
+            const item=owners.get(e.start);
+            if(!item?.root) continue;
+            styledHeaders.add(cell);
+            cell.classList.toggle("gf-major-total",item.majorTotal);
+            cell.classList.toggle("gf-block-end",item.majorTotal);
+            if(colorMode.value==="column") {
+              palette(cell,item.root);cell.classList.add("gf-column-color");
+              const p=item.entry.label;
+              if(p?.instrument && subColors.value==="custom") {
+                const input=colorInputs.get(p.instrument.replace(/-Q$/,""));
+                if(input) cell.style.setProperty("--gf-custom-accent",input.value);
+              }
+            }
+            continue;
+          }
+          if(colorMode.value==="off" || cell.matches(".topleft,.user,.userfield")) continue;
+          const items=Array.from({length:e.end-e.start},(_,i)=>owners.get(e.start+i));
+          const root=items[0]?.root;
+          if(!root || items.some(item=>item?.root!==root) || e.row<root.row) continue;
+          if(!cell.textContent.trim() && !cell.querySelector("a,button,input,select,img") && !cell.closest("tr.heading")) {
+            palette(cell,root);
+            if(items.every(item=>item.majorTotal)) cell.classList.add("gf-gap-tint");
+            else cell.classList.add("gf-hierarchy-gap");
+          }
+          if(e.end===root.end && items.at(-1)?.majorTotal) {
+            palette(cell,root);cell.classList.add("gf-header-end");
+          }
         }
       }
       applyColumns();

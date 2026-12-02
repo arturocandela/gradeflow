@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-beta.2.1 — desarrollo
+
+- Unifica la asignación de colores, límites y totales principales mediante el mapa de contención de categorías.
+- Conserva la apariencia nativa de columnas sin propietario inequívoco.
+- Extiende el color a huecos intermedios sin inferir relaciones curriculares.
+
+
 ## 0.3.0-beta.2 — desarrollo experimental
 
 - Herencia cromática por contención de categorías SA/RA reconocidas, independientemente de los códigos de actividades descendientes.
