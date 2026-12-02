@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.3.7 — desarrollo
+
+- Preparación del informe antes de activar GradeFlow: mostrar calificaciones y totales mediante acciones nativas verificadas y autorizadas.
+- Navegación acotada, detección de categorías recién visibles y bloqueo ante estructura desconocida o edición activa. Identificación de totales mediante clase categoryitem.
+
+
 ## 0.3.0-beta.3.6 — desarrollo
 
 - Vínculos exclusivamente con totales de categorías; se excluyen actividades individuales.

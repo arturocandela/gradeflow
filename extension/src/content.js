@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.6";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.7";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -282,7 +282,7 @@
     // Category-only: no activity or individual grade item can be selected.
     const grid=raLogicalGrid();if(!grid)return [];
     const categories=grid.entries.filter(e=>e.cell.matches("th.category")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell))}));
-    const totals=grid.entries.filter(e=>e.cell.matches("tr.heading th")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell))}));
+    const totals=grid.entries.filter(e=>e.cell.matches("tr.heading th.categoryitem")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell))}));
     const candidates=[];
     for(const {category,total} of core.categoryTotals(categories,totals)){
       const cell=total.cell,ids=new Set();
@@ -1091,7 +1091,81 @@
     const cell = categories[Number(category.value) - 1];
     if (active && cell && cell.isConnected) cell.scrollIntoView({block:"nearest", inline:"center", behavior:"auto"});
   });
-  button.addEventListener("click", () => {
+  // Native report preparation precedes every activation. Only native presentation
+  // actions are allowed. Never persist URLs, session keys or student information.
+  const prepKey=curriculumKey?"gradeflow.prepare:"+curriculumKey:null;
+  function nativeDisplayActions(){
+    const actions=[],unknown=[];
+    for(const cell of table.querySelectorAll("th.category")){
+      const triggers=cell.querySelectorAll('button[data-type="category"][data-id]');
+      if(triggers.length!==1){unknown.push(cell);continue;}
+      const id=triggers[0].getAttribute("data-id");
+      if(!/^[1-9]\d{0,14}$/.test(id)){unknown.push(cell);continue;}
+      const links=Array.from(cell.querySelectorAll(".dropdown-menu a[href]")).flatMap(a=>{
+        try{
+          const u=new URL(a.href,location.href), action=u.searchParams.get("action");
+          if(u.origin!==location.origin||u.pathname!==location.pathname||u.searchParams.get("id")!==courseId||
+             u.searchParams.get("target")!=="cg"+id||!u.searchParams.get("sesskey")||
+             !["switch_plus","switch_minus","switch_whole"].includes(action))return [];
+          const allowed=new Set(["id","target","sesskey","action"]);
+          if([...u.searchParams.keys()].some(k=>!allowed.has(k)||u.searchParams.getAll(k).length!==1))return [];
+          return [{a,action}];
+        }catch{return [];}
+      });
+      const current=links.filter(x=>x.a.getAttribute("aria-current")==="true");
+      const whole=links.filter(x=>x.action==="switch_whole");
+      if(current.length!==1||whole.length!==1){unknown.push(cell);continue;}
+      if(current[0].action!=="switch_whole")actions.push({id,link:whole[0].a});
+    }
+    return {actions,unknown};
+  }
+  function stopPreparation(){
+    if(prepKey)try{sessionStorage.removeItem(prepKey);}catch{}
+  }
+  function readPreparation(){
+    if(!prepKey)return null;
+    try{
+      const p=JSON.parse(sessionStorage.getItem(prepKey)||"null");
+      return p&&Number.isInteger(p.count)&&p.count>=0&&p.count<=200&&typeof p.started==="number"&&Date.now()-p.started>=0&&Date.now()-p.started<300000&&Array.isArray(p.seen)&&p.seen.length===p.count&&p.seen.every(id=>typeof id==="string"&&/^[1-9]\d{0,14}$/.test(id))?p:null;
+    }catch{return null;}
+  }
+  function preparationError(message){
+    stopPreparation();status.hidden=false;status.textContent=message;
+  }
+  function prepareNext(state){
+    if(!prepKey){preparationError("No se ha podido identificar el curso.");return;}
+    const {actions,unknown}=nativeDisplayActions(),next=actions[0];
+    if(!next){
+      stopPreparation();
+      if(unknown.length){preparationError("No se puede verificar la visualización de "+unknown.length+" categorías. GradeFlow permanece desactivado; muestra calificaciones y totales en Moodle.");return;}
+      if(!nativeGrid()){preparationError("La estructura completa del calificador no se puede verificar. GradeFlow permanece desactivado.");return;}
+      toggleGradeFlow();
+      return;
+    }
+    if(state.count>=200||state.seen.includes(next.id)){
+      preparationError("No se ha podido completar la preparación del informe. GradeFlow permanece desactivado.");return;
+    }
+    try{sessionStorage.setItem(prepKey,JSON.stringify({started:state.started,count:state.count+1,seen:[...state.seen,next.id]}));}
+    catch{preparationError("No se puede continuar la preparación en esta pestaña.");return;}
+    status.hidden=false;status.textContent="Preparando el calificador…";
+    location.assign(next.link.href);
+  }
+  button.addEventListener("click",()=>{
+    if(active){toggleGradeFlow();return;}
+    if(table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")){
+      preparationError("Guarda o cancela primero la edición de calificaciones de Moodle.");return;
+    }
+    const {actions,unknown}=nativeDisplayActions();
+    if(actions.length){
+      if(!confirm("GradeFlow necesita todas las columnas del informe. Se mostrarán calificaciones y totales de las categorías mediante acciones nativas de Moodle, con las recargas necesarias. Solo cambia la presentación del profesor; no se modifican notas, pesos, fórmulas ni visibilidad para el alumnado. ¿Continuar?"))return;
+      prepareNext({started:Date.now(),count:0,seen:[]});
+    }else if(unknown.length){
+      preparationError("No se puede verificar el modo de visualización de "+unknown.length+" categorías. GradeFlow permanece desactivado.");
+    }else if(!nativeGrid()){
+      preparationError("No se puede verificar la estructura completa del calificador.");
+    }else toggleGradeFlow();
+  });
+  function toggleGradeFlow() {
     active = !active;
     tools.hidden = !active;
     if (active) { mountGroup(); decorate(); }
@@ -1110,7 +1184,8 @@
     button.setAttribute("aria-pressed", String(active));
     button.textContent = active ? "Volver a Moodle" : "Activar GradeFlow";
     bar.classList.toggle("gf-enabled", active);
-  });
+    if(active){status.hidden=true;status.textContent="";}
+  }
   // Moodle and Dark Reader may make frequent DOM changes. Coalesce them and
   // never rebuild the picker while it is being used.
   let refreshPending = false;
@@ -1133,6 +1208,14 @@
   });
   classes.observe(table, {attributes:true, attributeFilter:["class"], attributeOldValue:true, subtree:true});
   loadPrefs();
+  // Resume only a user-approved preparation on this course and tab.
+  if(prepKey){
+    const pending=readPreparation();
+    if(pending){
+      if(table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea"))preparationError("Preparación interrumpida: edición de notas activa.");
+      else prepareNext(pending);
+    }else stopPreparation();
+  }
   window.addEventListener("pagehide", event => {
     if (!event.persisted) { observer.disconnect(); classes.disconnect(); }
   });

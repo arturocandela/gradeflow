@@ -2,7 +2,7 @@
 
 > A better gradebook experience for Moodle.
 
-**Rama de desarrollo: v0.3.0-beta.3.6 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
+**Rama de desarrollo: v0.3.0-beta.3.7 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
 
 ## Funciones disponibles
 
@@ -66,3 +66,5 @@ Vista → Vista por RA muestra una instantánea de solo lectura de los instrumen
 Importar Excel: lectura local de la plantilla Formació en Centre, revisión individual de discrepancias y carga en borrador. Nunca modifica Moodle.
 
 Desde beta 3.6 solo se vinculan totales nativos de categorías. Los vínculos previos deben confirmarse de nuevo; se conserva el modelo curricular.
+
+Al activar GradeFlow, primero verifica el modo nativo de todas las categorías. Si es necesario, solicita autorización para mostrar calificaciones y totales mediante acciones nativas, antes de cualquier transformación visual. Las preferencias de presentación nativas pueden permanecer después de desactivar GradeFlow. No modifica la visibilidad del alumnado ni las notas.

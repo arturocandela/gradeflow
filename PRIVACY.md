@@ -11,3 +11,5 @@ Beta 3.1 guarda también los identificadores técnicos de elementos de calificac
 Beta 3.3 genera una vista temporal de nombres y valores numéricos ya presentes en el informe autorizado, sin correos ni persistencia. El contenido se retira al cerrar la vista. No se exportan datos ni se realizan peticiones externas.
 
 Beta 3.4 abre XLSX localmente en memoria. Analiza el XML de la hoja de estructura y las cadenas compartidas; solo extrae filas 1, 3, 4 y 5. No conserva el archivo ni lee valores de filas de alumnado para el modelo. No ejecuta fórmulas ni macros ni realiza solicitudes de red.
+
+Beta 3.7 conserva temporalmente en sessionStorage el contador de preparación, hora de inicio e IDs técnicos de categorías ya procesadas, sin URLs, claves de sesión ni datos de estudiantes. Se elimina al terminar o detectar un error. La preparación usa únicamente las acciones nativas de presentación del informe tras consentimiento; no modifica calificaciones.

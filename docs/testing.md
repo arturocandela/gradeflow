@@ -166,3 +166,7 @@ Validar XLSX real, celdas combinadas, instrumentos compartidos, discrepancias y 
 ## 0.3.0-beta.3.5
 
 Verificar SA1/RA8 correctamente ubicada, SA9 sin peso, diferencias de nombre, categorías duplicadas, actividad ausente, cancelación y decisiones individuales. Validación real pendiente.
+
+## 0.3.0-beta.3.7
+
+Con GradeFlow desactivado, configurar una categoría en solo calificaciones y otra en solo totales. Pulsar Activar, cancelar y verificar ausencia de cambios; repetir y aceptar. Comprobar recargas, categorías recién visibles, ausencia de escrituras de notas, bloqueo con edición activa, estructura desconocida y acciones repetidas. Verificar que todas las categorías reconocidas muestran calificaciones y totales antes de aplicar estilos. La preparación cambia preferencias nativas del informe; no restaura automáticamente el modo anterior. Validación real pendiente.
