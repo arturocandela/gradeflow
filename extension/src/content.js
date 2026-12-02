@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.5";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.6";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -158,6 +158,21 @@
   let categories = [];
   let hideEmail = true, focusCell = null, expanded = false;
   const changed = new Map();
+  const wrappedCategoryTitles = new Map();
+  function wrapCategoryTitle(cell) {
+    if(wrappedCategoryTitles.has(cell)) return;
+    const wrappers=[];
+    for(const node of Array.from(cell.childNodes)) {
+      if(node.nodeType!==Node.TEXT_NODE || !node.nodeValue.trim()) continue;
+      const span=create("span","gf-direct-category-title");
+      node.before(span);span.append(node);wrappers.push(span);
+    }
+    if(wrappers.length)wrappedCategoryTitles.set(cell,wrappers);
+  }
+  function unwrapCategoryTitle(cell) {
+    for(const span of wrappedCategoryTitles.get(cell)||[]) span.replaceWith(...span.childNodes);
+    wrappedCategoryTitles.delete(cell);
+  }
   function updateFoldHeaderWidths() {
     for(const [cell,control] of collapseControls) {
       if(cell.classList.contains("gf-folded-root")) continue;
@@ -167,7 +182,8 @@
       // Reserve space for native fallback controls and inline gaps.
       const menuWidth=menu && !integrated ? Math.max(32,menu.getBoundingClientRect().width) : 0;
       const available=cell.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0)-control.offsetWidth-menuWidth-20;
-      cell.style.setProperty("--gf-title-available",Math.max(0,available)+"px");
+      // Bound the text box independently of the table's intrinsic sizing.
+      cell.style.setProperty("--gf-title-available",Math.max(0,available-8)+"px");
     }
   }
   window.addEventListener("resize",()=>{if(active) updateFoldHeaderWidths();});
@@ -182,10 +198,11 @@
   function syncCollapseControls(groups) {
     const wanted=new Set(groups.map(g=>g.root.cell));
     for(const [cell,control] of collapseControls) {
-      if(!wanted.has(cell)) {cell.style.removeProperty("--gf-title-available");control.remove();cell.classList.remove("gf-collapsed-category");collapseControls.delete(cell);collapsed.delete(cell);}
+      if(!wanted.has(cell)) {unwrapCategoryTitle(cell);cell.style.removeProperty("--gf-title-available");control.remove();cell.classList.remove("gf-collapsed-category");collapseControls.delete(cell);collapsed.delete(cell);}
     }
     for(const {root} of groups) {
       const cell=root.cell;
+      wrapCategoryTitle(cell);
       let control=collapseControls.get(cell);
       if(!control) {
         control=makeButton("","gf-collapse");
@@ -207,7 +224,7 @@
     }
   }
   function restoreCollapseControls() {
-    for(const [cell,control] of collapseControls){cell.style.removeProperty("--gf-title-available");control.remove();cell.classList.remove("gf-collapsed-category");}
+    for(const [cell,control] of collapseControls){unwrapCategoryTitle(cell);cell.style.removeProperty("--gf-title-available");control.remove();cell.classList.remove("gf-collapsed-category");}
     collapseControls.clear();collapsed.clear();
   }
   function nativeGrid() {
@@ -384,7 +401,7 @@
         const marker=cell.querySelector(":scope > .gf-total-symbol");
         if(marker) upper.append(marker);
       }
-      const target=cell.matches(".gf-total-compact") ? (upper?.querySelector(".gf-total-symbol") || cell.querySelector(".gf-total-symbol")) : isGrade ? cell.querySelector(".gradevalue") : cell.querySelector(".gradeitemheader,.categoryname,.gradeitemname") || (cell.matches("th.category") ? cell : null);
+      const target=cell.matches(".gf-total-compact") ? (upper?.querySelector(".gf-total-symbol") || cell.querySelector(".gf-total-symbol")) : isGrade ? cell.querySelector(".gradevalue") : cell.querySelector(".gradeitemheader,.categoryname,.gradeitemname,.gf-direct-category-title") || (cell.matches("th.category") ? cell : null);
       if(!target || target===trigger || target.contains(trigger) && target!==cell || trigger.contains(target) || !target.textContent.trim()) continue;
       // Preserve actual activity links: click the header background for its menu.
       const majorCategory=cell.matches("th.category.gf-major-header:not(.gf-total-header)");

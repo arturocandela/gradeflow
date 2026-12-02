@@ -138,3 +138,7 @@ Comprobar centrado y tamaño de los totales plegados, anchura de varias categor�
 ## 0.3.0-beta.2.5
 
 Verificar que los tres puntos no invaden la categoría siguiente, que el menú integrado abre desde la cabecera y que los disparadores ambiguos permanecen accesibles. Probar plegado, despliegue, teclado y popup sin recortes. Validación real pendiente.
+
+## 0.3.0-beta.2.6
+
+Probar títulos directos y títulos con enlaces largos, tres puntos, plegado/desplegado repetido, foco, menú abierto y restauración. Verificar que ningún título invade el bloque contiguo en reposo. El recorte de seguridad se desactiva mientras hay foco interno o menú abierto. Validación real pendiente.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.2.6 — desarrollo
+
+- Encapsula los títulos de categoría que Moodle presenta como nodos de texto directos para aplicar elipsis real.
+- Añade contención de cabeceras cerradas sin recortar menús abiertos; restaura los nodos originales al desactivar.
+
+
 ## 0.3.0-beta.2.5 — desarrollo
 
 - Mejora la identificación del disparador nativo cuando coinciden un contenedor y su control interactivo.

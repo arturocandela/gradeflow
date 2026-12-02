@@ -365,3 +365,24 @@ table#user-grades.gf-active th.category.gf-major-menu-integrated .gf-native-menu
   inline-size:1px !important; min-inline-size:0 !important;
   opacity:0 !important;
 }
+
+/* Contain the actual title text, including Moodle headings with bare text nodes. */
+table#user-grades.gf-active th.category:not(.gf-folded-root):has(> .gf-collapse) :is(.categoryname,.gradeitemheader,.gradeitemname,.gf-direct-category-title) {
+  display:inline-block !important;
+  box-sizing:border-box;
+  width:auto !important;
+  max-width:var(--gf-title-available,8rem) !important;
+  max-inline-size:var(--gf-title-available,8rem) !important;
+  min-width:0 !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+  vertical-align:middle;
+}
+/* Final guard for unknown nested Moodle wrappers. Never clip open menus. */
+table#user-grades.gf-active th.category:has(> .gf-collapse):not(:focus-within):not(:has(.show,[aria-expanded="true"]:not(.gf-collapse),[aria-haspopup][aria-expanded="true"])) {
+  overflow:hidden !important;
+}
+table#user-grades.gf-active th.category:has(> .gf-collapse):is(:focus-within,:has(.show,[aria-expanded="true"]:not(.gf-collapse))) {
+  overflow:visible !important;
+}
