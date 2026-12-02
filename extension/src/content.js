@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.3";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.4";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -66,7 +66,22 @@
   email.setAttribute("aria-pressed", "false");
   const expand = makeButton("Ampliar");
   expand.setAttribute("aria-pressed", "false");
-  tools.append(label, groupSlot, nav, count, density, email, expand, filters);
+  const appearance = create("details", "gf-advanced gf-appearance");
+  const appearanceSummary = create("summary", "", "Vista");
+  const appearancePanel = create("div", "gf-filters");
+  const titleMode = create("select", "form-select gf-select");
+  titleMode.setAttribute("aria-label", "Longitud de los encabezados");
+  for (const [value, text] of [["short","Encabezados compactos"],["code","Solo códigos"],["full","Nombres originales"]]) {
+    const option = create("option", "", text); option.value = value; titleMode.append(option);
+  }
+  const colorMode = create("select", "form-select gf-select");
+  colorMode.setAttribute("aria-label", "Colores de los encabezados");
+  for (const [value, text] of [["on","Colores por SA / RA"],["off","Sin colores"]]) {
+    const option = create("option", "", text); option.value = value; colorMode.append(option);
+  }
+  appearancePanel.append(titleMode, colorMode);
+  appearance.append(appearanceSummary, appearancePanel);
+  tools.append(label, groupSlot, nav, count, density, email, expand, appearance, filters);
   bar.append(button, status, tools);
   const anchor = table.closest(".gradeparent") || table;
   anchor.parentNode.insertBefore(bar, anchor);
@@ -149,7 +164,37 @@
   const filtered = new Set();
   const rows = () => Array.from(table.querySelectorAll("tbody tr.userrow"));
   const nativeVisible = row => !row.hidden && !row.classList.contains("d-none") && row.style.display !== "none";
+  const styledHeaders = new Set();
+  function restoreHeaders() {
+    for (const cell of styledHeaders) {
+      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header");
+      for (let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
+      cell.removeAttribute("data-gf-label");
+    }
+    styledHeaders.clear();
+  }
+  function applyHeaders() {
+    restoreHeaders();
+    // Do not touch student cells, native links, menus, or original text nodes.
+    for (const cell of table.querySelectorAll("th.category, tr.heading th.item, tr.heading th.grade_type_value")) {
+      const parsed = core.parseLabel(cell.textContent);
+      if (!parsed) continue;
+      styledHeaders.add(cell);
+      if (colorMode.value === "on") {
+        cell.classList.add("gf-header-color","gf-palette-"+((parsed.number-1+8)%8));
+        if (parsed.kind==="RA") cell.classList.add("gf-ra-header");
+      }
+      if (parsed.total) cell.classList.add("gf-total-header");
+      if (titleMode.value !== "full") {
+        cell.classList.add(titleMode.value==="code"?"gf-title-code":"gf-title-short");
+        cell.setAttribute("data-gf-label",(parsed.total?"Total ":"")+parsed.code);
+      }
+    }
+  }
+  titleMode.addEventListener("change", applyHeaders);
+  colorMode.addEventListener("change", applyHeaders);
   function clear() {
+    restoreHeaders();
     restoreColumns();
     table.classList.remove("gf-active", "gf-compact");
     for (const cell of decorated) cell.classList.remove("gf-pass", "gf-fail");
@@ -201,9 +246,7 @@
     nav.hidden = !next.length;
     jump.disabled = !category.value;
   }
-  category.addEventListener("blur", () => {
-    if (active) scheduleRefresh();
-  });
+  bar.addEventListener("focusout", () => { if (active) scheduleRefresh(); });
   function decorate() {
     clear();
     table.classList.add("gf-active");
@@ -215,6 +258,7 @@
     applyFilters();
     updateCategories();
     applyColumns();
+    applyHeaders();
   }
   density.addEventListener("click", () => {
     compact = !compact;
@@ -250,7 +294,7 @@
     tools.hidden = !active;
     if (active) { mountGroup(); decorate(); }
     else {
-      restoreGroup(); filters.open = false;
+      restoreGroup(); filters.open = false; appearance.open = false;
       setExpanded(false); hideEmail = false; focusCell = null;
       clear(); search.value = ""; filter.value = "all";
       categories = []; categoryLabels = []; category.replaceChildren(); count.textContent = "";
@@ -267,7 +311,7 @@
     refreshPending = true;
     requestAnimationFrame(() => {
       refreshPending = false;
-      if (active && document.activeElement !== category) decorate();
+      if (active && !bar.contains(document.activeElement)) decorate();
     });
   }
   const observer = new MutationObserver(scheduleRefresh);

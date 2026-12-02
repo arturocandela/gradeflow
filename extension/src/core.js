@@ -11,6 +11,22 @@
           table.querySelector("tbody tr.heading") &&
           table.querySelector("tbody tr.userrow"))));
     },
+    // Naming is a presentation hint, never a source of official grades or RA mappings.
+    parseLabel(text) {
+      const full = String(text || "").trim();
+      const group = /^(?:(?:Total|Total de|Total del)\s+)?(SA|RA)\s*\.?\s*(\d+)(?!\d|[.,]\d)(?=$|\s|[.:—–-])/i.exec(full);
+      if (group) {
+        const kind = group[1].toUpperCase(), number = Number(group[2]);
+        return {code:kind+number, group:kind+number, kind, number, total:/^Total\b/i.test(full), full};
+      }
+      const item = /^(?:(?:Total|Total de|Total del)\s+)?(PO-Q|AA-Q|AP-Q|PI-Q|PO|AA|AF|AR|AP)\s*\.?\s*(\d+)\.(\d+)(?:\.(\d+|x))?(?=$|\s|[.:—–-])/i.exec(full);
+      if (!item) return null;
+      const prefix = item[1].toUpperCase(), number = Number(item[2]);
+      return {code:prefix+"."+item[2]+"."+item[3]+(item[4]?"."+item[4].toLowerCase():""),
+        group:"SA"+number, kind:"SA", number, instrument:prefix,
+        qualifyingHint:/^(PO|AA)(-Q)?$|^(AP|PI)-Q$/.test(prefix),
+        total:/^Total\b/i.test(full), full};
+    },
     sameOptions(previous, next) {
       return previous.length === next.length && previous.every((label, i) => label === next[i]);
     },

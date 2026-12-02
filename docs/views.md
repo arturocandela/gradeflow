@@ -31,3 +31,9 @@ Las preferencias de vista no contendrán datos de alumnado. Cualquier futuro alm
 5. Edición profesional solo después de consolidar las vistas.
 
 La vista de alumnado y la importación final de fórmulas Excel siguen en la hoja de ruta. Este documento es una propuesta, no una funcionalidad implementada.
+
+## Nomenclatura de referencia (configurable en el futuro)
+
+SA = situación de aprendizaje; RA = resultado de aprendizaje. PO y AA son instrumentos calificables (también con sufijo -Q); AP-Q es práctica calificable y PI-Q proyecto integrador calificable. AF, AR y AP sin -Q son formativas, de refuerzo y de profundización/ampliación, respectivamente, no calificables en este modelo. En PO-Q.3.1.x el primer número identifica la SA, no el RA. La nomenclatura nunca determina por sí sola el estado oficial de una actividad ni la correspondencia SA-RA. Los ítems calculados RA pueden depender de categorías de varias SA; su valor debe leerse directamente de Moodle. No se ocultarán elementos oficiales basándose únicamente en el prefijo.
+
+La primera iteración visual colorea cabeceras y acorta enlaces reconocidos. Se conserva el DOM original, menús y nombres completos. Plegado, reordenación y asignación manual de relaciones quedan pendientes. No se incorpora ninguna programación docente real al repositorio.

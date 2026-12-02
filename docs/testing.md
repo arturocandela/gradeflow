@@ -46,3 +46,7 @@ Validar ocultación del correo, enfoque de una categoría, restauración de cols
 ## 0.2.3
 
 Regresión del desplegable: abrir con un clic, mantener abierto sin pulsar, seleccionar mediante ratón y teclado. Repetir con Dark Reader y mientras Moodle modifica filas. Verificar que la opción seleccionada no se pierde durante cambios no relacionados y que los cambios estructurales se actualizan al salir del control. La interfaz real sigue pendiente de prueba. No se rediseñan las categorías en esta revisión.
+
+## 0.2.4
+
+Probar menú Vista: compacto, solo códigos y nombres originales; colores activados/desactivados; Dark Reader; cabeceras SA/RA e instrumentos. Verificar que los enlaces, menús, texto accesible y calificaciones nativas no cambian. Algunos temas con títulos sin envoltorio reconocido conservarán el texto completo incluso en modo códigos (se añade una etiqueta corta); no se recortan elementos desconocidos. No se infiere relación SA-RA ni se ocultan actividades por su prefijo. Validación visual real pendiente.

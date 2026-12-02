@@ -54,3 +54,15 @@ test("category options remain stable when labels are unchanged", () => {
   assert.equal(core.sameOptions(["SA1","RA1"], ["RA1","SA1"]), false);
   assert.equal(core.sameOptions(["SA1"], ["SA1","RA1"]), false);
 });
+
+test("labels distinguish SA, RA and assessment instruments", () => {
+  assert.equal(core.parseLabel("SA 3 — Acceso remoto").group,"SA3");
+  assert.equal(core.parseLabel("RA.6 — Acceso remoto").group,"RA6");
+  assert.equal(core.parseLabel("Total SA2 — DHCP").total,true);
+  assert.equal(core.parseLabel("PO-Q.3.1.x — Prueba").code,"PO-Q.3.1.x");
+  assert.equal(core.parseLabel("PO.3.1").qualifyingHint,true);
+  assert.equal(core.parseLabel("AA.2.2.1").qualifyingHint,true);
+  assert.equal(core.parseLabel("AP-Q.1.2.1").qualifyingHint,true);
+  for(const name of ["AF.1.1.x","AR.1.2.x","AP.1.1"]) assert.equal(core.parseLabel(name).qualifyingHint,false);
+  assert.equal(core.parseLabel("Actividad sin código"),null);
+});

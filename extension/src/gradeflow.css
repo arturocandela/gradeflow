@@ -63,3 +63,24 @@ table#user-grades.gf-active .gf-column-hidden { display:none !important; }
 .gf-expanded { position:fixed !important; inset:3.6rem .5rem .5rem !important; z-index:2000 !important; overflow:auto !important; max-height:none !important; max-width:none !important; width:auto !important; height:auto !important; background:var(--bs-body-bg, Canvas); }
 #gradeflow-controls.gf-expanded-bar { position:fixed; inset:0 0 auto; z-index:2001; min-height:3.2rem; background:var(--bs-body-bg, Canvas); margin:0; padding:.35rem .5rem; }
 @media (max-width:900px) { .gf-expanded { top:7rem !important; } }
+
+/* Header accents only: native grade colors and status semantics remain untouched. */
+table#user-grades.gf-active .gf-palette-0 { --gf-accent:#4385c5; }
+table#user-grades.gf-active .gf-palette-1 { --gf-accent:#29986c; }
+table#user-grades.gf-active .gf-palette-2 { --gf-accent:#a16cc9; }
+table#user-grades.gf-active .gf-palette-3 { --gf-accent:#c58e43; }
+table#user-grades.gf-active .gf-palette-4 { --gf-accent:#419eaa; }
+table#user-grades.gf-active .gf-palette-5 { --gf-accent:#b96d91; }
+table#user-grades.gf-active .gf-palette-6 { --gf-accent:#889e41; }
+table#user-grades.gf-active .gf-palette-7 { --gf-accent:#74869d; }
+table#user-grades.gf-active th.gf-header-color { border-block-start:3px solid var(--gf-accent) !important; background-image:linear-gradient(color-mix(in srgb,var(--gf-accent) 15%,transparent),color-mix(in srgb,var(--gf-accent) 15%,transparent)); }
+table#user-grades.gf-active th.gf-ra-header { border-block-start-style:double !important; }
+table#user-grades.gf-active th.gf-total-header { font-weight:700; }
+/* Compact mode limits wrapping without hiding native action menus. Code mode
+   adds a short visual label and clips native title links, retaining their accessible names. */
+table#user-grades.gf-active th.gf-title-short :is(a.gradeitemheader, .gradeitemheader, .gradeitemname, .categoryname) { display:inline-block; max-inline-size:12rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; }
+table#user-grades.gf-active th.gf-title-code :is(a.gradeitemheader, .gradeitemheader, .gradeitemname, .categoryname) { display:inline-block; max-inline-size:7rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; }
+/* Some Moodle themes use plain text, so retain it instead of concealing an
+   unrecognized structure. The short code remains an explicit visual cue. */
+table#user-grades.gf-active th.gf-title-code::before { content:attr(data-gf-label); display:block; font-size:.8rem; font-weight:700; }
+#gradeflow-controls .gf-appearance[open] .gf-filters { width:min(19rem,80vw); }
