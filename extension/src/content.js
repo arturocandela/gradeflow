@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.4";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.5";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -162,7 +162,11 @@
     for(const [cell,control] of collapseControls) {
       if(cell.classList.contains("gf-folded-root")) continue;
       const style=getComputedStyle(cell);
-      const available=cell.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0)-control.offsetWidth-40;
+      const integrated=integratedMenus.get(cell);
+      const menu=integrated?.trigger || cell.querySelector(".action-menu,.dropdown-toggle,.cellmenubtn");
+      // Reserve space for native fallback controls and inline gaps.
+      const menuWidth=menu && !integrated ? Math.max(32,menu.getBoundingClientRect().width) : 0;
+      const available=cell.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0)-control.offsetWidth-menuWidth-20;
       cell.style.setProperty("--gf-title-available",Math.max(0,available)+"px");
     }
   }
@@ -369,7 +373,10 @@
       if(cell.matches(".user,.userfield,.topleft,.c0,.gf-folded-root")) continue;
       if(cell.matches(".gf-total-header") && !cell.matches(".gf-total-compact")) continue;
       const isGrade=cell.parentElement.classList.contains("userrow");
-      const triggers=Array.from(cell.querySelectorAll('button.cellmenubtn, [data-bs-toggle="dropdown"], [data-toggle="dropdown"], a[data-action="toggle"], button[data-action="toggle"], [role="button"][aria-haspopup="true"], [aria-haspopup="menu"][data-action]')).filter(t=>!t.closest(".dropdown-menu") && t.closest("td,th")===cell);
+      const candidates=Array.from(cell.querySelectorAll('button.cellmenubtn, [data-bs-toggle="dropdown"], [data-toggle="dropdown"], a[data-action="toggle"], button[data-action="toggle"], [role="button"][aria-haspopup="true"], [aria-haspopup="menu"][data-action], .action-menu .dropdown-toggle, .action-menu [data-toggle="dropdown"], .action-menu [data-bs-toggle="dropdown"]')).filter(t=>!t.closest(".dropdown-menu") && t.closest("td,th")===cell && !t.matches(".gf-collapse"));
+      // A native action-menu wrapper and its actual interactive trigger may
+      // both match. Prefer the actual interactive descendant, not the wrapper.
+      const triggers=candidates.filter(t=>!candidates.some(other=>other!==t && t.contains(other) && other.matches("a,button,[role=button]")));
       if(triggers.length!==1) continue;
       const trigger=triggers[0];
       const upper=upperTotals.get(cell);

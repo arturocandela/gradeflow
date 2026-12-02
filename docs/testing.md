@@ -134,3 +134,7 @@ Verificar que las SA plegadas se estrechan físicamente, muestran + y código, c
 ## 0.3.0-beta.2.4
 
 Comprobar centrado y tamaño de los totales plegados, anchura de varias categorías plegadas, desbordamiento de títulos y menús, y restauración. Los títulos con elementos reconocidos se limitan según el ancho medido; texto directo o temas distintos pueden necesitar adaptación. No se garantiza el ancho exacto por el algoritmo de tablas nativo. Validación en navegador pendiente.
+
+## 0.3.0-beta.2.5
+
+Verificar que los tres puntos no invaden la categoría siguiente, que el menú integrado abre desde la cabecera y que los disparadores ambiguos permanecen accesibles. Probar plegado, despliegue, teclado y popup sin recortes. Validación real pendiente.

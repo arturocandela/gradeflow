@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.2.5 — desarrollo
+
+- Mejora la identificación del disparador nativo cuando coinciden un contenedor y su control interactivo.
+- Reserva espacio para menús no integrados en cabeceras desplegadas y limita el desbordamiento de disparadores integrados.
+
+
 ## 0.3.0-beta.2.4 — desarrollo
 
 - Totales plegados centrados y con fuente un 12% mayor; objetivo de anchura de 3.5 rem.

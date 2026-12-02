@@ -348,3 +348,20 @@ table#user-grades.gf-active tr.userrow > td:is(.grade,.gradecell).gf-folded-slot
 table#user-grades.gf-active tr.userrow > td:is(.grade,.gradecell).gf-folded-slot :is(.header,.d-flex):not(:has(input,select,textarea,.dropdown-menu)) {
   justify-content:center !important; text-align:center !important;
 }
+
+/* Contain category controls without clipping native dropdown popups. */
+table#user-grades.gf-active th.category:not(.gf-folded-root):has(> .gf-collapse) :is(.categoryname,.gradeitemheader,.gradeitemname) {
+  display:inline-block !important;
+  max-inline-size:var(--gf-title-available,8rem) !important;
+  vertical-align:middle;
+}
+table#user-grades.gf-active th.category:not(.gf-folded-root):has(> .gf-collapse) .action-menu {
+  max-inline-size:100%; vertical-align:middle;
+}
+/* An integrated menu's trigger must not protrude into the next column.
+   Keep its focus/open behavior and the native dropdown itself untouched. */
+table#user-grades.gf-active th.category.gf-major-menu-integrated .gf-native-menu-hidden:not(:focus):not([aria-expanded="true"]) {
+  position:absolute !important; inset-inline-start:50%; inset-inline-end:auto;
+  inline-size:1px !important; min-inline-size:0 !important;
+  opacity:0 !important;
+}
