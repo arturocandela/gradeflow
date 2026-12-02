@@ -33,7 +33,10 @@
     },
     visualPrefs(p) {
       p=p||{};
-      return {title:["short","code","full"].includes(p.title)?p.title:"short",
+      const defaults={PO:"#4385c5",AA:"#29986c",AP:"#a16cc9",PI:"#c58e43",AF:"#419eaa",AR:"#b96d91"};
+      const subColors=Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,
+        typeof p.subColors?.[k]==="string" && /^#[0-9a-f]{6}$/i.test(p.subColors[k]) ? p.subColors[k] : v]));
+      return {subMode:p.subMode==="custom"?"custom":"inherit",subColors,title:["short","code","full"].includes(p.title)?p.title:"short",
         color:["column","on","off"].includes(p.color)?p.color:"column",
         total:["compact","redundant","full"].includes(p.total)?p.total:"redundant"};
     },

@@ -66,3 +66,7 @@ Validar barra integrada, botones nativos [+], comentarios accesibles desde el me
 ## 0.2.8
 
 Validar que los totales SA/RA aparecen en negrita con cualquier modo de color; comprobar categorías de una y varias actividades, incluidas actividades ocultas, subtotales con colores diferentes y edición nativa. El criterio de ocultación es estructural, no de igualdad de valores: puede ocultar un subtotal distinto de su actividad, por lo que la vista original sigue disponible. Si los nombres o la geometría no se reconocen se conserva la columna. Las notas no se recalculan.
+
+## 0.2.9
+
+Comprobar huecos de encabezado en los límites de SA, jerarquía de tintes, títulos largos sin código, acceso al menú y restauración. En Vista, seleccionar colores personalizados, cambiar un color, guardar y recargar; volver a modo heredado. Verificar Dark Reader activo/inactivo y que colores de aprobado/suspenso siguen siendo los nativos. Los colores personalizados son por tipo de instrumento, no por identificador de curso o alumno. No se restringe la altura de menús ni se ocultan títulos desconocidos sin estructura reconocible. Validación real pendiente.

@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.8";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.9";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -84,22 +84,40 @@
   for (const [value,text] of [["compact","Totales compactos"],["redundant","Ocultar subtotales de una actividad"],["full","Totales originales"]]) {
     const option = create("option","",text); option.value=value; totalMode.append(option);
   }
+  const subColors = create("select","form-select gf-select");
+  subColors.setAttribute("aria-label","Color de subcategorías");
+  for (const [value,text] of [["inherit","Subcategorías: mismo color suave"],["custom","Subcategorías: colores personalizados"]]) {
+    const option=create("option","",text); option.value=value; subColors.append(option);
+  }
+  const colorPanel=create("div","gf-subcolors");
+  const colorInputs=new Map();
+  for (const [key,labelText,hex] of [["PO","Pruebas objetivas","#4385c5"],["AA","Actividades de aula","#29986c"],["AP","Actividades prácticas","#a16cc9"],["PI","Proyectos","#c58e43"],["AF","Actividades formativas","#419eaa"],["AR","Refuerzo","#b96d91"]]) {
+    const wrapper=create("label","gf-color-option");
+    const input=create("input"); input.type="color"; input.value=hex;
+    wrapper.append(create("span","",labelText),input); colorPanel.append(wrapper); colorInputs.set(key,input);
+    input.addEventListener("change",()=>{if(active) decorate();});
+  }
+  function paletteValues(){return Object.fromEntries(Array.from(colorInputs,([key,input])=>[key,input.value]));}
+  function updateColorPanel(){colorPanel.hidden=subColors.value!=="custom";}
+  subColors.addEventListener("change",()=>{updateColorPanel(); if(active) decorate();});
+  updateColorPanel();
   const save = makeButton("Guardar vista");
   const savedStatus = create("span","gf-save-status");
   savedStatus.setAttribute("role","status");
-  appearancePanel.append(titleMode, colorMode, totalMode, save, savedStatus);
+  appearancePanel.append(titleMode, colorMode, totalMode, subColors, colorPanel, save, savedStatus);
   const prefsKey = "gradeflow.visual.v1";
   async function loadPrefs() {
     try {
       const result=await chrome.storage.local.get(prefsKey);
       const p=core.visualPrefs(result[prefsKey]);
       titleMode.value=p.title; colorMode.value=p.color; totalMode.value=p.total;
+      subColors.value=p.subMode; for(const [key,input] of colorInputs) input.value=p.subColors[key]; updateColorPanel();
       if(active) decorate();
     } catch {}
   }
   save.addEventListener("click", async () => {
     try {
-      await chrome.storage.local.set({[prefsKey]:core.visualPrefs({title:titleMode.value,color:colorMode.value,total:totalMode.value})});
+      await chrome.storage.local.set({[prefsKey]:core.visualPrefs({title:titleMode.value,color:colorMode.value,total:totalMode.value,subMode:subColors.value,subColors:paletteValues()})});
       savedStatus.textContent="Vista guardada";
     } catch { savedStatus.textContent="No se ha podido guardar"; }
   });
@@ -263,9 +281,10 @@
   const styledHeaders = new Set();
   function restoreHeaders() {
     for (const cell of styledHeaders) {
-      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total");
+      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total","gf-sub-header","gf-gap-tint","gf-major-header","gf-any-title","gf-block-end");
       for (let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
       cell.removeAttribute("data-gf-label");
+      cell.style.removeProperty("--gf-custom-accent");
       cell.classList.remove("gf-column-color","gf-total-compact");
       const marker=cell.querySelector(":scope > .gf-total-symbol"); if(marker) marker.remove();
     }
@@ -273,7 +292,10 @@
   }
   function applyHeaders() {
     restoreHeaders();
-    // Do not touch student cells, native links, menus, or original text nodes.
+    // Do not alter native links, menus, or original text nodes.
+    for (const cell of table.querySelectorAll("tr.heading th")) {
+      if(titleMode.value!=="full" && !cell.matches(".user,.userfield,.c0")) {styledHeaders.add(cell); cell.classList.add("gf-any-title");}
+    }
     for (const cell of table.querySelectorAll("th.category, tr.heading th.item, tr.heading th.grade_type_value")) {
       const parsed = core.parseLabel(headerLabel(cell));
       if (!parsed) continue;
@@ -281,6 +303,12 @@
       if (colorMode.value !== "off") {
         cell.classList.add("gf-header-color","gf-palette-"+((parsed.number-1+8)%8));
         if (parsed.kind==="RA") cell.classList.add("gf-ra-header");
+        if (parsed.instrument) cell.classList.add("gf-sub-header");
+        else cell.classList.add("gf-major-header");
+        if (parsed.instrument && subColors.value==="custom") {
+          const input=colorInputs.get(parsed.instrument.replace(/-Q$/,""));
+          if(input) cell.style.setProperty("--gf-custom-accent",input.value);
+        }
       }
       if (parsed.total) cell.classList.add("gf-total-header");
       if (parsed.total && cell.closest("tr.heading") && totalMode.value !== "full") {
@@ -305,12 +333,28 @@
         const headers=grid.entries.filter(e=>e.cell.parentElement.classList.contains("heading") && e.end-e.start===1);
         const map=new Map();
         for(const e of headers) {const p=core.parseLabel(headerLabel(e.cell)); if(p) map.set(e.start,p);}
+        // Fill empty header cells only when all their logical columns belong to one major unit.
+        // This avoids painting the student-identity spacer or crossing SA boundaries.
+        if(colorMode.value!=="off") {
+          for(const e of grid.entries) {
+            if(!e.cell.matches("th,td") || e.cell.closest("tr.userrow,tr.heading") ||
+               e.cell.textContent.trim() || e.cell.querySelector("a,button,input,select,img") ||
+               e.cell.matches(".topleft,.user,.userfield")) continue;
+            const labels=Array.from({length:e.end-e.start},(_,i)=>map.get(e.start+i));
+            if(!labels.length || labels.some(p=>!p || p.group!==labels[0].group)) continue;
+            styledHeaders.add(e.cell);
+            e.cell.classList.add("gf-gap-tint","gf-palette-"+((labels[0].number-1+8)%8));
+          }
+        }
         for(const e of grid.entries) {
           if(e.end-e.start!==1 || !e.cell.matches("tr.userrow td.grade,tr.userrow td.gradecell")) continue;
           const p=map.get(e.start);
           if(!p) continue;
           styledHeaders.add(e.cell);
-          if (p.total && !p.instrument) e.cell.classList.add("gf-major-total");
+          if (p.total && !p.instrument) e.cell.classList.add("gf-major-total","gf-block-end");
+          if(p.instrument && subColors.value==="custom" && colorMode.value==="column") {
+            const input=colorInputs.get(p.instrument.replace(/-Q$/,"")); if(input) e.cell.style.setProperty("--gf-custom-accent",input.value);
+          }
           if (colorMode.value==="column") e.cell.classList.add("gf-column-color","gf-palette-"+((p.number-1+8)%8));
         }
       }

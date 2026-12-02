@@ -68,7 +68,8 @@ test("labels distinguish SA, RA and assessment instruments", () => {
 });
 
 test("visual preferences whitelist only three enumerated values",()=>{
- assert.deepEqual(core.visualPrefs({title:"code",color:"off",total:"full",student:"ignored"}),{title:"code",color:"off",total:"full"});
+ const p=core.visualPrefs({title:"code",color:"off",total:"full",student:"ignored"});
+ assert.equal(p.title,"code"); assert.equal(p.color,"off"); assert.equal(p.total,"full"); assert.equal(p.subMode,"inherit"); assert.equal("student" in p,false);
  assert.equal(core.visualPrefs({color:"invalid"}).color,"column");
 });
 test("redundancy requires equal displayed grades and at least one number",()=>{
@@ -91,4 +92,9 @@ test("single activity subtotals are structural, not based on displayed values", 
   assert.deepEqual(core.singleActivityTotals([a,t,b,u,sa],groups),[3,5]);
   assert.deepEqual(core.singleActivityTotals([a,t,b,u,sa,h(2,3,"PO-Q.2.1.2")],groups),[5]);
   assert.deepEqual(core.singleActivityTotals([a,t,b,u,sa],[]),[]);
+});
+
+test("custom palette accepts only known types and hex colors",()=>{
+ const p=core.visualPrefs({subMode:"custom",subColors:{PO:"#123abc",AA:"url(evil)",unknown:"#ffffff"}});
+ assert.equal(p.subMode,"custom"); assert.equal(p.subColors.PO,"#123abc"); assert.equal(p.subColors.AA,"#29986c"); assert.equal("unknown" in p.subColors,false);
 });
