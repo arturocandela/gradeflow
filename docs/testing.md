@@ -86,3 +86,7 @@ Verificar clic y teclado en notas y categorías, navegación de enlaces de activ
 ## 0.2.13
 
 Comprobar continuidad cromática de la cabecera del total y hueco superior, clic y teclado sobre x̄, menú original, restauración y temas claro/oscuro. Si hay varios disparadores o no se reconoce ninguno, los puntos originales permanecen. La elevación visual es parcial; no se mueve el menú a otra fila. Validación real pendiente.
+
+## 0.2.14
+
+Comprobar alineación vertical de x̄ con subcategorías, apertura por clic y teclado, cambio de foco, ocultación de columnas, restauración y ausencia de símbolos duplicados. Si no hay celda superior inequívoca o disparador único, conservar la presentación anterior. Validación en Aules pendiente.

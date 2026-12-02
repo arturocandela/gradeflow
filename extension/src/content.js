@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.13";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.14";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -280,6 +280,7 @@
   const nativeVisible = row => !row.hidden && !row.classList.contains("d-none") && row.style.display !== "none";
   // Keep the original menu triggers in their original DOM context.
   const integratedMenus = new Map();
+  const upperTotals = new Map();
   function restoreMenus() {
     for (const [cell, item] of integratedMenus) {
       item.target.removeEventListener("click",item.open);
@@ -302,7 +303,12 @@
       const triggers=Array.from(cell.querySelectorAll('button.cellmenubtn, [data-bs-toggle="dropdown"], [data-toggle="dropdown"], a[data-action="toggle"], button[data-action="toggle"]')).filter(t=>!t.closest(".dropdown-menu") && t.closest("td,th")===cell);
       if(triggers.length!==1) continue;
       const trigger=triggers[0];
-      const target=cell.matches(".gf-total-compact") ? cell.querySelector(".gf-total-symbol") : isGrade ? cell.querySelector(".gradevalue") : cell.querySelector(".gradeitemheader,.categoryname,.gradeitemname") || (cell.matches("th.category") ? cell : null);
+      const upper=upperTotals.get(cell);
+      if(upper && cell.matches(".gf-total-compact")) {
+        const marker=cell.querySelector(":scope > .gf-total-symbol");
+        if(marker) upper.append(marker);
+      }
+      const target=cell.matches(".gf-total-compact") ? (upper?.querySelector(".gf-total-symbol") || cell.querySelector(".gf-total-symbol")) : isGrade ? cell.querySelector(".gradevalue") : cell.querySelector(".gradeitemheader,.categoryname,.gradeitemname") || (cell.matches("th.category") ? cell : null);
       if(!target || target===trigger || target.contains(trigger) && target!==cell || trigger.contains(target) || !target.textContent.trim()) continue;
       // Preserve actual activity links: click the header background for its menu.
       const surface=target.closest("a[href]") ? cell : target;
@@ -337,6 +343,7 @@
       const marker=cell.querySelector(":scope > .gf-total-symbol"); if(marker) marker.remove();
     }
     styledHeaders.clear();
+    upperTotals.clear();
   }
   function applyHeaders() {
     restoreHeaders();
@@ -395,6 +402,7 @@
           if(gap && gap.row===h.row-1) {
             styledHeaders.add(gap.cell); gap.cell.classList.add("gf-total-upper");
             h.cell.classList.add("gf-total-upper");
+            upperTotals.set(h.cell,gap.cell);
             if(colorMode.value!=="off") gap.cell.classList.add("gf-gap-tint","gf-palette-"+((p.number-1+8)%8));
           }
         }

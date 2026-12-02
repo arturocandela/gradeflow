@@ -210,3 +210,16 @@ table#user-grades.gf-active th.gf-total-band .gf-total-symbol { display:inline-b
    The original native trigger remains in its own cell and is keyboard accessible. */
 table#user-grades.gf-active th.gf-total-band.gf-total-upper .gf-total-symbol.gf-menu-target { position:relative; transform:translateY(-.55em); z-index:1; }
 table#user-grades.gf-active th.gf-total-band .gf-total-symbol.gf-menu-target:hover { text-decoration:underline; }
+
+/* Place the generated total symbol in the actual preceding empty header cell.
+   No guessed pixel offsets; native menu remains attached to its original cell. */
+table#user-grades.gf-active .gf-total-upper:not(.gf-total-band) {
+  text-align:center; vertical-align:middle;
+}
+table#user-grades.gf-active .gf-total-upper:not(.gf-total-band) > .gf-total-symbol {
+  display:inline-block; transform:none; position:static; margin:0;
+  font-weight:700; font-size:1.05rem; line-height:1.2;
+}
+table#user-grades.gf-active th.gf-total-band.gf-total-upper .gf-total-symbol.gf-menu-target {
+  transform:none;
+}
