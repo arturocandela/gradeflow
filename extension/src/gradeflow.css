@@ -267,3 +267,15 @@ table#user-grades.gf-active tr.userrow > td:is(.grade,.gradecell) > .d-flex:not(
 table#user-grades.gf-active tr.userrow > td:is(.grade,.gradecell) .gradevalue {
   vertical-align:middle; line-height:1.25;
 }
+
+/* Continue the major-unit separator through every mapped header level. */
+table#user-grades.gf-active .gf-header-end {
+  border-inline-end:2px solid var(--gf-accent) !important;
+}
+/* Student identity stays left aligned, vertically centered like grades. */
+table#user-grades.gf-active tr.userrow > :is(th,td).user {
+  vertical-align:middle !important; text-align:start !important;
+}
+table#user-grades.gf-active tr.userrow > :is(th,td).user > .d-flex {
+  align-items:center !important; min-block-size:0 !important;
+}

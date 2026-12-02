@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.17";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.18";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -337,7 +337,7 @@
   function restoreHeaders() {
     restoreMenus();
     for (const cell of styledHeaders) {
-      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total","gf-sub-header","gf-gap-tint","gf-major-header","gf-any-title","gf-block-end","gf-total-band","gf-total-upper");
+      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total","gf-sub-header","gf-gap-tint","gf-major-header","gf-any-title","gf-block-end","gf-total-band","gf-total-upper","gf-header-end");
       for (let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
       cell.removeAttribute("data-gf-label");
       cell.style.removeProperty("--gf-custom-accent");
@@ -390,6 +390,18 @@
         const headers=grid.entries.filter(e=>e.cell.parentElement.classList.contains("heading") && e.end-e.start===1);
         const map=new Map();
         for(const e of headers) {const p=core.parseLabel(headerLabel(e.cell)); if(p) map.set(e.start,p);}
+        // Extend the separator to each header ending at the major total column.
+        // Never paint a cell spanning into the next major category.
+        if(colorMode.value!=="off") {
+          const boundary=new Map(headers.filter(h=>{const p=map.get(h.start);return p?.total && !p.instrument;}).map(h=>[h.end,map.get(h.start)]));
+          const firstHeaderRow=grid.entries.filter(e=>e.cell.matches("th.category") && e.cell.classList.contains("gf-major-header") && !e.cell.classList.contains("gf-total-header"));
+          for(const e of grid.entries) {
+            const p=boundary.get(e.end);
+            if(!p || e.cell.closest("tr.userrow") || !firstHeaderRow.some(h=>h.row<=e.row && h.start<=e.start && h.end===e.end && core.parseLabel(headerLabel(h.cell))?.group===p.group)) continue;
+            styledHeaders.add(e.cell);
+            e.cell.classList.add("gf-header-end","gf-palette-"+((p.number-1+8)%8));
+          }
+        }
         // Map each major total to the empty cell immediately above it, without
         // moving the native trigger or changing the table geometry.
         for(const h of headers) {
@@ -439,6 +451,32 @@
   titleMode.addEventListener("change", decorate);
   colorMode.addEventListener("change", decorate);
   totalMode.addEventListener("change", decorate);
+  const nameTextNodes = new Map();
+  function restoreNames() {
+    for(const [node,original] of nameTextNodes) {
+      if(node.nodeValue===original.formatted) node.nodeValue=original.value;
+    }
+    nameTextNodes.clear();
+  }
+  function formatNames() {
+    for(const row of rows()) {
+      const cell=row.querySelector("th.user,td.user");
+      if(!cell) continue;
+      const link=cell.querySelector('a[href*="/user/view.php"],a[href*="/user/profile.php"]');
+      const root=link || cell;
+      const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      while(walker.nextNode()) {
+        const node=walker.currentNode;
+        if(!node.parentElement || node.parentElement.closest('button,.dropdown-menu,.accesshide,.sr-only,.visually-hidden,.gf-copy-email,script,style,[aria-hidden="true"]')) continue;
+        if(!link && node.parentElement!==cell) continue;
+        if(!/\p{L}/u.test(node.nodeValue)) continue;
+        const previous=nameTextNodes.get(node);
+        if(previous && node.nodeValue===previous.formatted) continue;
+        const value=node.nodeValue, formatted=core.titleName(value);
+        if(value!==formatted) {nameTextNodes.set(node,{value,formatted});node.nodeValue=formatted;}
+      }
+    }
+  }
   function clear() {
     restoreHeaders();
     restoreColumns();
@@ -507,6 +545,7 @@
     applyColumns();
     applyHeaders();
     integrateMenus();
+    formatNames();
   }
   density.addEventListener("click", () => {
     compact = !compact;
@@ -543,6 +582,7 @@
     if (active) { mountGroup(); decorate(); }
     else {
       restoreGroup(); filters.open = false; appearance.open = false;
+      restoreNames();
       removeEmailButtons(); status.hidden=true; status.textContent="";
       setExpanded(false); hideEmail = true; focusCell = null;
       clear(); search.value = ""; filter.value = "all";
@@ -564,7 +604,7 @@
     });
   }
   const observer = new MutationObserver(records => {
-    if(records.some(r=>r.type==="characterData" || [...r.addedNodes,...r.removedNodes].some(n=>!(n.nodeType===1 && (n.classList.contains("gf-total-symbol") || n.classList.contains("gf-copy-email")))))) scheduleRefresh();
+    if(records.some(r=>(r.type==="characterData" && nameTextNodes.get(r.target)?.formatted!==r.target.nodeValue) || [...r.addedNodes,...r.removedNodes].some(n=>!(n.nodeType===1 && (n.classList.contains("gf-total-symbol") || n.classList.contains("gf-copy-email")))))) scheduleRefresh();
   });
   observer.observe(table, {childList:true, subtree:true, characterData:true});
   const classes = new MutationObserver(records => {

@@ -68,6 +68,10 @@
     sameOptions(previous, next) {
       return previous.length === next.length && previous.every((label, i) => label === next[i]);
     },
+    // Visual title case: preserve whitespace, punctuation and accents.
+    titleName(text) {
+      return String(text).toLocaleLowerCase().replace(/(^|[\s\-‐‑’'])\p{L}/gu, part=>part.toLocaleUpperCase());
+    },
     normalize(text) {
       return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().trim();
     },

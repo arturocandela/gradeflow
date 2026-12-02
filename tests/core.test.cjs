@@ -98,3 +98,9 @@ test("custom palette accepts only known types and hex colors",()=>{
  const p=core.visualPrefs({subMode:"custom",subColors:{PO:"#123abc",AA:"url(evil)",unknown:"#ffffff"}});
  assert.equal(p.subMode,"custom"); assert.equal(p.subColors.PO,"#123abc"); assert.equal(p.subColors.AA,"#29986c"); assert.equal("unknown" in p.subColors,false);
 });
+
+test("visual name title case preserves accents and separators",()=>{
+ assert.equal(core.titleName("  ÀLEX  GARCÍA-PÉREZ, MARIA  "),"  Àlex  García-Pérez, Maria  ");
+ assert.equal(core.titleName("D'ALBA DE LA FONT"),"D'Alba De La Font");
+ assert.equal(core.titleName("JOAN"),"Joan");
+});
