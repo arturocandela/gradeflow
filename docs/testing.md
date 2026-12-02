@@ -130,3 +130,7 @@ Probar plegar dos SA independientes, desplegar una, conservar sus totales y nomb
 ## 0.3.0-beta.2.3
 
 Verificar que las SA plegadas se estrechan físicamente, muestran + y código, conservan total y recuperan su anchura al desplegar. Comprobar títulos con texto directo y enlaces, modo sin colores, enfoque, menús y distintos anchos de ventana. La anchura CSS es objetivo, su resultado depende del algoritmo de tabla nativo. Pendiente de validación real.
+
+## 0.3.0-beta.2.4
+
+Comprobar centrado y tamaño de los totales plegados, anchura de varias categorías plegadas, desbordamiento de títulos y menús, y restauración. Los títulos con elementos reconocidos se limitan según el ancho medido; texto directo o temas distintos pueden necesitar adaptación. No se garantiza el ancho exacto por el algoritmo de tablas nativo. Validación en navegador pendiente.

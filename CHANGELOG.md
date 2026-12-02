@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.2.4 — desarrollo
+
+- Totales plegados centrados y con fuente un 12% mayor; objetivo de anchura de 3.5 rem.
+- Limita títulos de categorías desplegadas según el espacio disponible, sin ocultar disparadores nativos no reconocidos.
+
+
 ## 0.3.0-beta.2.3 — desarrollo
 
 - Las categorías plegadas muestran su código corto y limitan la anchura de las celdas que conservan el total a 4.5 rem.

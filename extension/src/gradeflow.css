@@ -323,3 +323,28 @@ table#user-grades.gf-active th.category:not(.gf-folded-root) > .gf-collapse { fl
 table#user-grades.gf-active th.category:not(.gf-folded-root) > .gf-collapse ~ :is(.categoryname,.gradeitemheader) { display:inline !important; width:auto !important; }
 /* Keep the original total and its menu accessible; constrain only its width. */
 table#user-grades.gf-active th.gf-folded-slot .gf-total-symbol { max-width:100%; }
+
+/* Keep folded summaries compact, with the same width target as a native total. */
+table#user-grades.gf-active .gf-folded-slot {
+  width:3.5rem !important; min-width:3.5rem !important; max-width:3.5rem !important;
+  inline-size:3.5rem !important; min-inline-size:3.5rem !important; max-inline-size:3.5rem !important;
+  box-sizing:border-box;
+}
+table#user-grades.gf-active th.category.gf-folded-root > .gf-collapse { font-size:.75rem; padding-inline:.1rem; }
+table#user-grades.gf-active th.category:not(.gf-folded-root):has(> .gf-collapse) :is(.categoryname,.gradeitemheader,.gradeitemname) {
+  display:inline-block !important; width:auto !important;
+  max-width:var(--gf-title-available,8rem) !important;
+  max-inline-size:var(--gf-title-available,8rem) !important;
+  min-width:0 !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle;
+}
+/* The folded total is the focal point; leave expanded grades unchanged. */
+table#user-grades.gf-active tr.userrow > td:is(.grade,.gradecell).gf-folded-slot {
+  text-align:center !important; vertical-align:middle !important;
+  font-size:1.12em; font-weight:700;
+}
+table#user-grades.gf-active tr.userrow > td:is(.grade,.gradecell).gf-folded-slot .gradevalue {
+  font-size:inherit !important; text-align:center !important; font-weight:700;
+}
+table#user-grades.gf-active tr.userrow > td:is(.grade,.gradecell).gf-folded-slot :is(.header,.d-flex):not(:has(input,select,textarea,.dropdown-menu)) {
+  justify-content:center !important; text-align:center !important;
+}

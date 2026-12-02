@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.3";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.4";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -158,6 +158,15 @@
   let categories = [];
   let hideEmail = true, focusCell = null, expanded = false;
   const changed = new Map();
+  function updateFoldHeaderWidths() {
+    for(const [cell,control] of collapseControls) {
+      if(cell.classList.contains("gf-folded-root")) continue;
+      const style=getComputedStyle(cell);
+      const available=cell.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0)-control.offsetWidth-40;
+      cell.style.setProperty("--gf-title-available",Math.max(0,available)+"px");
+    }
+  }
+  window.addEventListener("resize",()=>{if(active) updateFoldHeaderWidths();});
   const collapsed = new Set();
   const collapseControls = new Map();
   function collapseGroups(grid) {
@@ -169,7 +178,7 @@
   function syncCollapseControls(groups) {
     const wanted=new Set(groups.map(g=>g.root.cell));
     for(const [cell,control] of collapseControls) {
-      if(!wanted.has(cell)) {control.remove();cell.classList.remove("gf-collapsed-category");collapseControls.delete(cell);collapsed.delete(cell);}
+      if(!wanted.has(cell)) {cell.style.removeProperty("--gf-title-available");control.remove();cell.classList.remove("gf-collapsed-category");collapseControls.delete(cell);collapsed.delete(cell);}
     }
     for(const {root} of groups) {
       const cell=root.cell;
@@ -194,7 +203,7 @@
     }
   }
   function restoreCollapseControls() {
-    for(const [cell,control] of collapseControls){control.remove();cell.classList.remove("gf-collapsed-category");}
+    for(const [cell,control] of collapseControls){cell.style.removeProperty("--gf-title-available");control.remove();cell.classList.remove("gf-collapsed-category");}
     collapseControls.clear();collapsed.clear();
   }
   function nativeGrid() {
@@ -226,6 +235,7 @@
   }
   const foldedStyled=new Set();
   function restoreColumns() {
+    for(const cell of collapseControls.keys()) cell.style.removeProperty("--gf-title-available");
     for(const cell of foldedStyled)cell.classList.remove("gf-folded-slot","gf-folded-root");
     foldedStyled.clear();
     for (const [cell, original] of changed) {
@@ -262,7 +272,7 @@
     const foldedColumns=new Set();
     const foldedTotals=new Set(folded.map(g=>g.total.start));
     for(const {root,total} of folded) for(let i=root.start;i<root.end;i++) if(i!==total.start) foldedColumns.add(i);
-    if (!hideEmail && !focusCell && !redundant.size && !foldedColumns.size) return;
+    if (!hideEmail && !focusCell && !redundant.size && !foldedColumns.size) {updateFoldHeaderWidths();return;}
     const keep = Array.from({length:grid.width}, (_, i) =>
       (!focusCell || (i >= target.start && i < target.end) ||
         identity.some(e => i >= e.start && i < e.end)) &&
@@ -279,6 +289,7 @@
       if (!n) cell.classList.add("gf-column-hidden");
       else cell.colSpan = n;
     }
+    updateFoldHeaderWidths();
   }
   // Keep only DOM references, never a separate address cache. Copy on explicit click.
   const emailButtons = new Map();
@@ -355,7 +366,7 @@
     // Don't interfere with native quick grading or editable controls.
     if(table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")) return;
     for(const cell of table.querySelectorAll("th.category, tr.heading th, tr.userrow td.grade, tr.userrow td.gradecell")) {
-      if(cell.matches(".user,.userfield,.topleft,.c0")) continue;
+      if(cell.matches(".user,.userfield,.topleft,.c0,.gf-folded-root")) continue;
       if(cell.matches(".gf-total-header") && !cell.matches(".gf-total-compact")) continue;
       const isGrade=cell.parentElement.classList.contains("userrow");
       const triggers=Array.from(cell.querySelectorAll('button.cellmenubtn, [data-bs-toggle="dropdown"], [data-toggle="dropdown"], a[data-action="toggle"], button[data-action="toggle"], [role="button"][aria-haspopup="true"], [aria-haspopup="menu"][data-action]')).filter(t=>!t.closest(".dropdown-menu") && t.closest("td,th")===cell);
@@ -665,6 +676,7 @@
     applyColumns();
     applyHeaders();
     integrateMenus();
+    updateFoldHeaderWidths();
     formatNames();
     syncRowFocus();
   }
