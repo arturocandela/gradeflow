@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.2.3 — desarrollo
+
+- Las categorías plegadas muestran su código corto y limitan la anchura de las celdas que conservan el total a 4.5 rem.
+- Ajusta la posición del botón de plegado sin añadir una fila.
+
+
 ## 0.3.0-beta.2.2 — desarrollo
 
 - Plegado independiente de categorías principales SA/RA con total nativo inequívoco y visible. Conserva el total y los nombres del alumnado.

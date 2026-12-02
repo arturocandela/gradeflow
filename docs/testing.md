@@ -126,3 +126,7 @@ Comparar el curso SA y el curso RA anidado. Verificar que la misma categoría go
 ## 0.3.0-beta.2.2
 
 Probar plegar dos SA independientes, desplegar una, conservar sus totales y nombres, combinar con correo oculto, enfoque y subtotales, restaurar la vista y cambiar a edición. Probar categorías sin total, total oculto, recuperación y jerarquía irregular. Verificar alineación de cabeceras y notas y acceso por teclado. Pendiente de pruebas reales e integración.
+
+## 0.3.0-beta.2.3
+
+Verificar que las SA plegadas se estrechan físicamente, muestran + y código, conservan total y recuperan su anchura al desplegar. Comprobar títulos con texto directo y enlaces, modo sin colores, enfoque, menús y distintos anchos de ventana. La anchura CSS es objetivo, su resultado depende del algoritmo de tabla nativo. Pendiente de validación real.

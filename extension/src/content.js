@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.2";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.2.3";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -185,7 +185,8 @@
         cell.prepend(control);collapseControls.set(cell,control);
       }
       const folded=collapsed.has(cell);
-      if(control.textContent!==(folded?"+":"−"))control.textContent=folded?"+":"−";
+      const caption=folded?"+ "+root.label.code:"−";
+      if(control.textContent!==caption)control.textContent=caption;
       control.setAttribute("aria-expanded",String(!folded));
       control.setAttribute("aria-label",folded?"Desplegar categoría":"Plegar categoría");
       control.title=control.getAttribute("aria-label");
@@ -223,7 +224,10 @@
     for (const column of core.singleActivityTotals(heads.map(describe),groups.map(describe))) result.add(column);
     return result;
   }
+  const foldedStyled=new Set();
   function restoreColumns() {
+    for(const cell of foldedStyled)cell.classList.remove("gf-folded-slot","gf-folded-root");
+    foldedStyled.clear();
     for (const [cell, original] of changed) {
       cell.classList.remove("gf-column-hidden");
       if (original === null) cell.removeAttribute("colspan");
@@ -256,6 +260,7 @@
     const redundant = redundantColumns(grid);
     const folded=groups.filter(g=>collapsed.has(g.root.cell) && (!target || target.cell===g.root.cell || target.end<=g.root.start || target.start>=g.root.end));
     const foldedColumns=new Set();
+    const foldedTotals=new Set(folded.map(g=>g.total.start));
     for(const {root,total} of folded) for(let i=root.start;i<root.end;i++) if(i!==total.start) foldedColumns.add(i);
     if (!hideEmail && !focusCell && !redundant.size && !foldedColumns.size) return;
     const keep = Array.from({length:grid.width}, (_, i) =>
@@ -264,6 +269,11 @@
       (!hideEmail || !mail.some(e => i >= e.start && i < e.end)) && !redundant.has(i) && !foldedColumns.has(i));
     for (const {cell,start,end} of grid.entries) {
       const n = keep.slice(start,end).filter(Boolean).length;
+      if(n===1 && keep.slice(start,end).some((v,i)=>v&&foldedTotals.has(start+i))) {
+        cell.classList.add("gf-folded-slot");
+        if(folded.some(g=>g.root.cell===cell)) cell.classList.add("gf-folded-root");
+        foldedStyled.add(cell);
+      }
       if (n === end-start) continue;
       changed.set(cell, cell.getAttribute("colspan"));
       if (!n) cell.classList.add("gf-column-hidden");
