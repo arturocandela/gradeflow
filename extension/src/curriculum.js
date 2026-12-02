@@ -43,6 +43,20 @@
       return {code,id,available:!!chosen,suggestions:unique.filter(c=>c.code===code).map(c=>c.id)};
     });
   }
+  function suggestedBindings(rows,candidates,saved={}) {
+    const entries=bindings(rows,candidates,saved);
+    const reserved=new Set(entries.map(e=>e.id).filter(Boolean));
+    const result=Object.create(null);
+    for(const entry of entries){
+      if(entry.id){result[entry.code]=entry.id;continue;}
+      // Respect explicit saved empty choices; only suggest on new instruments.
+      if(Object.hasOwn(saved,entry.code))continue;
+      if(entry.suggestions.length===1&&!reserved.has(entry.suggestions[0])){
+        result[entry.code]=entry.suggestions[0];reserved.add(entry.suggestions[0]);
+      }
+    }
+    return result;
+  }
   function cleanBindings(rows, selections, candidates) {
     const out=Object.create(null), used=new Set();
     for(const entry of bindings(rows,candidates,selections)){
@@ -77,6 +91,6 @@
     }
     return result;
   }
-  const api=Object.freeze({validate,parse,serialize,bindings,cleanBindings,numericGrade,raSummary});
+  const api=Object.freeze({validate,parse,serialize,bindings,suggestedBindings,cleanBindings,numericGrade,raSummary});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowCurriculum=api;
 })(globalThis);

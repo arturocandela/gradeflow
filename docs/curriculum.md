@@ -31,3 +31,5 @@ Plantilla reconocida: Formació en Centre; filas 1 SA (incluidas celdas combinad
 ## Categorías exclusivamente (beta 3.6)
 
 Se sustituye la selección de elementos individuales por totales nativos identificados mediante código, estructura y ID inequívoco. Si no se reconoce el total, no se usa una actividad como sustituto. Los modelos v2 conservan sus relaciones pero no reutilizan vínculos anteriores. La confirmación explícita guarda un modelo v3. No se modifican categorías ni notas en Moodle.
+
+Beta 3.8 propone coincidencias únicas por código de categoría sin asignarlas en Moodle. Las selecciones de importación se cargan en borrador y se guardan al pulsar Guardar modelo. Las elecciones vacías explícitas se conservan. Los vínculos antiguos tienen prioridad si existen. Exportar/importar configuración JSON versionada queda pendiente; no se incluirán notas, alumnado ni secretos y se validarán los vínculos para el curso de destino.

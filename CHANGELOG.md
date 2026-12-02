@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-beta.3.8 — desarrollo
+
+- Preselección de coincidencias únicas de código de categoría en importación y editor de vínculos; etiqueta Mismo código en Moodle.
+- Revisión de vínculos dentro de la importación, guardado explícito y contador de selecciones frente a vínculos guardados.
+- Portabilidad JSON anotada como pendiente.
+
+
 ## 0.3.0-beta.3.7 — desarrollo
 
 - Preparación del informe antes de activar GradeFlow: mostrar calificaciones y totales mediante acciones nativas verificadas y autorizadas.
