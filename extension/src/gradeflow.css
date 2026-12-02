@@ -116,3 +116,7 @@ table#user-grades.gf-active th.gf-total-compact { min-width:2.6rem !important; w
 table#user-grades.gf-active th.gf-total-compact .gf-total-symbol { display:none; }
 table#user-grades.gf-active th.gf-total-compact .gradeitemheader { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
 table#user-grades.gf-active th.gf-total-compact .gradeitemheader:focus-within { position:static; width:auto; height:auto; clip-path:none; }
+
+/* Major learning-unit totals stand out regardless of the selected palette. */
+table#user-grades.gf-active tr.userrow td.gf-major-total,
+table#user-grades.gf-active tr.userrow td.gf-major-total .gradevalue { font-weight:700 !important; }

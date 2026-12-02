@@ -62,3 +62,7 @@ Al activar GradeFlow, comprobar que el correo se oculta si el mapa de columnas e
 ## 0.2.7
 
 Validar barra integrada, botones nativos [+], comentarios accesibles desde el menú, colores originales y ausencia de asteriscos de feedback. Verificar que otros indicadores (bloqueo, exclusión, sobrescritura) permanecen. Comprobar subtotales de una actividad con valores y estados iguales y distintos; no ocultar totales generales de SA/RA. El criterio es conservador y depende de la estructura y de los valores visibles. Revisar menú y teclado con Dark Reader. La prueba real queda pendiente.
+
+## 0.2.8
+
+Validar que los totales SA/RA aparecen en negrita con cualquier modo de color; comprobar categorías de una y varias actividades, incluidas actividades ocultas, subtotales con colores diferentes y edición nativa. El criterio de ocultación es estructural, no de igualdad de valores: puede ocultar un subtotal distinto de su actividad, por lo que la vista original sigue disponible. Si los nombres o la geometría no se reconocen se conserva la columna. Las notas no se recalculan.

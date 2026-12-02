@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.7";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.2.8";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -81,7 +81,7 @@
   }
   const totalMode = create("select", "form-select gf-select");
   totalMode.setAttribute("aria-label", "Presentación de totales");
-  for (const [value,text] of [["compact","Totales compactos"],["redundant","Ocultar subtotales coincidentes"],["full","Totales originales"]]) {
+  for (const [value,text] of [["compact","Totales compactos"],["redundant","Ocultar subtotales de una actividad"],["full","Totales originales"]]) {
     const option = create("option","",text); option.value=value; totalMode.append(option);
   }
   const save = makeButton("Guardar vista");
@@ -153,35 +153,14 @@
     return (cell.querySelector(".gradeitemheader,.categoryname")?.textContent || cell.textContent).replace(/^x̄\s*/,"").trim();
   }
   function redundantColumns(grid) {
-    const result=new Set();
-    if(!grid || totalMode.value!=="redundant") return result;
-    const heads=grid.entries.filter(e=>e.cell.parentElement.classList.contains("heading") && e.end-e.start===1);
-    const groups=grid.entries.filter(e=>e.cell.matches("th.category") && visibleCell(e.cell));
-    const studentRows=Array.from(table.querySelectorAll("tbody tr.userrow"));
-    if(!studentRows.length || table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")) return result;
-    for(const total of heads) {
-      const p=core.parseLabel(headerLabel(total.cell));
-      if(!p?.total || !p.instrument || !visibleCell(total.cell)) continue;
-      const matching=groups.filter(g=>core.parseLabel(headerLabel(g.cell))?.code===p.code &&
-        (g.end===total.start || (g.start<=total.start && g.end>total.start)));
-      if(matching.length!==1) continue;
-      const group=matching[0];
-      const leaves=heads.filter(e=>e.start>=group.start && e.start<group.end && e!==total && visibleCell(e.cell));
-      if(leaves.length!==1) continue;
-      const source=leaves[0], q=core.parseLabel(headerLabel(source.cell));
-      if(!q?.instrument || q.total || q.group!==p.group || q.instrument!==p.instrument) continue;
-      const pairs=studentRows.map(row=>{
-        const entries=grid.entries.filter(e=>e.cell.parentElement===row && e.end-e.start===1);
-        const a=entries.find(e=>e.start===source.start)?.cell;
-        const b=entries.find(e=>e.start===total.start)?.cell;
-        if(!a || !b || !visibleCell(a) || !visibleCell(b) ||
-           a.matches(".overridden,.excluded,.locked") || b.matches(".overridden,.excluded,.locked")) return null;
-        const av=a.querySelector(".gradevalue"), bv=b.querySelector(".gradevalue");
-        if(!av || !bv) return null;
-        return [av.textContent.trim(),bv.textContent.trim(),core.gradeState(av),core.gradeState(bv)];
-      });
-      if(core.equalDisplayedGrades(pairs)) result.add(total.start);
-    }
+    const result = new Set();
+    if (!grid || totalMode.value !== "redundant") return result;
+    const heads = grid.entries.filter(e => e.cell.parentElement.classList.contains("heading") && e.end-e.start === 1);
+    const groups = grid.entries.filter(e => e.cell.matches("th.category"));
+    // In editing mode preserve every native grade control.
+    if (table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")) return result;
+    const describe = e => ({start:e.start,end:e.end,label:core.parseLabel(headerLabel(e.cell))});
+    for (const column of core.singleActivityTotals(heads.map(describe),groups.map(describe))) result.add(column);
     return result;
   }
   function restoreColumns() {
@@ -284,7 +263,7 @@
   const styledHeaders = new Set();
   function restoreHeaders() {
     for (const cell of styledHeaders) {
-      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header");
+      cell.classList.remove("gf-title-short","gf-title-code","gf-header-color","gf-ra-header","gf-total-header","gf-major-total");
       for (let i=0;i<8;i++) cell.classList.remove("gf-palette-"+i);
       cell.removeAttribute("data-gf-label");
       cell.classList.remove("gf-column-color","gf-total-compact");
@@ -319,7 +298,7 @@
         cell.setAttribute("data-gf-label",(parsed.total?"Total ":"")+parsed.code);
       }
     }
-    if(colorMode.value==="column") {
+    {
       restoreColumns();
       const grid=nativeGrid();
       if(grid) {
@@ -331,13 +310,14 @@
           const p=map.get(e.start);
           if(!p) continue;
           styledHeaders.add(e.cell);
-          e.cell.classList.add("gf-column-color","gf-palette-"+((p.number-1+8)%8));
+          if (p.total && !p.instrument) e.cell.classList.add("gf-major-total");
+          if (colorMode.value==="column") e.cell.classList.add("gf-column-color","gf-palette-"+((p.number-1+8)%8));
         }
       }
       applyColumns();
     }
   }
-  titleMode.addEventListener("change", applyHeaders);
+  titleMode.addEventListener("change", decorate);
   colorMode.addEventListener("change", decorate);
   totalMode.addEventListener("change", decorate);
   function clear() {

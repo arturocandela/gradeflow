@@ -37,6 +37,25 @@
         color:["column","on","off"].includes(p.color)?p.color:"column",
         total:["compact","redundant","full"].includes(p.total)?p.total:"redundant"};
     },
+    // Structural presentation only: include native hidden leaves in the count.
+    // Unknown or nested layouts fail open; never hide a SA/RA total.
+    singleActivityTotals(heads, groups) {
+      const result = [];
+      for (const total of heads) {
+        const p = total.label;
+        if (!p?.total || !p.instrument) continue;
+        const matching = groups.filter(g => g.label?.code === p.code &&
+          (g.end === total.start || (g.start <= total.start && total.end <= g.end)));
+        if (matching.length !== 1) continue;
+        const group = matching[0];
+        const leaves = heads.filter(h => h !== total && h.start >= group.start && h.end <= group.end);
+        if (leaves.length !== 1) continue;
+        const q = leaves[0].label;
+        if (!q?.instrument || q.total || q.group !== p.group || q.instrument !== p.instrument) continue;
+        result.push(total.start);
+      }
+      return result;
+    },
     equalDisplayedGrades(pairs) {
       if(!pairs.length || pairs.some(p=>!p)) return false;
       const numeric=/^[+-]?\d+(?:[.,]\d+)?$/;

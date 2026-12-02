@@ -83,3 +83,12 @@ test("email copying accepts a single address only",()=>{
  assert.equal(core.emailAddress("  alumno@example.org  "),"alumno@example.org");
  for(const value of ["—","", "a@example.org b@example.org","<a@example.org>","a@"]) assert.equal(core.emailAddress(value),null);
 });
+
+test("single activity subtotals are structural, not based on displayed values", () => {
+  const h=(start,end,text)=>({start,end,label:core.parseLabel(text)});
+  const a=h(2,3,"PO-Q.2.1.1"), t=h(3,4,"Total PO-Q.2.1.x"), b=h(4,5,"AA-Q.2.2.1"), u=h(5,6,"Total AA-Q.2.2.x"), sa=h(6,7,"Total SA2");
+  const groups=[h(2,4,"PO-Q.2.1.x"),h(4,6,"AA-Q.2.2.x")];
+  assert.deepEqual(core.singleActivityTotals([a,t,b,u,sa],groups),[3,5]);
+  assert.deepEqual(core.singleActivityTotals([a,t,b,u,sa,h(2,3,"PO-Q.2.1.2")],groups),[5]);
+  assert.deepEqual(core.singleActivityTotals([a,t,b,u,sa],[]),[]);
+});
