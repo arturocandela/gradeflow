@@ -193,3 +193,5 @@ Probar asistente sin modelo, sin categoría, categoría duplicada, ítems duplic
 Beta 3.13: probar enlace a formulario nuevo, preparación de categoría, creación manual, recarga del calificador, preparación de un ítem, escala exacta y padre GradeFlow, sesión caducada, escala ausente/duplicada y cancelación. Verificar que no se envía ningún formulario automáticamente y no se cambian pesos. Pendiente de prueba real.
 
 Beta 3.14: probar creación en curso sin GradeFlow, categoría existente pese a informe desactualizado, sesión caducada, respuesta de guardado inesperada, verificación posterior, doble clic y recarga. Comprobar que no cambia ninguna ponderación existente. Pendiente de validación real en Aules.
+
+Beta 3.15: comprobar 1 de 15 existentes, crear 14 pendientes, verificar escala de cada uno, detectar duplicados, sesión caducada, respuesta inesperada, cancelación y recarga. Comprobar que no se asignan estados. Pendiente de validación en Aules.

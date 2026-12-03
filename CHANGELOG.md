@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0-beta.3.15
+- Creación secuencial de ítems GF pendientes y verificación de escala en formularios de edición. Detención ante ambigüedad o respuesta no confirmada.
+
+
 ## 0.3.0-beta.3.14
 - Creación directa de la categoría GradeFlow desde el asistente, tras pulsar Crear categoría. Verifica ausencia en el formulario nativo, conserva sus valores y comprueba el resultado. No reintenta automáticamente.
 
