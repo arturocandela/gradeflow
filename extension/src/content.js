@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.25";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.1";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -500,7 +500,7 @@
         fold.addEventListener("click",()=>{const open=!raExpanded.has(r.ra);if(open)raExpanded.add(r.ra);else raExpanded.delete(r.ra);fold.textContent=open?"−":"+";fold.setAttribute("aria-expanded",String(open));for(const cell of out.querySelectorAll("td[data-ra]"))if(cell.dataset.ra===r.ra)cell.classList.toggle("gf-ra-expanded",open);});
         const heading=create("div","gf-ra-heading-label");heading.append(fold,create("span","",r.ra));th.append(heading,create("small","",r.weight/100+"%"));tr.append(th);
       }
-      for(const label of ["Peso calificado","Peso evaluado","Nota provisional"]){const th=create("th","",label);th.scope="col";tr.append(th);}
+      for(const label of ["Progreso de evaluación","Nota"]){const th=create("th","",label);th.scope="col";tr.append(th);}
       thead.append(tr);out.append(thead);
       const tbody=create("tbody");let count=0;
       const byRow=new Map();
@@ -525,15 +525,15 @@
           states[code]=evaluationCellState(entry?.cell,head.cell);
         }
         const rowOut=create("tr"),identity=create("th","",displayName);identity.scope="row";rowOut.append(identity);
-        let known=0;
         for(const ra of curriculum.raSummary(model.rows,values)){
-          known+=ra.known;
           const td=create("td","gf-ra-cell"+(raExpanded.has(ra.ra)?" gf-ra-expanded":""));paint(td,ra.ra);
           const raRows=model.rows.filter(r=>r.ra===ra.ra);
           const assessed=globalThis.GradeFlowEvaluation.assessedSummary(raRows,states,values);
-          if(assessed.estimate!==null){
-            const mark=create("strong","gf-ra-estimate",assessed.estimate.toFixed(2).replace(".",","));
-            mark.title="Media de instrumentos con evaluación finalizada; "+assessed.weight/100+"% del módulo.";
+          // Display available RA grades for consultation, independently of finalization.
+          const visibleMark=ra.estimate!==null?ra.estimate:ra.known?ra.weighted/ra.known:null;
+          if(visibleMark!==null){
+            const mark=create("strong","gf-ra-estimate "+(visibleMark<5?"gf-ra-fail":"gf-ra-pass"),visibleMark.toFixed(2).replace(".",","));
+            mark.title="Media de las notas disponibles; solo los instrumentos finalizados cuentan para la nota del módulo."+ (ra.known<ra.weight?" RA con calificaciones incompletas.":"");
             td.append(mark);
           }else td.append(create("strong","gf-ra-estimate gf-ra-unknown","—"));
           const raProgress=globalThis.GradeFlowEvaluation.progress(raRows,states);
@@ -554,24 +554,35 @@
           }
           td.append(details);rowOut.append(td);
         }
-        const progress=create("td","gf-ra-progress", (known/100).toFixed(1).replace(".",",")+"%");
-        progress.title="Peso de categorías con nota numérica y escala 0–10 explícita o asumida. No indica que la evaluación haya finalizado.";
-        const meter=create("progress");meter.max=10000;meter.value=known;progress.append(meter);
         const assessedTotal=globalThis.GradeFlowEvaluation.assessedSummary(model.rows,states,values);
-        const raw=assessedTotal.estimate;
-        const rounded=curriculum.roundFinal(raw);
-        const provisional=create("td","gf-ra-provisional",rounded===null?"—":String(rounded));
-        provisional.title=assessedTotal.missing?"Hay instrumentos finalizados sin nota comparable ("+assessedTotal.missing/100+"% del módulo). Revisa las notas antes de calcular.":raw===null?"No hay instrumentos con evaluación finalizada y nota comparable.":"Media ponderada de instrumentos finalizados: "+raw.toFixed(4).replace(".",",")+"; peso "+assessedTotal.weight/100+"%. Entre 4 y menos de 5 se trunca; en los demás casos se redondea.";
-        const evaluated=globalThis.GradeFlowEvaluation.progress(model.rows,states);
-        const evalCell=create("td","gf-ra-progress");
-        evalCell.append(create("strong","",evaluated.unknown===10000?"—":(evaluated.done/100).toFixed(1).replace(".",",")+"%"));
-        const evalMeter=create("progress");evalMeter.max=10000;evalMeter.value=evaluated.done;evalCell.append(evalMeter);
-        evalCell.title="Hecho: "+evaluated.done/100+"%; No hecho: "+evaluated.pending/100+"%; sin estado: "+evaluated.unknown/100+"%. Solo cuenta el estado explícito Hecho.";
-        rowOut.append(progress,evalCell,provisional);
+        const segments=globalThis.GradeFlowEvaluation.progressSegments(model.rows,states,values);
+        const pct=n=>(n/100).toLocaleString("es-ES",{maximumFractionDigits:2})+"%";
+        const progress=create("td","gf-ra-progress gf-ra-progress-combined");
+        const labels=create("div","gf-ra-progress-labels");
+        labels.append(create("span","gf-ra-progress-assessed-label",pct(segments.assessed)),create("span","gf-ra-progress-graded-label",pct(segments.gradedOnly)));
+        const bar=create("div","gf-ra-progress-track");
+        const doneBar=create("span","gf-ra-progress-assessed"),gradedBar=create("span","gf-ra-progress-graded");
+        doneBar.style.width=(segments.assessed/100)+"%";gradedBar.style.width=(segments.gradedOnly/100)+"%";
+        bar.append(doneBar,gradedBar);progress.append(labels,bar);
+        progress.title="Evaluado: "+pct(segments.assessed)+" · Calificado pero no finalizado: "+pct(segments.gradedOnly)+" · Resto: "+pct(10000-segments.assessed-segments.gradedOnly)+(segments.missing?" · Atención: "+pct(segments.missing)+" finalizado sin nota comparable.":"");
+        bar.setAttribute("role","img");bar.setAttribute("aria-label",progress.title);
+        if(segments.missing){const warning=create("small","gf-ra-eval gf-ra-eval-pending","Falta nota");progress.append(warning);}
+        const raw=assessedTotal.estimate,rounded=curriculum.roundFinal(raw);
+        const provisional=create("td","gf-ra-provisional");
+        const number=create("strong",rounded===null?"gf-ra-unknown":rounded<5?"gf-ra-fail":"gf-ra-pass",rounded===null?"—":String(rounded));
+        const final=segments.assessed===10000&&rounded!==null;
+        provisional.append(number,create("small","gf-ra-eval gf-ra-eval-unknown",final?"Final calculada":"Orientativa"));
+        provisional.title=assessedTotal.missing?"Hay instrumentos finalizados sin nota comparable ("+pct(assessedTotal.missing)+").":raw===null?"No hay instrumentos finalizados con nota comparable.":"Media ponderada de instrumentos finalizados: "+raw.toFixed(4).replace(".",",")+"; peso "+pct(assessedTotal.weight)+". Entre 4 y menos de 5 se trunca; en los demás casos se redondea. No es una nota oficial de Moodle.";
+        rowOut.append(progress,provisional);
         tbody.append(rowOut);count++;
       }
       out.append(tbody);raGrid.append(out);
-      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados · "+controls.size+"/"+links.length+" controles de evaluación visibles. Peso evaluado: suma de los pesos de instrumentos marcados Hecho; vacío o ilegible = sin estado. Notas RA y provisional calculadas solo con instrumentos marcados Hecho, no oficiales. Si falta una nota comparable de un instrumento finalizado, no se calcula el resultado afectado. Peso calificado: porcentaje del módulo con nota numérica comparable. — sin datos suficientes. Escala: "+(confirmedScale?"0–10 por defecto si faltan metadatos":"solo escalas explícitas 0–10")+".";
+      raNotice.textContent=count+" filas visibles · "+linked.size+"/"+links.length+" instrumentos vinculados · "+controls.size+"/"+links.length+" controles visibles. La nota del módulo solo incluye instrumentos finalizados. Los RA muestran las notas disponibles. Escala: "+(confirmedScale?"0–10 por defecto":"solo escalas explícitas 0–10")+". Resultados calculados, no oficiales.";
+      const legend=create("div","gf-ra-progress-legend");
+      for(const [cls,label] of [["gf-ra-progress-assessed","Evaluado"],["gf-ra-progress-graded","Calificado pendiente de finalizar"]]){
+        const entry=create("span","");entry.append(create("i",cls),document.createTextNode(label));legend.append(entry);
+      }
+      raGrid.prepend(legend);
     }catch{if(token===raRenderToken)raNotice.textContent="No se ha podido generar la vista de forma segura.";}
   }
   function closeRA(){

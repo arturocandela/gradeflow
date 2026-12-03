@@ -2,7 +2,7 @@
 
 > A better gradebook experience for Moodle.
 
-**Rama de desarrollo: v0.3.0-beta.3.11 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
+**Rama de desarrollo: v0.4.0-beta.1 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
 
 ## Funciones disponibles
 
@@ -91,3 +91,5 @@ Beta 3.21: Vista RA lee estados individuales Hecho / No hecho y muestra Peso eva
 Beta 3.22: Finalizar evaluación permite preparar conjuntamente los estados de una categoría desde Vista Simple, con excepciones individuales y guardado nativo. Solo página actual; no modifica notas reales.
 
 Beta 3.25: las estimaciones RA y provisional se calculan sobre instrumentos explícitamente finalizados (Hecho), sin tratar ausencias como cero. No modifica Moodle.
+
+Beta 0.4.0-beta.1: progreso conjunto y nota orientativa normalizada por peso evaluado. No se aplica aún el límite por RA suspenso.

@@ -474,3 +474,15 @@ table#user-grades.gf-active th.category:has(> .gf-collapse):is(:focus-within,:ha
 /* Keep the native category ellipsis available as an explicit menu target. */
 table#user-grades.gf-active th.category button.cellmenubtn{min-width:1.35rem;padding:.1rem .2rem!important;}
 table#user-grades.gf-active th.category .gf-eval-dot{margin-inline:2px;}
+
+/* Combined evaluation progress. Disjoint segments avoid counting assessed work twice. */
+.gf-ra-view .gf-ra-progress-combined{min-width:8rem;font-weight:400;}
+.gf-ra-progress-labels{display:flex;justify-content:space-between;font-size:.75rem;gap:.5rem;font-variant-numeric:tabular-nums;}
+.gf-ra-progress-assessed-label{color:var(--bs-success-text-emphasis,#357a59);}
+.gf-ra-progress-graded-label{color:var(--bs-primary-text-emphasis,#426e9c);}
+.gf-ra-progress-track{display:flex;height:.48rem;background:var(--bs-secondary-bg,#ddd);border-radius:4px;overflow:hidden;margin:.25rem 0;}
+.gf-ra-progress-assessed{background:#468b70;}.gf-ra-progress-graded{background:#94b5d5;}
+.gf-ra-progress-legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.75rem;margin:.25rem 0 .4rem;}
+.gf-ra-progress-legend span{display:inline-flex;align-items:center;gap:.3rem;}.gf-ra-progress-legend i{width:.65rem;height:.65rem;border-radius:2px;}
+.gf-ra-view .gf-ra-estimate.gf-ra-fail,.gf-ra-view .gf-ra-provisional .gf-ra-fail{color:var(--bs-danger-text-emphasis,#b32635)!important;}
+.gf-ra-view .gf-ra-estimate.gf-ra-pass,.gf-ra-view .gf-ra-provisional .gf-ra-pass{color:var(--bs-success-text-emphasis,#28784e)!important;}

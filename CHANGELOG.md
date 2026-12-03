@@ -180,3 +180,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.3.0-beta.3.25
 - Las estimaciones RA y la nota provisional utilizan solo instrumentos con evaluación finalizada. Una nota ausente o incompatible en un instrumento finalizado impide calcular el resultado afectado. Se conserva el redondeo anterior.
+
+## 0.4.0-beta.1
+- Vista RA con barra conjunta de progreso (evaluado y calificado pendiente), notas coloreadas por aprobado y suspenso, RA visibles aunque no estén finalizados y nota orientativa ponderada exclusivamente sobre instrumentos finalizados. La etiqueta Final calculada requiere 100% evaluado y notas comparables completas.

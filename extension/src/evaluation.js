@@ -44,6 +44,15 @@ function assessedSummary(rows,states,values){
  }
  return {weight,missing,estimate:weight>0&&missing===0?weighted/weight:null};
 }
-const api=Object.freeze({inspect,readState,progress,assessedSummary});
+function progressSegments(rows,states,values){
+ let assessed=0,gradedOnly=0,missing=0;
+ for(const r of rows){
+   const comparable=assessedSummary([r],{[r.instrument]:"done"},values).weight===r.weight;
+   if(states[r.instrument]==="done"){assessed+=r.weight;if(!comparable)missing+=r.weight;}
+   else if(comparable)gradedOnly+=r.weight;
+ }
+ return {assessed,gradedOnly,missing};
+}
+const api=Object.freeze({inspect,readState,progress,assessedSummary,progressSegments});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowEvaluation=api;
 })(globalThis);
