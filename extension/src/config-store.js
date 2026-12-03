@@ -32,6 +32,7 @@ function client(locationURL,course){
   const doc=await get(treeURL),tables=doc.querySelectorAll("table#grade_edit_tree_table");
   if(tables.length!==1)throw Error("No se reconoce la configuración de calificaciones.");
   const tree=tables[0],wrappers=Array.from(tree.querySelectorAll("tr.category[data-category]")).filter(r=>norm(r.querySelector(".column-name .rowtitle")?.textContent)==="gradeflow");
+  if(wrappers.length===0){if(Array.from(tree.querySelectorAll("tr.item[data-parent-category]")).some(r=>norm(r.querySelector(".column-name .rowtitle .gradeitemheader")?.textContent)===norm(NAME)))throw Error("GF-CONFIG está fuera de GradeFlow.");return {parent:null,id:null};}
   if(wrappers.length!==1)throw Error("Configura primero una única categoría GradeFlow.");
   const parent=/^cg([1-9]\d{0,14})$/.exec(wrappers[0].getAttribute("data-category")||"")?.[1];
   if(!parent)throw Error("Categoría GradeFlow no reconocida.");
@@ -61,7 +62,7 @@ function client(locationURL,course){
   const form=await formFor(info);return {exists:true,raw:form.value.value};
  }
  async function create(raw){
-  const info=await inventory();if(info.id)throw Error("GF-CONFIG ya existe. No se sobrescribirá.");
+  const info=await inventory();if(!info.parent)throw Error("Configura primero la categoría GradeFlow.");if(info.id)throw Error("GF-CONFIG ya existe. No se sobrescribirá.");
   const {f,field,action,name,type,value}=await formFor(info),parent=field("parentcategory"),submit=field("submitbutton");
   if(name.value.trim()||name.disabled||type.disabled||value.disabled||!Array.from(type.options||[]).some(o=>o.value==="3")||!parent||parent.disabled||!Array.from(parent.options||[]).some(o=>o.value===info.parent)||!submit||submit.disabled)throw Error("No se puede preparar un ítem de tipo Texto.");
   if(value.maxLength>=0&&raw.length>value.maxLength)throw Error("El campo Info ítem no admite esta configuración completa.");
@@ -73,6 +74,22 @@ function client(locationURL,course){
   if(!saved.ok||actual.origin!==treeURL.origin||actual.pathname!==treeURL.pathname||actual.searchParams.get("id")!==course)throw Error("Guardado no confirmado. Comprueba GF-CONFIG antes de repetir.");
   const result=await read();
   if(!result.exists||result.raw!==raw)throw Error("Moodle no ha devuelto el JSON íntegro. La copia local se conserva. Revisa GF-CONFIG.");
+  return result;
+ }
+ async function update(raw,expectedRaw){
+  const info=await inventory();
+  if(!info.id)throw Error("GF-CONFIG no existe. No se creará automáticamente.");
+  const {f,field,action,value}=await formFor(info),submit=field("submitbutton");
+  if(value.value!==expectedRaw)throw Error("Otro cambio ha actualizado GF-CONFIG. Recarga antes de guardar.");
+  if(raw===expectedRaw)return {exists:true,raw};
+  if(value.disabled||!submit||submit.disabled||value.maxLength>=0&&raw.length>value.maxLength)throw Error("No se puede guardar la configuración completa.");
+  const payload=new FormData(f);
+  payload.set("iteminfo",raw);payload.set("submitbutton",submit.value);
+  const saved=await fetch(action.href,{method:"POST",body:new URLSearchParams(payload),credentials:"same-origin",cache:"no-store"});
+  const actual=new URL(saved.url);
+  if(!saved.ok||actual.origin!==treeURL.origin||actual.pathname!==treeURL.pathname||actual.searchParams.get("id")!==course)throw Error("Guardado no confirmado. Recarga antes de repetir.");
+  const result=await read();
+  if(!result.exists||result.raw!==raw)throw Error("Moodle no ha devuelto la configuración íntegra. Recarga y comprueba GF-CONFIG.");
   return result;
  }
  async function visibility(expected){
@@ -93,7 +110,7 @@ function client(locationURL,course){
   if(!res.ok||new URL(res.url).origin!==treeURL.origin)throw Error("Ocultación no confirmada.");
   if(!(await visibility(expected)).hidden)throw Error("Moodle no confirma la ocultación.");
  }
- return {read,create,visibility,hide};
+ return {read,create,update,visibility,hide};
 }
 const api=Object.freeze({encode,decode,client});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowConfigStore=api;

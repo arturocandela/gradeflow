@@ -189,3 +189,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.4.0-beta.3
 - Comprueba visibilidad de GradeFlow y permite ocultarla al alumnado con confirmación mediante acción nativa. Preselecciona ocultación al crear si el formulario lo permite. Lee controles GF ocultos que Moodle entrega al docente. No modifica otras categorías ni ponderaciones. La configuración local sigue activa.
+
+## 0.4.0-beta.4
+- GF-CONFIG válido como fuente principal del curso; lectura y guardado de currículo, vínculos, escala y apariencia mediante Moodle. Conserva copia local anterior; solo usa almacenamiento local si se confirma ausencia de GF-CONFIG. Detecta cambios concurrentes antes de guardar y verifica lectura posterior. No elimina GF-CONFIG desde el editor.

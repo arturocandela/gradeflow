@@ -95,3 +95,5 @@ Beta 3.25: las estimaciones RA y provisional se calculan sobre instrumentos expl
 Beta 0.4.0-beta.1: progreso conjunto y nota orientativa normalizada por peso evaluado. No se aplica aún el límite por RA suspenso.
 
 0.4.0-beta.2: Vista → Configuración en Moodle permite crear y comprobar una copia de la configuración local en GF-CONFIG. La copia todavía no es la fuente activa; no se sobrescribe automáticamente.
+
+0.4.0-beta.4: si existe GF-CONFIG válido, se usa como fuente principal y los cambios se guardan en Moodle. Recargar para obtener cambios de otros navegadores. La copia local anterior se conserva y solo se usa cuando se confirma ausencia de GF-CONFIG; errores de lectura no activan una copia antigua silenciosamente.
