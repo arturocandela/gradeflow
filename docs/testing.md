@@ -223,3 +223,5 @@ Beta 3.25: probar dos alumnos con notas iguales y estados diferentes, cero real,
 0.4.0-beta.3: comprobar categoría existente visible, ocultación confirmada en árbol, vista de estudiante, lectura de Hecho/No hecho ocultos desde el informe docente, creación nueva y controles añadidos después de ocultar. Revisar notas y agregación sin cambios. Pendiente validación real y pruebas unitarias.
 
 0.4.0-beta.4: abrir curso configurado en un perfil nuevo sin datos locales, comprobar RA/vínculos/escala/apariencia, guardar una preferencia y recargar ambos perfiles; probar cambio concurrente, JSON inválido, sesión caducada, ausencia de categoría/ítem y rechazo de borrado remoto. Verificar que ningún ítem distinto de GF-CONFIG ni las notas cambian. Pruebas de integración pendientes.
+
+0.4.0-beta.5: verificar regla desactivada en configuración antigua, activar y guardar en Moodle, recargar, RA finalizado suspenso con media global aprobada, RA pendiente suspenso, nota inferior a 4, falta nota y configuración compartida. Tests añadidos; ejecución e integración pendientes.

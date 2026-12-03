@@ -1,0 +1,8 @@
+const test=require("node:test"),assert=require("node:assert/strict"),e=require("../extension/src/evaluation.js"),c=require("../extension/src/curriculum.js"),core=require("../extension/src/core.js"),store=require("../extension/src/config-store.js");
+const rows=[{sa:"SA1",ra:"RA1",instrument:"PO-Q.1.1.x",weight:1000},{sa:"SA2",ra:"RA2",instrument:"PO-Q.2.1.x",weight:9000}];
+const [a,b]=rows.map(r=>r.instrument),values={[a]:{text:"3",min:0,max:10},[b]:{text:"9",min:0,max:10}},states={[a]:"done",[b]:"done"};
+test("fully assessed failed RA caps passing module mark only when enabled",()=>{assert.equal(e.moduleMark(rows,states,values,c.roundFinal,{capFailedRA:true}).rounded,4);assert.equal(e.moduleMark(rows,states,values,c.roundFinal,{}).rounded,8);});
+test("unfinished RA cannot cap module",()=>assert.equal(e.moduleMark(rows,{[a]:"pending",[b]:"done"},values,c.roundFinal,{capFailedRA:true}).rounded,9));
+test("cap does not raise an already failing mark",()=>assert.equal(e.moduleMark(rows,{[a]:"done"},values,c.roundFinal,{capFailedRA:true}).rounded,3));
+test("missing finalized grade blocks mark",()=>assert.equal(e.moduleMark(rows,states,{[b]:values[b]},c.roundFinal,{capFailedRA:true}).rounded,null));
+test("old config defaults to disabled and enabled rule round trips",()=>{const model={version:3,rows,bindings:{}};const raw=store.encode(model,true,undefined,c,core,{capFailedRA:true});assert.equal(store.decode(raw,c,core).evaluation.capFailedRA,true);const old=JSON.parse(raw);delete old.evaluation.capFailedRA;assert.equal(store.decode(JSON.stringify(old),c,core).evaluation.capFailedRA,false);});

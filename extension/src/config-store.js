@@ -2,7 +2,7 @@
 (function(root){
 "use strict";
 const NAME="GF-CONFIG", norm=x=>String(x??"").trim().toLowerCase(), numeric=x=>/^[1-9]\d{0,14}$/.test(String(x??""));
-function encode(model,scale,appearance,curriculum,core){
+function encode(model,scale,appearance,curriculum,core,rules){
  const valid=curriculum.validate(model?.rows);
  if(!valid.ok)throw Error("El modelo curricular no es válido.");
  const bindings={};for(const code of new Set(valid.rows.map(r=>r.instrument))){
@@ -10,12 +10,13 @@ function encode(model,scale,appearance,curriculum,core){
   if(id!==undefined)bindings[code]=String(id);
  }
  const ids=Object.values(bindings).filter(Boolean);if(new Set(ids).size!==ids.length)throw Error("Vínculos duplicados.");
- return JSON.stringify({schema:1,curriculum:{version:3,rows:valid.rows,bindings},evaluation:{assumeScale010:scale!==false},appearance:core.visualPrefs(appearance)});
+ return JSON.stringify({schema:1,curriculum:{version:3,rows:valid.rows,bindings},evaluation:{assumeScale010:scale!==false,capFailedRA:rules?.capFailedRA===true},appearance:core.visualPrefs(appearance)});
 }
 function decode(raw,curriculum,core){
  let parsed;try{parsed=JSON.parse(raw);}catch{throw Error("GF-CONFIG no contiene JSON válido.");}
  if(parsed?.schema!==1||parsed.curriculum?.version!==3||typeof parsed.evaluation?.assumeScale010!=="boolean")throw Error("Versión de configuración no compatible.");
- return JSON.parse(encode(parsed.curriculum,parsed.evaluation.assumeScale010,parsed.appearance,curriculum,core));
+ if(parsed.evaluation.capFailedRA!==undefined&&typeof parsed.evaluation.capFailedRA!=="boolean")throw Error("Regla de evaluación no válida.");
+ return JSON.parse(encode(parsed.curriculum,parsed.evaluation.assumeScale010,parsed.appearance,curriculum,core,parsed.evaluation));
 }
 function client(locationURL,course){
  const grader=new URL(locationURL),base=grader.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/");

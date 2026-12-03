@@ -192,3 +192,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.4.0-beta.4
 - GF-CONFIG válido como fuente principal del curso; lectura y guardado de currículo, vínculos, escala y apariencia mediante Moodle. Conserva copia local anterior; solo usa almacenamiento local si se confirma ausencia de GF-CONFIG. Detecta cambios concurrentes antes de guardar y verifica lectura posterior. No elimina GF-CONFIG desde el editor.
+
+## 0.4.0-beta.5
+- Regla opcional de nota máxima 4 por RA completamente evaluado y suspenso, configurable desde Vista → Reglas de evaluación y persistida en GF-CONFIG. Configuraciones anteriores conservan el comportamiento previo hasta activar la regla.

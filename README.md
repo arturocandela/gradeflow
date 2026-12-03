@@ -97,3 +97,5 @@ Beta 0.4.0-beta.1: progreso conjunto y nota orientativa normalizada por peso eva
 0.4.0-beta.2: Vista → Configuración en Moodle permite crear y comprobar una copia de la configuración local en GF-CONFIG. La copia todavía no es la fuente activa; no se sobrescribe automáticamente.
 
 0.4.0-beta.4: si existe GF-CONFIG válido, se usa como fuente principal y los cambios se guardan en Moodle. Recargar para obtener cambios de otros navegadores. La copia local anterior se conserva y solo se usa cuando se confirma ausencia de GF-CONFIG; errores de lectura no activan una copia antigua silenciosamente.
+
+0.4.0-beta.5: Vista → Reglas de evaluación permite activar el límite de 4 por RA finalizado y suspenso. Se guarda en Moodle; no modifica calificaciones oficiales.

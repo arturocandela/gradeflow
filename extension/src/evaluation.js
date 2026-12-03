@@ -53,6 +53,19 @@ function progressSegments(rows,states,values){
  }
  return {assessed,gradedOnly,missing};
 }
-const api=Object.freeze({inspect,readState,progress,assessedSummary,progressSegments});
+// An incomplete or unreadable RA cannot trigger the failed-RA rule.
+function moduleMark(rows,states,values,roundFinal,rules){
+ const summary=assessedSummary(rows,states,values),rounded=roundFinal(summary.estimate);
+ const failed=[];
+ for(const ra of new Set(rows.map(r=>r.ra))){
+   const members=rows.filter(r=>r.ra===ra);
+   if(!members.every(r=>states[r.instrument]==="done"))continue;
+   const result=assessedSummary(members,states,values);
+   if(result.estimate!==null&&result.estimate<5)failed.push(ra);
+ }
+ const capped=rules?.capFailedRA===true&&rounded!==null&&rounded>4&&failed.length>0;
+ return {raw:summary.estimate,rounded:capped?4:rounded,capped,failed};
+}
+const api=Object.freeze({inspect,readState,progress,assessedSummary,progressSegments,moduleMark});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowEvaluation=api;
 })(globalThis);

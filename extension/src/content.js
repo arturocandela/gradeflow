@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.4";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.5";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -409,6 +409,7 @@
   const raDialog=create("section","gf-ra-view");raDialog.hidden=true;
   const raExpanded=new Set();
   const scaleKey=curriculumKey?curriculumKey+":scale-confirmed":null;
+  const rulesKey=curriculumKey?curriculumKey+":rules":null;
   // A single in-memory snapshot per page. Never silently fall back on remote errors.
   let configSnapshotPromise=null,configWriteQueue=Promise.resolve();
   function courseConfigSnapshot(){
@@ -425,7 +426,7 @@
   async function courseConfigGet(keys){
     const snapshot=await courseConfigSnapshot();
     if(!snapshot.remote)return chrome.storage.local.get(keys);
-    const all={[curriculumKey]:snapshot.decoded.curriculum,[scaleKey]:snapshot.decoded.evaluation.assumeScale010,[prefsKey]:snapshot.decoded.appearance};
+    const all={[curriculumKey]:snapshot.decoded.curriculum,[scaleKey]:snapshot.decoded.evaluation.assumeScale010,[prefsKey]:snapshot.decoded.appearance,[rulesKey]:{capFailedRA:snapshot.decoded.evaluation.capFailedRA===true}};
     const requested=Array.isArray(keys)?keys:[keys];
     return Object.fromEntries(requested.map(k=>[k,all[k]]));
   }
@@ -434,7 +435,7 @@
       const snapshot=await courseConfigSnapshot();
       if(!snapshot.remote){await chrome.storage.local.set(patch);return;}
       const d=snapshot.decoded,store=globalThis.GradeFlowConfigStore;
-      const raw=store.encode(patch[curriculumKey]??d.curriculum,patch[scaleKey]??d.evaluation.assumeScale010,patch[prefsKey]??d.appearance,curriculum,core);
+      const raw=store.encode(patch[curriculumKey]??d.curriculum,patch[scaleKey]??d.evaluation.assumeScale010,patch[prefsKey]??d.appearance,curriculum,core,patch[rulesKey]??d.evaluation);
       try{
         await snapshot.client.update(raw,snapshot.raw);
         snapshot.raw=raw;snapshot.decoded=store.decode(raw,curriculum,core);
@@ -510,7 +511,7 @@
     const token=++raRenderToken;
     raGrid.replaceChildren();raNotice.textContent="Leyendo configuración del curso…";
     try{
-      const data=await courseConfigGet([curriculumKey,scaleKey]);
+      const data=await courseConfigGet([curriculumKey,scaleKey,rulesKey]);
       if(token!==raRenderToken||!active||raDialog.hidden)return;
       confirmedScale=data[scaleKey]!==false;raScale.textContent=confirmedScale?"Escala 0–10 por defecto: activada":"Escala 0–10 por defecto: desactivada";
       const saved=data[curriculumKey],model=curriculum.validate(saved?.rows);
@@ -611,12 +612,14 @@
         progress.title="Evaluado: "+pct(segments.assessed)+" · Calificado pero no finalizado: "+pct(segments.gradedOnly)+" · Resto: "+pct(10000-segments.assessed-segments.gradedOnly)+(segments.missing?" · Atención: "+pct(segments.missing)+" finalizado sin nota comparable.":"");
         bar.setAttribute("role","img");bar.setAttribute("aria-label",progress.title);
         if(segments.missing){const warning=create("small","gf-ra-eval gf-ra-eval-pending","Falta nota");progress.append(warning);}
-        const raw=assessedTotal.estimate,rounded=curriculum.roundFinal(raw);
+        const mark=globalThis.GradeFlowEvaluation.moduleMark(model.rows,states,values,curriculum.roundFinal,data[rulesKey]);
+        const raw=mark.raw,rounded=mark.rounded;
         const provisional=create("td","gf-ra-provisional");
         const number=create("strong",rounded===null?"gf-ra-unknown":rounded<5?"gf-ra-fail":"gf-ra-pass",rounded===null?"—":String(rounded));
         const final=segments.assessed===10000&&rounded!==null;
         provisional.append(number,create("small","gf-ra-eval gf-ra-eval-unknown",final?"Final calculada":"Orientativa"));
         provisional.title=assessedTotal.missing?"Hay instrumentos finalizados sin nota comparable ("+pct(assessedTotal.missing)+").":raw===null?"No hay instrumentos finalizados con nota comparable.":"Media ponderada de instrumentos finalizados: "+raw.toFixed(4).replace(".",",")+"; peso "+pct(assessedTotal.weight)+". Entre 4 y menos de 5 se trunca; en los demás casos se redondea. No es una nota oficial de Moodle.";
+        if(mark.capped){provisional.append(create("small","gf-ra-eval gf-ra-eval-pending","Límite por RA"));provisional.title+=" Límite a 4 por RA completamente evaluado y suspenso: "+mark.failed.join(", ")+ ".";}
         rowOut.append(progress,provisional);
         tbody.append(rowOut);count++;
       }
@@ -987,6 +990,40 @@
     }catch(e){if(finishDialog.open)finishBody.replaceChildren(create("p","",String(e.message||"No se pudo preparar la evaluación.")));}
   }
   finishEvaluation.addEventListener("click",()=>openFinishEvaluation());
+  const rulesButton=makeButton("Reglas de evaluación");
+  const rulesDialog=create("dialog","gf-curriculum-dialog");
+  const capRA=create("input");capRA.type="checkbox";
+  const capLabel=create("label",""," Limitar la nota a 4 si algún RA completamente evaluado está suspenso");
+  capLabel.prepend(capRA);
+  const rulesStatus=create("p","","");
+  const rulesSave=makeButton("Guardar reglas","btn btn-primary");
+  const rulesClose=makeButton("Cerrar");
+  rulesDialog.append(create("h2","","Reglas de evaluación del curso"),create("p","","La nota se calcula sobre el peso evaluado. Se trunca entre 4 y menos de 5 y se redondea en los demás casos. Estas reglas solo afectan a las estimaciones de GradeFlow."),capLabel,create("p","","Un RA pendiente o sin todas sus notas comparables no activa el límite. La regla es opcional y se guarda en GF-CONFIG."),rulesStatus,rulesSave,rulesClose);
+  document.body.append(rulesDialog);
+  let rulesBusy=false;
+  rulesClose.addEventListener("click",()=>rulesDialog.close());
+  rulesButton.addEventListener("click",async()=>{
+    if(!active||!curriculumKey||rulesDialog.open||rulesBusy)return;
+    appearance.open=false;rulesSave.disabled=true;capRA.disabled=true;rulesStatus.textContent="Leyendo reglas de Moodle…";rulesDialog.showModal();
+    try{
+      const snapshot=await courseConfigSnapshot();
+      if(!rulesDialog.open||!active)return;
+      if(!snapshot.remote){rulesStatus.textContent="Traslada primero la configuración a Moodle desde Configuración en Moodle.";return;}
+      capRA.checked=snapshot.decoded.evaluation.capFailedRA===true;
+      capRA.disabled=false;rulesSave.disabled=false;rulesStatus.textContent="Configuración compartida del curso.";
+    }catch{rulesStatus.textContent="No se han podido leer las reglas. Recarga el calificador.";}
+  });
+  rulesSave.addEventListener("click",async()=>{
+    if(rulesBusy||rulesSave.disabled||!active||!rulesDialog.open)return;
+    rulesBusy=true;rulesSave.disabled=true;capRA.disabled=true;
+    try{
+      if(!(await courseConfigSnapshot()).remote)throw Error("GF-CONFIG no disponible.");
+      await courseConfigSet({[rulesKey]:{capFailedRA:capRA.checked}});
+      rulesStatus.textContent="Reglas guardadas y verificadas en Moodle.";
+      if(!raDialog.hidden)renderRA();
+    }catch(e){rulesStatus.textContent="No se han podido guardar las reglas. "+String(e.message||"");}
+    finally{rulesBusy=false;rulesSave.disabled=false;capRA.disabled=false;}
+  });
   const configButton=makeButton("Configuración en Moodle");
   const configDialog=create("dialog","gf-curriculum-dialog");
   const configStatus=create("p","","");
@@ -1024,7 +1061,7 @@
   configButton.addEventListener("click",()=>{if(!active||!curriculumKey||configDialog.open)return;appearance.open=false;configDialog.showModal();checkConfig();});
   configCheck.addEventListener("click",()=>checkConfig());
   configCreate.addEventListener("click",()=>checkConfig(true));
-  appearancePanel.append(curriculumButton,evaluationButton,finishEvaluation,configButton);
+  appearancePanel.append(curriculumButton,evaluationButton,finishEvaluation,configButton,rulesButton);
   appearance.append(appearanceSummary, appearancePanel);
   tools.append(label, groupSlot, nav, count, density, email, expand, raViewButton, appearance, filters);
   bar.append(button, status, tools);
@@ -1784,7 +1821,7 @@
     else {
       restoreGroup(); filters.open = false; appearance.open = false;
       if(curriculumDialog.open)curriculumDialog.close();
-      if(evaluationDialog.open)evaluationDialog.close();if(finishDialog.open)finishDialog.close();if(configDialog.open)configDialog.close();
+      if(evaluationDialog.open)evaluationDialog.close();if(finishDialog.open)finishDialog.close();if(configDialog.open)configDialog.close();if(rulesDialog.open)rulesDialog.close();
       closeRA();
       restoreNames();
       restoreRowFocus();
