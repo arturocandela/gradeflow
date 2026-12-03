@@ -207,3 +207,5 @@ Beta 3.19: categoría con texto directo en .rowtitle, creación de pendientes si
 Beta 3.20: verificar instrucciones para categoría ausente, pendientes, todos creados y escalas verificadas. No mostrar botón de creación de cero ítems. Comprobar cierre y que no se modifica Moodle al revisar instrucciones.
 
 Beta 3.21: marcar manualmente en Moodle un control Hecho y otro No hecho para alumnos distintos, dejar otros vacíos; abrir Vista RA y comprobar estados, pesos, plegado y notas sin cambios. Verificar controles ausentes/ambiguos y ausencia de escrituras. Pendiente de validación en Aules.
+
+Beta 3.22: probar Vista → Finalizar evaluación, apertura de Vista Simple de un GF, modo edición, preparación de Hecho, solo sin estado, No hecho, excepciones, cancelación, bloqueados, guardado nativo y recarga del calificador. Verificar que otras páginas y otros ítems no cambian. Pendiente prueba en Aules.

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GradeFlow",
-  "version": "0.3.0.30",
+  "version": "0.3.0.31",
   "description": "Mejora visual reversible del libro de calificaciones de Aules.",
   "content_scripts": [
     {
@@ -32,10 +32,20 @@
         "src/evaluation-setup.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://aules.edu.gva.es/grade/report/singleview/index.php*",
+        "https://aules.edu.gva.es/*/grade/report/singleview/index.php*"
+      ],
+      "js": [
+        "src/evaluation-finish.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "permissions": [
     "storage"
   ],
-  "version_name": "0.3.0-beta.3.21"
+  "version_name": "0.3.0-beta.3.22"
 }

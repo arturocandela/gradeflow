@@ -87,3 +87,5 @@ Beta 3.14: el botón Crear categoría GradeFlow envía el formulario nativo con 
 Beta 3.15: creación secuencial de ítems GF con confirmación, comprobación del calificador actualizado y verificación de escala. No asigna estados ni modifica ponderaciones. Requiere que GradeFlow esté desplegada.
 
 Beta 3.21: Vista RA lee estados individuales Hecho / No hecho y muestra Peso evaluado. La edición de estados desde GradeFlow está pendiente; las notas provisionales mantienen su cálculo anterior.
+
+Beta 3.22: Finalizar evaluación permite preparar conjuntamente los estados de una categoría desde Vista Simple, con excepciones individuales y guardado nativo. Solo página actual; no modifica notas reales.

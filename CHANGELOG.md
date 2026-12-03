@@ -168,3 +168,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.3.0-beta.3.21
 - Lectura individual de controles GF visibles y columna Peso evaluado en Vista RA. Estados Hecho, No hecho y desconocido; detalle por instrumento y RA. No modifica notas ni estados. Mantiene el cálculo provisional existente.
+
+## 0.3.0-beta.3.22
+- Finalizar evaluación de una categoría desde GradeFlow mediante Vista Simple nativa. Preparación conjunta de estados visibles, opción de conservar estados previos y excepciones individuales antes de guardar. Verifica ítem, padre y escala; no asigna notas reales.

@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.21";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.22";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -859,7 +859,51 @@
   evaluationRefresh.addEventListener("click",renderEvaluation);
   evaluationClose.addEventListener("click",()=>evaluationDialog.close());
   evaluationDialog.addEventListener("close",()=>{evaluationToken++;evaluationResult.replaceChildren();});
-  appearancePanel.append(curriculumButton,evaluationButton);
+  const finishEvaluation=makeButton("Finalizar evaluación");
+  const finishDialog=create("dialog","gf-curriculum-dialog");
+  const finishBody=create("div","");
+  const finishClose=makeButton("Cerrar");
+  finishDialog.append(create("h2","","Finalizar evaluación de una categoría"),create("p","","Selecciona la categoría que has terminado de evaluar. Se actualizará exclusivamente su ítem de control GF, nunca la nota de la categoría."),finishBody,finishClose);
+  document.body.append(finishDialog);
+  finishClose.addEventListener("click",()=>finishDialog.close());
+  finishEvaluation.addEventListener("click",async()=>{
+    if(!active||!curriculumKey||finishDialog.open)return;
+    appearance.open=false;finishBody.replaceChildren(create("p","","Comprobando categorías…"));finishDialog.showModal();
+    try{
+      const data=await chrome.storage.local.get(curriculumKey);
+      if(!finishDialog.open||!active)return;
+      const model=curriculum.validate(data[curriculumKey]?.rows);
+      const grid=raLogicalGrid();
+      if(!model.ok||!grid)throw Error("Guarda primero el modelo curricular y despliega las categorías.");
+      const controls=evaluationColumns(grid,model.rows);
+      const base=new URL(location.href);
+      base.pathname=base.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/index.php");base.search="";base.hash="";base.searchParams.set("id",courseId);
+      const response=await fetch(base.href,{credentials:"same-origin",cache:"no-store"});
+      if(!response.ok||new URL(response.url).origin!==base.origin||new URL(response.url).pathname!==base.pathname)throw Error("No se pudo consultar la configuración de calificaciones.");
+      const doc=new DOMParser().parseFromString(await response.text(),"text/html"),tree=doc.querySelector("table#grade_edit_tree_table");
+      if(!tree||doc.querySelectorAll("table#grade_edit_tree_table").length!==1)throw Error("No se reconoce la configuración.");
+      const norm=x=>String(x||"").trim().toLowerCase();
+      const wrappers=Array.from(tree.querySelectorAll("tr.category[data-category]")).filter(r=>norm(r.querySelector(".column-name .rowtitle")?.textContent)==="gradeflow");
+      if(wrappers.length!==1)throw Error("Configura primero una única categoría GradeFlow.");
+      const parent=wrappers[0].getAttribute("data-category");
+      const items=Array.from(tree.querySelectorAll("tr.item[data-parent-category]"));
+      if(!finishDialog.open||!active)return;
+      finishBody.replaceChildren();
+      for(const code of [...new Set(model.rows.map(r=>r.instrument))]){
+        const line=create("div","gf-evaluation-item");
+        const matches=items.filter(r=>norm(r.querySelector(".column-name .rowtitle .gradeitemheader")?.textContent)==="gf-"+norm(code));
+        line.append(create("strong","",code));
+        const item=matches.length===1?matches[0]:null,id=item?.getAttribute("data-itemid");
+        if(!item||item.getAttribute("data-parent-category")!==parent||!id||!/^[1-9]\d{0,14}$/.test(id)||item.id!=="grade-item-ig"+id||!controls.has(code)){line.append(create("span","","Control no disponible · revisa el asistente"));finishBody.append(line);continue;}
+        const url=new URL(location.href);url.pathname=url.pathname.replace(/\/report\/grader\/index\.php$/,"/report/singleview/index.php");url.search="";url.hash="";
+        url.searchParams.set("id",courseId);url.searchParams.set("item","grade");url.searchParams.set("itemid",id);
+        const fragment=new URLSearchParams({"gf-evaluation":"1",course:courseId,item:id,code});url.hash=fragment.toString();
+        const link=create("a","btn btn-outline-primary btn-sm","Finalizar evaluación");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";line.append(link);finishBody.append(line);
+      }
+      finishBody.append(create("p","","Se abrirá la vista simple de Moodle para la categoría seleccionada. Puedes marcar toda la página como evaluada, conservar las excepciones existentes o corregirlas antes de guardar. Al volver, recarga el calificador."));
+    }catch(e){if(finishDialog.open)finishBody.replaceChildren(create("p","",String(e.message||"No se pudo preparar la evaluación.")));}
+  });
+  appearancePanel.append(curriculumButton,evaluationButton,finishEvaluation);
   appearance.append(appearanceSummary, appearancePanel);
   tools.append(label, groupSlot, nav, count, density, email, expand, raViewButton, appearance, filters);
   bar.append(button, status, tools);
@@ -1554,7 +1598,7 @@
     else {
       restoreGroup(); filters.open = false; appearance.open = false;
       if(curriculumDialog.open)curriculumDialog.close();
-      if(evaluationDialog.open)evaluationDialog.close();
+      if(evaluationDialog.open)evaluationDialog.close();if(finishDialog.open)finishDialog.close();
       closeRA();
       restoreNames();
       restoreRowFocus();
