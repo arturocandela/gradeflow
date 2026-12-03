@@ -463,3 +463,10 @@ table#user-grades.gf-active th.category:has(> .gf-collapse):is(:focus-within,:ha
 .gf-ra-eval-pending{color:var(--bs-warning-text-emphasis,#946200);}
 .gf-ra-eval-unknown{color:inherit;opacity:.65;}
 .gf-ra-item .gf-ra-eval{grid-column:1/-1;text-align:right;margin:0 0 .2rem;}
+
+/* Small contextual evaluation status, no added columns or large badges. */
+.gf-eval-dot{display:inline-block;width:7px;height:7px;border-radius:50%;border:1px solid currentColor;vertical-align:middle;margin-inline:3px;opacity:.72;flex:none;}
+.gf-eval-dot-done{background:var(--bs-success,#438363);color:var(--bs-success,#438363);}
+.gf-eval-dot-partial{background:var(--bs-warning,#b48b38);color:var(--bs-warning,#b48b38);}
+.gf-eval-dot-pending{background:transparent;color:var(--bs-warning-text-emphasis,#947141);}
+.gf-eval-dot-unknown{background:transparent;color:var(--bs-secondary-color,#888);opacity:.45;}

@@ -171,3 +171,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.3.0-beta.3.22
 - Finalizar evaluación de una categoría desde GradeFlow mediante Vista Simple nativa. Preparación conjunta de estados visibles, opción de conservar estados previos y excepciones individuales antes de guardar. Verifica ítem, padre y escala; no asigna notas reales.
+
+## 0.3.0-beta.3.23
+- Acciones Finalizar evaluación y Definir excepciones en el menú nativo de cada categoría vinculada. Indicador discreto del estado de evaluación de los alumnos de la página, sin columnas nuevas. Las excepciones abren la Vista Simple sin acciones conjuntas. Se mantiene el guardado nativo.

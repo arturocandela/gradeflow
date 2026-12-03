@@ -6,7 +6,8 @@ const course=hash.get("course"),item=hash.get("item"),code=hash.get("code");
 if(hash.get("gf-evaluation")!=="1"||!/^[-A-Za-z0-9._]+$/.test(code||"")||! /^[1-9]\d{0,14}$/.test(item||"")||! /^[1-9]\d{0,14}$/.test(course||"")||params.get("id")!==course||params.get("itemid")!==item||params.get("item")!=="grade")return;
 const norm=x=>String(x||"").normalize("NFKC").trim().toLowerCase().replace(/\s*\/\s*/g,"/").replace(/\s+/g," ");
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n;};
-const panel=el("section","alert alert-info");const title=el("h3","","Finalizar evaluación de la categoría "+code);
+const exceptions=hash.get("mode")==="exceptions";
+const panel=el("section","alert alert-info");const title=el("h3","",(exceptions?"Definir excepciones · ":"Finalizar evaluación de la categoría ")+code);
 const message=el("p","","Verificando el ítem de control…");panel.append(title,message);
 const main=document.querySelector("#region-main");if(!main)return;main.prepend(panel);
 (async()=>{
@@ -48,9 +49,10 @@ const main=document.querySelector("#region-main");if(!main)return;main.prepend(p
    message.textContent=changed+" estados preparados. Revisa las excepciones individuales en la tabla y pulsa Guardar cambios de Moodle. No se ha guardado todavía.";
  };
  message.textContent=eligible().length+" estados editables de "+selects.length+" en esta página. Puedes finalizar la evaluación, conservar estados ya establecidos o corregir excepciones individuales. Las demás páginas no se modifican.";
- for(const [caption,label,empty] of [["Finalizar evaluación de esta página","hecho",false],["Finalizar solo sin estado","hecho",true],["Marcar evaluación pendiente","no hecho",false]]){
+ if(!exceptions)for(const [caption,label,empty] of [["Finalizar evaluación de esta página","hecho",false],["Finalizar solo sin estado","hecho",true],["Marcar evaluación pendiente","no hecho",false]]){
    const b=el("button","btn btn-outline-primary me-2 mb-2",caption);b.type="button";b.addEventListener("click",()=>apply(label,empty));panel.append(b);
  }
+ if(exceptions)message.textContent="Modifica únicamente el estado de los alumnos que necesiten una excepción y guarda los cambios en Moodle. No se prepararán cambios conjuntos.";
  panel.append(el("p","","Excepciones individuales: cambia Hecho / No hecho en la fila correspondiente antes de guardar. Los estados bloqueados no se modifican."));
  }catch(e){message.textContent=String(e.message||"No se pudo verificar el formulario. No se han cambiado estados.");}
 })();
