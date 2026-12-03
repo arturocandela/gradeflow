@@ -186,3 +186,6 @@ Verificar cálculo con escala ausente sin interacción previa, desactivar y reac
 ## 0.3.0-beta.3.11
 
 Comprobar provisional 3.5→4, 4.49→4, 4.99→4, 5→5, 5.5→6, 9.5→10, ausencia de datos y notas RA sin redondeo entero. Verificar plegado independiente y aclaración de peso calificado. Validación en Aules pendiente.
+
+## 0.3.0-beta.3.12
+Probar asistente sin modelo, sin categoría, categoría duplicada, ítems duplicados/fuera de categoría, ítems encontrados y estructura irregular. Confirmar que no se presenta la escala ni la exclusión como verificadas y no se realizan escrituras. Validación en Aules pendiente.

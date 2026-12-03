@@ -77,3 +77,5 @@ Beta 3.9 integra la vista RA en el informe, con columnas plegables y progreso co
 Beta 3.10: escala 0–10 por defecto cuando no hay metadatos. Puede desactivarse por curso; los metadatos explícitos incompatibles prevalecen.
 
 Beta 3.11: la nota provisional se presenta como entero, truncando valores entre 4 inclusive y 5 exclusivo; en los demás casos se redondea al entero más próximo. Los RA conservan dos decimales. Peso calificado no equivale a evaluación finalizada.
+
+Beta 3.12: Vista → Control de evaluación inicia un asistente de diagnóstico de la categoría GradeFlow y los ítems GF- por instrumento. No crea elementos ni modifica Moodle. Verificación de escala y exclusión de agregaciones pendiente.

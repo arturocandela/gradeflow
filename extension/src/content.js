@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.11";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.12";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -550,7 +550,71 @@
     try{await chrome.storage.local.set({[scaleKey]:next});renderRA();}
     catch{raNotice.textContent="No se ha podido guardar la confirmación de escala.";}
   });
-  appearancePanel.append(curriculumButton);
+  // Evaluation control wizard, stage one: inventory only. No native writes.
+  const evaluationButton=makeButton("Control de evaluación");
+  const evaluationDialog=create("dialog","gf-curriculum-dialog gf-evaluation-dialog");
+  const evaluationResult=create("div","gf-evaluation-result");
+  evaluationResult.setAttribute("role","status");
+  const evaluationRefresh=makeButton("Volver a comprobar");
+  const evaluationClose=makeButton("Cerrar");
+  const evaluationActions=create("div","gf-curriculum-actions");
+  evaluationActions.append(evaluationRefresh,evaluationClose);
+  evaluationDialog.append(create("h2","","Asistente de control de evaluación"),create("p","","Paso 1: comprobar la estructura de Moodle. Se utiliza un ítem GF por categoría del modelo, con estados individuales NO / SI. Esta comprobación no crea ni modifica nada."),evaluationActions,evaluationResult);
+  document.body.append(evaluationDialog);
+  let evaluationToken=0;
+  function categoryNativeId(cell){
+    const controls=cell.querySelectorAll('button[data-type="category"][data-id]');
+    if(controls.length!==1)return null;
+    const id=controls[0].getAttribute("data-id");
+    return /^[1-9]\d{0,14}$/.test(id||"")?id:null;
+  }
+  async function renderEvaluation(){
+    const token=++evaluationToken;
+    evaluationResult.replaceChildren(create("p","","Comprobando…"));
+    try{
+      const data=await chrome.storage.local.get(curriculumKey);
+      if(token!==evaluationToken||!active||!evaluationDialog.open)return;
+      const model=curriculum.validate(data[curriculumKey]?.rows);
+      if(!model.ok){evaluationResult.replaceChildren(create("p","","Importa y guarda primero un modelo curricular válido en Vista → Modelo RA."));return;}
+      const grid=raLogicalGrid();
+      if(!grid){evaluationResult.replaceChildren(create("p","","No se puede verificar la estructura del informe. Vuelve a activar GradeFlow con todas las columnas disponibles."));return;}
+      const cats=grid.entries.filter(e=>e.cell.matches("th.category")).map(e=>({...e,id:categoryNativeId(e.cell),title:headerLabel(e.cell)}));
+      const items=grid.entries.filter(e=>e.cell.matches("tr.heading th.item")).map(e=>{
+        const owners=cats.filter(c=>c.row<e.row&&c.start<=e.start&&c.end>=e.end).sort((a,b)=>b.row-a.row);
+        const parent=owners.length&&(!owners[1]||owners[0].row!==owners[1].row)?owners[0]:null;
+        return {title:headerLabel(e.cell),parent:parent?.id||null,scaleVerified:false};
+      });
+      const report=globalThis.GradeFlowEvaluation.inspect(model.rows.map(r=>r.instrument),cats,items);
+      evaluationResult.replaceChildren();
+      function section(title,detail){
+        const el=create("section","gf-evaluation-section");el.append(create("h3","",title),create("p","",detail));evaluationResult.append(el);return el;
+      }
+      const root=report.category;
+      const cat=section("1. Categoría GradeFlow",report.categoryStatus==="not-found"?"No aparece en el informe. Comprueba Configuración del libro de calificaciones; si no existe, habrá que crearla al final del curso.":report.categoryStatus==="ambiguous"?"Hay varias categorías con este nombre. No se seleccionará ninguna automáticamente.":root.id?"Categoría encontrada.":"Categoría encontrada, pero su identificador no se puede verificar.");
+      if(root&&root.id){
+        const later=cats.some(c=>c.row===root.row&&c.start>=root.end);
+        cat.append(create("p","",later?"Hay otras categorías después de GradeFlow. No se moverá automáticamente.":"No se observan otras categorías del mismo nivel después de GradeFlow."));
+      }
+      section("2. Escala GF-Avaluat (NO,SI)","Pendiente de verificar en la configuración de Moodle. El nombre del ítem o el valor visible no demuestran el tipo ni los valores de la escala.");
+      section("3. Exclusión de la nota del curso","Pendiente de verificar. Antes de crear o editar cualquier ítem, hay que comprobar que la categoría de control no contribuye a ninguna agregación o fórmula de calificación. Ocultarla no basta.");
+      const list=section("4. Ítems de control",report.rows.filter(r=>r.status==="found").length+" de "+report.rows.length+" encontrados por nombre y ubicación. La escala todavía no está verificada.");
+      for(const row of report.rows){
+        const line=create("div","gf-evaluation-item");
+        const detail=row.status==="found"?"Encontrado · escala pendiente":row.status==="category-pending"?"Primero identifica la categoría GradeFlow":row.status==="ambiguous"?"Coincidencia ambigua o fuera de GradeFlow · revisar":"No aparece en el informe · comprobar antes de crear";
+        line.append(create("strong","",row.name),create("span","",detail));list.append(line);
+      }
+      const navs=Array.from(document.querySelectorAll('a[href]')).filter(a=>{
+        try{const u=new URL(a.href,location.href);return u.origin===location.origin&&u.pathname===location.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/index.php")&&u.searchParams.get("id")===courseId&&[...u.searchParams.keys()].every(k=>k==="id");}catch{return false;}
+      });
+      const setup=section("5. Siguiente paso","Abre la configuración del libro de calificaciones para comprobar la escala y la exclusión de la nota. La creación y edición desde el asistente estarán disponibles solo después de verificar estas condiciones.");
+      if(navs.length){const link=create("a","btn btn-outline-secondary","Abrir configuración de calificaciones");link.href=navs[0].href;link.target="_blank";link.rel="noopener noreferrer";setup.append(link);}
+    }catch{if(token===evaluationToken)evaluationResult.replaceChildren(create("p","","No se ha podido comprobar el control de evaluación de forma segura."));}
+  }
+  evaluationButton.addEventListener("click",()=>{if(active&&curriculumKey&&!evaluationDialog.open){appearance.open=false;evaluationDialog.showModal();renderEvaluation();}});
+  evaluationRefresh.addEventListener("click",renderEvaluation);
+  evaluationClose.addEventListener("click",()=>evaluationDialog.close());
+  evaluationDialog.addEventListener("close",()=>{evaluationToken++;evaluationResult.replaceChildren();});
+  appearancePanel.append(curriculumButton,evaluationButton);
   appearance.append(appearanceSummary, appearancePanel);
   tools.append(label, groupSlot, nav, count, density, email, expand, raViewButton, appearance, filters);
   bar.append(button, status, tools);
@@ -1245,6 +1309,7 @@
     else {
       restoreGroup(); filters.open = false; appearance.open = false;
       if(curriculumDialog.open)curriculumDialog.close();
+      if(evaluationDialog.open)evaluationDialog.close();
       closeRA();
       restoreNames();
       restoreRowFocus();

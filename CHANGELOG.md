@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.3.12 — desarrollo
+
+- Asistente de diagnóstico de control de evaluación: inventario de categoría GradeFlow e ítems GF por instrumento, identificación de ausencias y ambigüedades.
+- No se realizan escrituras; escala y exclusión de agregación deben verificarse antes de habilitar creación o edición.
+
+
 ## 0.3.0-beta.3.11 — desarrollo
 
 - Elimina asteriscos repetidos, separa botón de plegado del nombre RA y renombra progreso a Peso calificado.

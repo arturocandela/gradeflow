@@ -454,3 +454,5 @@ table#user-grades.gf-active th.category:has(> .gf-collapse):is(:focus-within,:ha
 .gf-ra-heading-label{display:flex;align-items:center;justify-content:center;gap:.3rem;white-space:nowrap;}
 .gf-ra-view .gf-ra-toggle{border:1px solid currentColor;border-radius:.2rem;min-width:1.15rem;line-height:1.05rem;padding:0 .12rem;font-size:.8rem;}
 .gf-ra-view .gf-ra-provisional{font-size:1.15rem;font-variant-numeric:tabular-nums;}
+
+.gf-evaluation-section{border-top:1px solid var(--bs-border-color,#aaa);padding:.65rem 0;}.gf-evaluation-section h3{font-size:1.05rem;margin:.25rem 0;}.gf-evaluation-item{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;padding:.45rem 0;border-bottom:1px solid var(--bs-border-color,#aaa);font-size:.9rem;}.gf-evaluation-item span{opacity:.85;}
