@@ -174,3 +174,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.3.0-beta.3.23
 - Acciones Finalizar evaluación y Definir excepciones en el menú nativo de cada categoría vinculada. Indicador discreto del estado de evaluación de los alumnos de la página, sin columnas nuevas. Las excepciones abren la Vista Simple sin acciones conjuntas. Se mantiene el guardado nativo.
+
+## 0.3.0-beta.3.24
+- Mantiene visible el botón nativo de tres puntos de las categorías; tanto el título como el botón abren el mismo menú. Reserva espacio para evitar solapamientos.

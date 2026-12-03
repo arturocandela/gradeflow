@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.23";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.24";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -964,7 +964,7 @@
       const integrated=integratedMenus.get(cell);
       const menu=integrated?.trigger || cell.querySelector(".action-menu,.dropdown-toggle,.cellmenubtn");
       // Reserve space for native fallback controls and inline gaps.
-      const menuWidth=menu && !integrated ? Math.max(32,menu.getBoundingClientRect().width) : 0;
+      const menuWidth=menu && (!integrated||cell.matches("th.category")) ? Math.max(24,menu.getBoundingClientRect().width) : 0;
       const available=cell.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0)-control.offsetWidth-menuWidth-20;
       // Bound the text box independently of the table's intrinsic sizing.
       cell.style.setProperty("--gf-title-available",Math.max(0,available-8)+"px");
@@ -1214,7 +1214,7 @@
         dot.title=(state==="done"?"Evaluación finalizada":state==="partial"?"Evaluación parcial o con excepciones":state==="pending"?"Evaluación pendiente":"Sin estado de evaluación")+" · Página actual: "+done+" evaluados, "+pending+" pendientes, "+unknown+" sin estado";
         dot.setAttribute("role","img");dot.setAttribute("aria-label",dot.title);
         // Adjacent to the native menu, never inside the title text.
-        trigger.after(dot);
+        trigger.parentElement.after(dot);
       }
     }catch{}
   }
@@ -1269,7 +1269,7 @@
       if(!surface.hasAttribute("title")) surface.title="Abrir acciones de Moodle";
       surface.addEventListener("click",open);
       surface.addEventListener("keydown",key);
-      trigger.classList.add("gf-native-menu-hidden");
+      if(!cell.matches("th.category"))trigger.classList.add("gf-native-menu-hidden");
       if(majorCategory) cell.classList.add("gf-major-menu-integrated");
       integratedMenus.set(cell,{target:surface,trigger,attrs,open,key});
     }

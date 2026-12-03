@@ -470,3 +470,7 @@ table#user-grades.gf-active th.category:has(> .gf-collapse):is(:focus-within,:ha
 .gf-eval-dot-partial{background:var(--bs-warning,#b48b38);color:var(--bs-warning,#b48b38);}
 .gf-eval-dot-pending{background:transparent;color:var(--bs-warning-text-emphasis,#947141);}
 .gf-eval-dot-unknown{background:transparent;color:var(--bs-secondary-color,#888);opacity:.45;}
+
+/* Keep the native category ellipsis available as an explicit menu target. */
+table#user-grades.gf-active th.category button.cellmenubtn{min-width:1.35rem;padding:.1rem .2rem!important;}
+table#user-grades.gf-active th.category .gf-eval-dot{margin-inline:2px;}
