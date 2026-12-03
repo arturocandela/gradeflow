@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.8";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.9";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -947,8 +947,58 @@
   finishDialog.append(create("h2","","Finalizar evaluación de una categoría"),create("p","","Selecciona la categoría que has terminado de evaluar. Se actualizará exclusivamente su ítem de control GF, nunca la nota de la categoría."),finishBody,finishClose);
   document.body.append(finishDialog);
   finishClose.addEventListener("click",()=>finishDialog.close());
+  let directToken=0,directBusy=false;
+  async function openDirectEvaluation(code,id,nativeLink,mode){
+    if(directBusy||!finishDialog.open)return;
+    const token=++directToken;
+    finishBody.replaceChildren(create("p","","Verificando el control y la página de Moodle…"),nativeLink);
+    try{
+      const client=globalThis.GradeFlowDirect.client(location.href,courseId,id,code),snapshot=await client.read();
+      if(token!==directToken||!active||!finishDialog.open)return;
+      const visible=new Map();
+      for(const row of table.querySelectorAll("tr.userrow[data-uid]")){
+        if(!nativeVisible(row)||row.classList.contains("gf-filtered"))continue;
+        const uid=row.getAttribute("data-uid"),name=row.querySelector("th.user,td.user");
+        if(name&&/^[1-9]\d*$/.test(uid||""))visible.set(uid,(name.querySelector(".username")||name).textContent.trim());
+      }
+      const editable=snapshot.rows.filter(r=>r.editable&&visible.has(r.user));
+      if(!editable.length)throw Error("No hay alumnos editables comunes a esta página y la Vista Simple.");
+      const controls=new Map(),status=create("p","",""),list=create("div","");
+      for(const row of editable){
+        const line=create("div","gf-evaluation-item"),select=create("select","form-select form-select-sm");
+        select.setAttribute("aria-label","Estado de "+visible.get(row.user));
+        for(const [value,label] of [["unknown","Sin estado"],["hecho","Hecho"],["no hecho","No hecho"]]){
+          const opt=create("option","",label);opt.value=value;if(value==="unknown"&&row.state!=="unknown")opt.disabled=true;select.append(opt);
+        }
+        select.value=row.state;controls.set(row.user,{select,row});
+        line.append(create("span","",visible.get(row.user)),select);list.append(line);
+      }
+      const all=makeButton("Marcar Hecho"),empty=makeButton("Solo sin estado"),pending=makeButton("Marcar No hecho"),saveDirect=makeButton("Guardar estados en Moodle","btn btn-primary");
+      const changes=()=>Object.fromEntries([...controls].filter(([_,v])=>v.select.value!=="unknown"&&v.select.value!==v.row.state).map(([id,v])=>[id,v.select.value]));
+      function count(){const n=Object.keys(changes()).length;status.textContent=n+" cambios pendientes · "+editable.length+" alumnos editables de la página actual.";saveDirect.disabled=directBusy||!n;}
+      function set(label,onlyEmpty=false){for(const v of controls.values())if(!onlyEmpty||v.row.state==="unknown")v.select.value=label;count();}
+      all.addEventListener("click",()=>set("hecho"));empty.addEventListener("click",()=>set("hecho",true));pending.addEventListener("click",()=>set("no hecho"));
+      list.addEventListener("change",count);
+      saveDirect.addEventListener("click",async()=>{
+        if(directBusy||!active||!finishDialog.open||token!==directToken)return;
+        const draft=changes(),n=Object.keys(draft).length;if(!n||!confirm("¿Guardar "+n+" estados del control GF-"+code+"? No se cambian las notas de las categorías."))return;
+        directBusy=true;for(const b of [all,empty,pending,saveDirect,...[...controls.values()].map(v=>v.select)])b.disabled=true;
+        status.textContent="Guardando y verificando…";
+        try{
+          const result=await client.save(snapshot,draft);
+          finishBody.replaceChildren(create("p","",result.changed+" estados verificados en Moodle. Recarga el calificador para actualizar las vistas."),nativeLink);
+          const reload=makeButton("Recargar calificador");reload.addEventListener("click",()=>location.reload());finishBody.append(reload);
+        }catch(e){status.textContent=String(e.message||"Guardado no confirmado.")+" No repitas sin comprobar Moodle."; }
+        finally{directBusy=false;}
+      });
+      finishBody.replaceChildren(create("p","","GF-"+code+" · Solo alumnos comunes a la página actual y la Vista Simple. Los alumnos no visibles o bloqueados no se modifican."));
+      if(mode!=="exceptions")finishBody.append(all,empty,pending);
+      finishBody.append(list,status,saveDirect,nativeLink);count();
+    }catch(e){if(token===directToken&&finishDialog.open)finishBody.replaceChildren(create("p","",String(e.message||"Guardado directo no disponible.")),nativeLink);}
+  }
+  finishDialog.addEventListener("close",()=>{directToken++;});
   async function openFinishEvaluation(onlyCode=null,mode="finish"){
-    if(!active||!curriculumKey||finishDialog.open)return;
+    if(!active||!curriculumKey||finishDialog.open||directBusy)return;
     appearance.open=false;finishDialog.querySelector("h2").textContent=mode==="exceptions"?"Definir excepciones"+(onlyCode?" · "+onlyCode:""):"Finalizar evaluación"+(onlyCode?" · "+onlyCode:"");finishBody.replaceChildren(create("p","","Comprobando categorías…"));finishDialog.showModal();
     try{
       const data=await courseConfigGet(curriculumKey);
@@ -979,7 +1029,7 @@
         const url=new URL(location.href);url.pathname=url.pathname.replace(/\/report\/grader\/index\.php$/,"/report/singleview/index.php");url.search="";url.hash="";
         url.searchParams.set("id",courseId);url.searchParams.set("item","grade");url.searchParams.set("itemid",id);
         const fragment=new URLSearchParams({"gf-evaluation":"1",course:courseId,item:id,code,mode});url.hash=fragment.toString();
-        const link=create("a","btn btn-outline-primary btn-sm",mode==="exceptions"?"Definir excepciones":"Finalizar evaluación");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";line.append(link);finishBody.append(line);
+        const link=create("a","btn btn-outline-primary btn-sm",mode==="exceptions"?"Definir excepciones":"Finalizar evaluación");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Abrir Vista Simple nativa";const direct=makeButton(mode==="exceptions"?"Editar excepciones aquí":"Gestionar estados aquí","btn btn-outline-primary btn-sm");direct.addEventListener("click",()=>openDirectEvaluation(code,id,link,mode));line.append(direct,link);finishBody.append(line);
       }
       finishBody.append(create("p","",mode==="exceptions"?"Abre el control de esta categoría y cambia solo los alumnos que necesiten una excepción. Guarda en Moodle y recarga el calificador.":"Abre el control de esta categoría para finalizar la evaluación de los alumnos de la página. Guarda en Moodle y recarga el calificador."));
     }catch(e){if(finishDialog.open)finishBody.replaceChildren(create("p","",String(e.message||"No se pudo preparar la evaluación.")));}

@@ -109,3 +109,5 @@ Consulta [CHANGELOG.md](CHANGELOG.md) y las [normas de mantenimiento](docs/chang
 0.4.0-beta.7: el indicador Moodle abre el diagnóstico de configuración y ofrece actualizar el formato si procede. La comparación local no realiza sincronización automática.
 
 0.4.0-beta.8: Moodle es la única persistencia de configuración. Para un curso nuevo crea GradeFlow desde Control de evaluación y guarda un modelo RA válido, o importa una copia JSON. Si todavía tienes un curso únicamente local, usa beta.7 para trasladarlo antes de actualizar. No se elimina físicamente el almacenamiento histórico; esta versión deja de acceder a él.
+
+0.4.0-beta.9: gestión experimental de estados en el asistente, con alternativa Vista Simple nativa si el formulario no puede verificarse. Recargar tras guardar.
