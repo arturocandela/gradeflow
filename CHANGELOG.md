@@ -159,3 +159,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.3.0-beta.3.18
 - Inventario basado en la tabla nativa grade_edit_tree_table, atributos data-category, data-parent-category y data-itemid. Deriva la URL de edición sin depender de enlaces generados por JavaScript.
+
+## 0.3.0-beta.3.19
+- Corrige nombre de categoría: .rowtitle contiene texto directo. Separa creación de controles y revisión opcional de escalas. Mantiene comprobación de identidad y padre para evitar duplicados.

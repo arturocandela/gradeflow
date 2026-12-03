@@ -54,3 +54,5 @@ Beta 3.16: un ítem preexistente cuya escala no se puede verificar queda pendien
 Beta 3.17 consulta grade/edit/tree/index.php y deriva los enlaces de edición del mismo curso, sin IDs fijos. Verifica la escala seleccionada y el padre en el formulario; si no puede confirmar la estructura, detiene el lote. No utiliza el informe del calificador para verificar las nuevas altas.
 
 Beta 3.18: el inventario usa los atributos nativos de la tabla de configuración; el padre se verifica por data-parent-category y la escala por el formulario de edición. No se almacenan HTML, tokens ni identificadores de cursos de prueba en el repositorio.
+
+Beta 3.19: la creación comprueba existencia y pertenencia en el árbol, no consulta las escalas de los ítems existentes. La escala de nuevos ítems se selecciona en el formulario de alta. La revisión de escalas es una acción independiente; antes de utilizar estados individuales se deberá verificar su interpretación.

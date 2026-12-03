@@ -201,3 +201,5 @@ Beta 3.16: comprobar ítem existente sin ID o formulario reconocido, diagnóstic
 Beta 3.17: validar tabla de configuración y enlaces relativos de edición, categoría padre estática, escala seleccionada, existencia tras un guardado no confirmado y ausencia de duplicados. Pendiente de prueba en Aules.
 
 Beta 3.18: comprobar tabla de configuración con filas category/item y atributos cg/ig, nombres .rowtitle .gradeitemheader, padre de ítem confirmado por árbol, escala seleccionada y creación de pendientes. Pendiente de validación real.
+
+Beta 3.19: categoría con texto directo en .rowtitle, creación de pendientes sin GET de formularios de edición, verificación opcional, duplicados y padre incorrecto. Pendiente de prueba real.
