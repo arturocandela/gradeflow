@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.9";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.10";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -1030,6 +1030,7 @@
         url.searchParams.set("id",courseId);url.searchParams.set("item","grade");url.searchParams.set("itemid",id);
         const fragment=new URLSearchParams({"gf-evaluation":"1",course:courseId,item:id,code,mode});url.hash=fragment.toString();
         const link=create("a","btn btn-outline-primary btn-sm",mode==="exceptions"?"Definir excepciones":"Finalizar evaluación");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Abrir Vista Simple nativa";const direct=makeButton(mode==="exceptions"?"Editar excepciones aquí":"Gestionar estados aquí","btn btn-outline-primary btn-sm");direct.addEventListener("click",()=>openDirectEvaluation(code,id,link,mode));line.append(direct,link);finishBody.append(line);
+        if(onlyCode){await openDirectEvaluation(code,id,link,mode);return;}
       }
       finishBody.append(create("p","",mode==="exceptions"?"Abre el control de esta categoría y cambia solo los alumnos que necesiten una excepción. Guarda en Moodle y recarga el calificador.":"Abre el control de esta categoría para finalizar la evaluación de los alumnos de la página. Guarda en Moodle y recarga el calificador."));
     }catch(e){if(finishDialog.open)finishBody.replaceChildren(create("p","",String(e.message||"No se pudo preparar la evaluación.")));}
@@ -1476,27 +1477,11 @@
         const menu=trigger?.closest(".dropdown")?.querySelector(":scope > .dropdown-menu");
         if(!menu)continue;
         const head=controls.get(binding.code);
-        // Use the actual GF item header ID for a direct, read-only navigation.
-        // The destination rechecks name, parent and scale before enabling editing.
-        const ids=new Set();
-        for(const node of [head.cell,...head.cell.querySelectorAll('[data-type="item"][data-id]')]){
-          for(const attr of ["data-itemid","data-gradeitemid","data-grade-item-id"]){const v=node.getAttribute(attr);if(/^[1-9]\d{0,14}$/.test(v||""))ids.add(v);}
-          if(node.getAttribute("data-type")==="item"){const v=node.getAttribute("data-id");if(/^[1-9]\d{0,14}$/.test(v||""))ids.add(v);}
-        }
-        const idMatch=/^grade-item-([1-9]\d{0,14})$/.exec(head.cell.id);if(idMatch)ids.add(idMatch[1]);
         const divider=create("div","dropdown-divider gf-category-evaluation-ui");menu.append(divider);
         for(const [mode,label] of [["finish","Finalizar evaluación"],["exceptions","Definir excepciones"]]){
-          const action=create(ids.size===1?"a":"button","dropdown-item gf-category-evaluation-ui",label);
-          action.setAttribute("role","menuitem");
-          if(ids.size===1){
-            const id=[...ids][0],url=new URL(location.href);
-            url.pathname=url.pathname.replace(/\/report\/grader\/index\.php$/,"/report/singleview/index.php");url.search="";url.hash="";
-            for(const [k,v] of Object.entries({id:courseId,item:"grade",itemid:id}))url.searchParams.set(k,v);
-            url.hash=new URLSearchParams({"gf-evaluation":"1",course:courseId,item:id,code:binding.code,mode}).toString();
-            action.href=url.href;action.target="_blank";action.rel="noopener noreferrer";
-          }else{
-            action.type="button";action.addEventListener("click",()=>openFinishEvaluation(binding.code,mode));
-          }
+          const action=create("button","dropdown-item gf-category-evaluation-ui",label);
+          action.type="button";action.setAttribute("role","menuitem");
+          action.addEventListener("click",()=>openFinishEvaluation(binding.code,mode));
           menu.append(action);
         }
         let done=0,pending=0,unknown=0;

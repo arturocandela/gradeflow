@@ -6,6 +6,15 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.4.0-beta.10] - 2026-12-03
+
+### Fixed
+
+- Las acciones contextuales de finalizar evaluación y definir excepciones abren el editor integrado, sin saltar directamente a la Vista Simple.
+- La alternativa nativa conserva temporalmente el contexto explícito del control en la misma pestaña si Moodle elimina el fragmento al activar la edición. No almacena datos de alumnos; se limita al mismo curso e ítem y caduca a los diez minutos de la última apertura.
+
+- Beta.9: 58/58 pruebas superadas según el usuario. La compatibilidad del formulario real de guardado sigue pendiente.
+
 ## [0.4.0-beta.9] - 2026-12-03
 
 ### Added
@@ -342,7 +351,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 - Primer prototipo visual reversible de GradeFlow para el calificador.
 
 [Unreleased]: https://github.com/arturocandela/gradeflow/compare/main...main
-[0.4.0-beta.9]: https://github.com/arturocandela/gradeflow/compare/27ff3337a0224f029374a37c2315850621c782a3...main
+[0.4.0-beta.10]: https://github.com/arturocandela/gradeflow/compare/87946ef093165af0905749bee036cacfac2b070a...main
+[0.4.0-beta.9]: https://github.com/arturocandela/gradeflow/compare/27ff3337a0224f029374a37c2315850621c782a3...87946ef093165af0905749bee036cacfac2b070a
 [0.4.0-beta.8]: https://github.com/arturocandela/gradeflow/compare/4b034bedd47ad923a6923e92fe7e16bca6c861bd...27ff3337a0224f029374a37c2315850621c782a3
 [0.4.0-beta.7]: https://github.com/arturocandela/gradeflow/compare/b4c21826315f6a0d6e0b52a7b127d541970fd083...4b034bedd47ad923a6923e92fe7e16bca6c861bd
 [0.4.0-beta.6]: https://github.com/arturocandela/gradeflow/compare/da582526f8369b484f5ca838c114ef9e361d50f3...b4c21826315f6a0d6e0b52a7b127d541970fd083

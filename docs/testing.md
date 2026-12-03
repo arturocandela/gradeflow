@@ -233,3 +233,5 @@ Beta.6: el usuario informó 51/51 pruebas unitarias superadas (2026-12-03). Beta
 Beta.7: usuario confirmó actualización de formato en Aules, 15/15 vínculos, funcionamiento en otro PC y objeto de almacenamiento vacío. Beta.8: ejecutar todas las pruebas, verificar ausencia del permiso storage, carga de curso existente, guardado de preferencias, curso nuevo con categoría GradeFlow, creación inicial confirmada, cancelación y error de lectura. Pruebas nuevas pendientes.
 
 Beta.8: usuario confirmó 56/56 tests y ambas vistas funcionales. Beta.9: probar editor de un único control GF en curso de pruebas, inicialmente un alumno; comprobar formulario real, bloqueo ante otros campos, coincidencia de alumnos, cancelación, verificación posterior y alternativa nativa. No hay confirmación de compatibilidad real del formulario; pruebas añadidas pendientes.
+
+Beta.10: verificar que ambas acciones contextuales abren el editor integrado y que la alternativa nativa mantiene el panel al activar edición en el mismo ítem. Si el formulario no se reconoce, recoger solo nombres de campos y opciones sin valores de sesión ni datos personales. No se ha validado todavía el guardado real.

@@ -2,8 +2,20 @@
 (()=>{
 "use strict";
 const params=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.slice(1));
+// The native edit-mode toggle may drop the URL fragment. Retain only the
+// explicitly opened control context for this tab, never pupil data.
+const key="gradeflow.singleview.context.v1";
+if(hash.get("gf-evaluation")!=="1"&&params.get("item")==="grade"){
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(key)||"null");
+  if(saved&&saved.path===location.pathname&&saved.course===params.get("id")&&saved.item===params.get("itemid")&&Date.now()-saved.at>=0&&Date.now()-saved.at<600000){
+   for(const [k,v] of Object.entries(saved.hash))hash.set(k,v);
+  }else sessionStorage.removeItem(key);
+ }catch{}
+}
 const course=hash.get("course"),item=hash.get("item"),code=hash.get("code");
 if(hash.get("gf-evaluation")!=="1"||!/^[-A-Za-z0-9._]+$/.test(code||"")||! /^[1-9]\d{0,14}$/.test(item||"")||! /^[1-9]\d{0,14}$/.test(course||"")||params.get("id")!==course||params.get("itemid")!==item||params.get("item")!=="grade")return;
+try{sessionStorage.setItem(key,JSON.stringify({path:location.pathname,course,item,at:Date.now(),hash:{"gf-evaluation":"1",course,item,code,mode:hash.get("mode")||"finish"}}));}catch{}
 const norm=x=>String(x||"").normalize("NFKC").trim().toLowerCase().replace(/\s*\/\s*/g,"/").replace(/\s+/g," ");
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n;};
 const exceptions=hash.get("mode")==="exceptions";
