@@ -50,3 +50,5 @@ Beta 3.14: creación directa de la categoría contenedora tras acción explícit
 Beta 3.15: el asistente consulta el calificador antes de cada creación, conserva ítems existentes, usa el formulario nativo nuevo con escala No hecho / Hecho y verifica el resultado en el formulario de edición. Si falta evidencia, detiene el lote sin reintentar. No guarda datos del alumnado ni asigna estados.
 
 Beta 3.16: un ítem preexistente cuya escala no se puede verificar queda pendiente de revisión sin modificarlo; no bloquea la creación de los demás. Una creación nueva no verificada sí detiene el lote. No se asignan estados a ítems sin escala verificada.
+
+Beta 3.17 consulta grade/edit/tree/index.php y deriva los enlaces de edición del mismo curso, sin IDs fijos. Verifica la escala seleccionada y el padre en el formulario; si no puede confirmar la estructura, detiene el lote. No utiliza el informe del calificador para verificar las nuevas altas.

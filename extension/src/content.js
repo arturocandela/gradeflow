@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.16";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.17";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -673,65 +673,77 @@
         if(!res.ok||actual.origin!==url.origin||actual.pathname!==url.pathname)throw Error("Página nativa no reconocida.");
         return new DOMParser().parseFromString(await res.text(),"text/html");
       }
-      async function freshInventory(){
-        const url=new URL(location.href);url.hash="";
-        const doc=await getNative(url);
-        const tables=doc.querySelectorAll("table#user-grades");
-        if(tables.length!==1||!core.isGraderTable(tables[0]))throw Error("No se reconoce el calificador actualizado.");
-        const t=tables[0];
-        if(t.tBodies.length!==1||t.tHead||t.tFoot||t.querySelector("colgroup"))throw Error("Estructura del calificador no compatible.");
-        const g=core.grid(Array.from(t.tBodies[0].rows));
-        if(!g)throw Error("No se pueden alinear las columnas.");
-        const categories=g.entries.filter(e=>e.cell.matches("th.category")).map(e=>({...e,id:categoryNativeId(e.cell),title:headerLabel(e.cell)}));
-        const wrappers=categories.filter(c=>norm(c.title)==="gradeflow");
-        if(wrappers.length!==1||wrappers[0].id!==root.id)throw Error("La categoría GradeFlow no coincide.");
-        const wrapper=wrappers[0];
-        // Require the native whole-display state: hidden columns cannot prove absence.
-        const toggle=wrapper.cell.querySelector('button[data-type="category"][data-id]');
-        const menu=toggle?.parentElement?.querySelector('[aria-current="true"]');
-        const current=menu?.getAttribute("href")||"";
-        // Some Moodle themes put the active option in the same dropdown rather than an href.
-        const whole=Array.from(wrapper.cell.querySelectorAll('[aria-current="true"]')).some(a=>{
-          try{const u=new URL(a.getAttribute("href")||"",url.href);return [...u.searchParams.values()].includes("switch_whole")||[...u.searchParams.keys()].includes("switch_whole")||u.searchParams.get("action")==="switch_whole";}catch{return false;}
-        });
-        // The native category total and item columns must actually be present.
-        const inside=g.entries.filter(e=>e.row>wrapper.row&&e.start>=wrapper.start&&e.end<=wrapper.end&&e.cell.matches("tr.heading th.item,tr.heading th.categoryitem"));
-        if(!inside.some(e=>e.cell.matches("th.categoryitem"))||(!whole&&!inside.some(e=>e.cell.matches("th.item"))))throw Error("Despliega GradeFlow en Moodle antes de crear ítems.");
-        const items=g.entries.filter(e=>e.cell.matches("tr.heading th.item")).map(e=>{
-          const owners=categories.filter(c=>c.row<e.row&&c.start<=e.start&&c.end>=e.end).sort((a,b)=>b.row-a.row);
-          return {title:headerLabel(e.cell),parent:owners.length&&(!owners[1]||owners[0].row!==owners[1].row)?owners[0].id:null,cell:e.cell};
-        });
-        return {items,doc};
+      const setupURL=new URL(itemURL.href);
+      setupURL.pathname=setupURL.pathname.replace(/item\.php$/,"index.php");
+      setupURL.search="";setupURL.searchParams.set("id",courseId);
+      function editLink(raw){
+        try{
+          const u=new URL(raw,setupURL.href);
+          if(u.origin!==setupURL.origin||u.pathname!==itemURL.pathname||u.searchParams.get("courseid")!==courseId||!/^[1-9]\d{0,14}$/.test(u.searchParams.get("id")||""))return null;
+          // Rebuild the read-only edit URL without session keys or unrelated actions.
+          const out=new URL(itemURL.href);
+          out.searchParams.set("id",u.searchParams.get("id"));
+          out.searchParams.set("gpr_type","edit");out.searchParams.set("gpr_plugin","tree");out.searchParams.set("gpr_courseid",courseId);
+          return out;
+        }catch{return null;}
       }
-      function itemId(cell){
-        const values=new Set();
-        for(const node of [cell,...cell.querySelectorAll('[data-type="item"][data-id],[data-itemid],[data-gradeitemid],[data-grade-item-id]')]){
-          for(const attr of ["data-itemid","data-gradeitemid","data-grade-item-id"]){const v=node.getAttribute(attr);if(/^[1-9]\d{0,14}$/.test(v||""))values.add(v);}
-          if(node.getAttribute("data-type")==="item"){const v=node.getAttribute("data-id");if(/^[1-9]\d{0,14}$/.test(v||""))values.add(v);}
+      async function freshInventory(targetCode){
+        const doc=await getNative(setupURL);
+        const tables=Array.from(doc.querySelectorAll("table")).filter(t=>Array.from(t.querySelectorAll("a[href]")).some(l=>editLink(l.getAttribute("href"))));
+        if(tables.length!==1)throw Error("No se reconoce la tabla de configuración de calificaciones.");
+        const table=tables[0],items=[],seen=new Set();
+        for(const row of table.querySelectorAll("tr")){
+          const links=new Map();
+          for(const link of row.querySelectorAll("a[href]")){
+            if(link.closest("tr")!==row)continue;
+            const url=editLink(link.getAttribute("href"));if(url)links.set(url.searchParams.get("id"),url);
+          }
+          if(!links.size)continue;
+          if(links.size!==1)throw Error("Fila de configuración ambigua.");
+          const [id,url]=[...links][0];
+          if(seen.has(id))throw Error("Identificador de ítem duplicado en configuración.");
+          seen.add(id);
+          const names=report.rows.filter(r=>{
+            const target=norm(r.name);
+            // Exact visible name, or a token in the native name cell.
+            return Array.from(row.querySelectorAll("th,td,span,a")).some(n=>{
+              if(n.closest("tr")!==row)return false;
+              const text=norm(n.textContent);
+              return text===target||text.split(/\s+/).includes(target);
+            });
+          });
+          if(names.length>1)throw Error("Nombre GF ambiguo en configuración.");
+          if(!names.length||names[0].code!==targetCode)continue;
+          // Parent is established from the edit form or the native tree parent metadata.
+          const rawParent=row.getAttribute("data-aggregationforcategory")||"";
+          const treeParent=/^c([1-9]\d{0,14})$/.exec(rawParent)?.[1]||null;
+          items.push({title:names[0].name,id,url,treeParent,parent:null});
         }
-        const m=/^grade-item-([1-9]\d{0,14})$/.exec(cell.id);if(m)values.add(m[1]);
-        for(const link of cell.querySelectorAll("a[href]")){
-          try{const u=new URL(link.getAttribute("href"),location.href);if(u.origin!==itemURL.origin||u.pathname!==itemURL.pathname)continue;
-            const id=u.searchParams.get("id");if(/^[1-9]\d{0,14}$/.test(id||""))values.add(id);
-          }catch{}
+        // Validate candidates against their own edit forms; the setup table is independent of grader folding.
+        for(const item of items){
+          item.check=await verifyItem(item);
+          item.parent=item.check.parent;
         }
-        return values.size===1?[...values][0]:null;
+        return {items};
       }
       async function verifyItem(item){
-        const id=itemId(item.cell);
-        if(!id)return {ok:false,reason:"identificador no disponible o ambiguo"};
-        const url=new URL(itemURL.href);url.searchParams.set("id",id);
+        const id=item.id,url=item.url;
+        if(!id||!url)return {ok:false,parent:null,reason:"enlace de edición no disponible"};
         let doc;
-        try{doc=await getNative(url);}catch{return {ok:false,reason:"no se pudo abrir el formulario de edición"};}
+        try{doc=await getNative(url);}catch{return {ok:false,parent:null,reason:"no se pudo abrir el formulario de edición"};}
         const forms=Array.from(doc.querySelectorAll("form.mform")).filter(f=>f.querySelector('input[name="courseid"]')?.value===courseId&&f.querySelector('input[name="id"]')?.value===id);
-        if(forms.length!==1)return {ok:false,reason:"formulario de edición no reconocido"};
+        if(forms.length!==1)return {ok:false,parent:null,reason:"formulario de edición no reconocido"};
         const f=forms[0],value=n=>f.elements.namedItem(n)?.value;
         const scale=f.elements.namedItem("scaleid");
-        if(value("gradetype")!=="2")return {ok:false,reason:"tipo Escala no confirmado"};
-        if(value("parentcategory")!==root.id)return {ok:false,reason:"categoría padre no confirmada"};
-        if(norm(value("itemname"))!==norm(item.title))return {ok:false,reason:"nombre no coincide"};
-        if(norm(scale?.selectedOptions?.[0]?.textContent)!=="no hecho/hecho")return {ok:false,reason:"escala No hecho / Hecho no confirmada"};
-        return {ok:true};
+        const explicit=value("parentcategory");
+        // Moodle may render the parent as static text on an existing item.
+        const parentText=f.querySelector("#fitem_id_parentcategory .felement")?.textContent?.trim();
+        const parent=explicit&&/^[1-9]\d{0,14}$/.test(explicit)?explicit:item.treeParent|| (norm(parentText)==="gradeflow"?root.id:null);
+        if(parent!==root.id)return {ok:false,parent,reason:"categoría padre no confirmada"};
+        if(value("gradetype")!=="2")return {ok:false,parent,reason:"tipo Escala no confirmado"};
+        if(norm(value("itemname"))!==norm(item.title))return {ok:false,parent,reason:"nombre no coincide"};
+        if(norm(scale?.selectedOptions?.[0]?.textContent)!=="no hecho/hecho")return {ok:false,parent,reason:"escala No hecho / Hecho no confirmada"};
+        return {ok:true,parent};
       }
       async function createControl(row){
         const doc=await getNative(itemURL);
@@ -774,7 +786,7 @@
               if(token!==evaluationToken||!active||!evaluationDialog.open)break;
               const status=rowMessages.get(row.code);
               progress.textContent="Comprobando "+row.name+"…";
-              let inventory=await freshInventory();
+              let inventory=await freshInventory(row.code);
               let matches=inventory.items.filter(i=>norm(i.title)===norm(row.name));
               if(matches.length>1||matches.length===1&&matches[0].parent!==root.id)throw Error("Coincidencia ambigua: "+row.name);
               let newlyCreated=false;
@@ -782,12 +794,12 @@
                 if(row.status!=="not-found")throw Error("Un ítem existente ya no está visible: "+row.name);
                 status.textContent="Creando…";
                 await createControl(row);
-                inventory=await freshInventory();
+                inventory=await freshInventory(row.code);
                 matches=inventory.items.filter(i=>norm(i.title)===norm(row.name));
                 if(matches.length!==1||matches[0].parent!==root.id)throw Error("Creación no verificada: "+row.name);
                 created++;newlyCreated=true;
               }
-              const check=await verifyItem(matches[0]);
+              const check=matches[0].check||await verifyItem(matches[0]);
               status.textContent=check.ok?"Encontrado · escala verificada":"Encontrado · revisar: "+check.reason;
               if(check.ok)verified++;
               else{

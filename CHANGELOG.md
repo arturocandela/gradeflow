@@ -153,3 +153,6 @@
 ### Limitaciones
 
 Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor de fórmulas, importación de Excel ni plegado independiente de varias categorías. La ocultación estructural de subtotales puede ocultar un valor diferente de su actividad; recuperar mediante Vista o Volver a Moodle. Compatibilidad con otras versiones, grupos y temas pendiente de pruebas amplias. No usar como sustituto del informe oficial ni sin autorización institucional.
+
+## 0.3.0-beta.3.17
+- Inventario desde la configuración nativa del libro y enlaces de edición reales, independiente del estado del calificador. Verifica escala seleccionada y categoría padre en el formulario de edición.
