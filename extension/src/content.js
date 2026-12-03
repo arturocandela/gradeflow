@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.8";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.9";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -360,7 +360,7 @@
     const next=curriculum.cleanBindings(storedModel.rows,draft,gradeItemCandidates());
     if(!next){bindingStatus.textContent="Hay vínculos duplicados o elementos no disponibles. Revísalos.";return;}
     try{
-      await chrome.storage.local.set({[curriculumKey]:{version:3,rows:storedModel.rows,bindings:Object.fromEntries([...bindingInputs].map(([code,select])=>[code,next[code]||""]))}});
+      await chrome.storage.local.remove(scaleKey);await chrome.storage.local.set({[curriculumKey]:{version:3,rows:storedModel.rows,bindings:Object.fromEntries([...bindingInputs].map(([code,select])=>[code,next[code]||""]))}});
       savedBindings=Object.fromEntries([...bindingInputs].map(([code,select])=>[code,next[code]||""]));renderBindings();bindingStatus.textContent+=" Vínculos guardados.";
     }catch{bindingStatus.textContent="No se han podido guardar los vínculos.";}
   });
@@ -392,28 +392,32 @@
     if(graphical)syncEditorText();const result=showCurriculum();if(!result.ok||!curriculumKey)return;
     try{const source=pendingImportBindings||savedBindings;const next=Object.fromEntries([...new Set(result.rows.map(r=>r.instrument))].filter(code=>typeof source[code]==="string"&&(source[code]===""||/^[1-9]\d{0,14}$/.test(source[code]))).map(code=>[code,source[code]]));
       if(pendingImportBindings){const verified=curriculum.cleanBindings(result.rows,next,gradeItemCandidates());if(!verified){curriculumSummary.textContent="Revisa los vínculos de la importación antes de guardar.";return;}}
-      await chrome.storage.local.set({[curriculumKey]:{version:3,rows:result.rows,bindings:next}});pendingImportBindings=null;storedModel=result;savedBindings=next;renderBindings();curriculumSummary.textContent+=" · Modelo guardado.";}
+      await chrome.storage.local.remove(scaleKey);await chrome.storage.local.set({[curriculumKey]:{version:3,rows:result.rows,bindings:next}});pendingImportBindings=null;storedModel=result;savedBindings=next;renderBindings();curriculumSummary.textContent+=" · Modelo guardado.";}
     catch{curriculumSummary.textContent="No se ha podido guardar el modelo.";}
   });
   curriculumDelete.addEventListener("click",async()=>{
     if(!curriculumKey||!confirm("¿Borrar la configuración curricular local de este curso?"))return;
-    try{await chrome.storage.local.remove(curriculumKey);curriculumInput.value="";storedModel=null;savedBindings={};setEditorMode(true);renderBindings();}
+    try{await chrome.storage.local.remove([curriculumKey,scaleKey]);curriculumInput.value="";storedModel=null;savedBindings={};setEditorMode(true);renderBindings();}
     catch{curriculumSummary.textContent="No se ha podido borrar el modelo.";}
   });
   curriculumClose.addEventListener("click",()=>curriculumDialog.close());
   curriculumDialog.addEventListener("close",()=>{pendingImportBindings=null;importToken++;importReview.replaceChildren();importReview.hidden=true;});
   const raViewButton=makeButton("Vista por RA");
   raViewButton.disabled=!curriculumKey;
-  const raDialog=create("dialog","gf-curriculum-dialog gf-ra-dialog");
+  const raDialog=create("section","gf-ra-view");raDialog.hidden=true;
+  const raExpanded=new Set();
+  const scaleKey=curriculumKey?curriculumKey+":scale-confirmed":null;
+  let confirmedScale=false;
   const raNotice=create("p","gf-ra-notice");
   raNotice.setAttribute("role","status");
   const raGrid=create("div","gf-ra-grid");
-  const raClose=makeButton("Cerrar");
+  const raClose=makeButton("Volver a vista SA");
+  const raScale=makeButton("Confirmar escala 0–10");
   const raRefresh=makeButton("Actualizar vista");
   const raActions=create("div","gf-curriculum-actions");
-  raActions.append(raRefresh,raClose);
+  raActions.append(raRefresh,raScale,raClose);
   raDialog.append(create("h2","","Vista por resultados de aprendizaje"),raNotice,raActions,raGrid);
-  document.body.append(raDialog);
+  table.before(raDialog);
   // Reconstruct original logical spans without touching the displayed Moodle table.
   function raLogicalGrid(){
     if(table.tBodies.length!==1||table.tHead||table.tFoot||table.querySelector("colgroup"))return null;
@@ -438,15 +442,16 @@
     const text=values[0].textContent.trim();
     if(!text||text.length>40||!/^\d+(?:[.,]\d+)?$/.test(text))return {status:"unknown"};
     const min=head.getAttribute("data-grademin"),max=head.getAttribute("data-grademax");
-    return {text,status:core.gradeState(cell)||"unknown",min:min===null?null:curriculum.numericGrade(min),max:max===null?null:curriculum.numericGrade(max)};
+    return {text,status:core.gradeState(cell)||"unknown",min:min===null?(confirmedScale?0:null):curriculum.numericGrade(min),max:max===null?(confirmedScale?10:null):curriculum.numericGrade(max)};
   }
   let raRenderToken=0;
   async function renderRA(){
     const token=++raRenderToken;
     raGrid.replaceChildren();raNotice.textContent="Leyendo configuración local…";
     try{
-      const data=await chrome.storage.local.get(curriculumKey);
-      if(token!==raRenderToken||!active||!raDialog.open)return;
+      const data=await chrome.storage.local.get([curriculumKey,scaleKey]);
+      if(token!==raRenderToken||!active||raDialog.hidden)return;
+      confirmedScale=data[scaleKey]===true;raScale.textContent=confirmedScale?"Revocar confirmación 0–10":"Confirmar escala 0–10";
       const saved=data[curriculumKey],model=curriculum.validate(saved?.rows);
       if(!model.ok){raNotice.textContent="Guarda primero un modelo válido en Vista → Modelo RA.";return;}
       if(table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")){
@@ -466,9 +471,16 @@
       const out=create("table","gf-ra-table");
       const thead=create("thead"),tr=create("tr");
       const first=create("th","","Alumnado");first.scope="col";tr.append(first);
+      const colors=["#4385c5","#29986c","#c58e43","#419eaa","#b96d91","#a16cc9","#87964e","#788897"];
+      const paint=(cell,ra)=>{cell.style.setProperty("--gf-ra-accent",colors[(Number(ra.slice(2))-1)%colors.length]);cell.dataset.ra=ra;};
       for(const r of model.totals){
-        const th=create("th","",r.ra);th.scope="col";th.append(create("small","",r.weight/100+"%"));tr.append(th);
+        const th=create("th","gf-ra-heading");th.scope="col";paint(th,r.ra);
+        const fold=makeButton((raExpanded.has(r.ra)?"− ":"+ ")+r.ra,"gf-ra-toggle");
+        fold.setAttribute("aria-expanded",String(raExpanded.has(r.ra)));
+        fold.addEventListener("click",()=>{const open=!raExpanded.has(r.ra);if(open)raExpanded.add(r.ra);else raExpanded.delete(r.ra);fold.textContent=(open?"− ":"+ ")+r.ra;fold.setAttribute("aria-expanded",String(open));for(const cell of out.querySelectorAll("td[data-ra]"))if(cell.dataset.ra===r.ra)cell.classList.toggle("gf-ra-expanded",open);});
+        th.append(fold,create("small","",r.weight/100+"%"));tr.append(th);
       }
+      for(const label of ["Progreso comparable","Provisional *"]){const th=create("th","",label);th.scope="col";tr.append(th);}
       thead.append(tr);out.append(thead);
       const tbody=create("tbody");let count=0;
       const byRow=new Map();
@@ -488,31 +500,53 @@
           values[code]=readOfficialValue(entry?.cell,head.cell);
         }
         const rowOut=create("tr"),identity=create("th","",displayName);identity.scope="row";rowOut.append(identity);
+        let known=0,weighted=0;
         for(const ra of curriculum.raSummary(model.rows,values)){
-          const td=create("td","gf-ra-cell");
+          known+=ra.known;weighted+=ra.weighted;
+          const td=create("td","gf-ra-cell"+(raExpanded.has(ra.ra)?" gf-ra-expanded":""));paint(td,ra.ra);
           if(ra.estimate!==null)td.append(create("strong","gf-ra-estimate",ra.estimate.toFixed(2).replace(".",",")+"*"));
           else td.append(create("strong","gf-ra-estimate gf-ra-unknown","—"));
+          const details=create("div","gf-ra-details");
           for(const item of ra.items){
             const line=create("div","gf-ra-item");
             line.append(create("span","",item.instrument),create("span","gf-ra-value"+(item.status==="pass"?" gf-ra-pass":item.status==="fail"?" gf-ra-fail":""),item.text));
             line.title=item.weight/100+"% del módulo";
-            td.append(line);
+            details.append(line);
           }
-          rowOut.append(td);
+          td.append(details);rowOut.append(td);
         }
+        const progress=create("td","gf-ra-progress", (known/100).toFixed(1).replace(".",",")+"%");
+        progress.title="Peso de categorías con nota numérica y escala 0–10 comprobada; no certifica que la evaluación esté finalizada.";
+        const meter=create("progress");meter.max=10000;meter.value=known;progress.append(meter);
+        rowOut.append(progress,create("td","gf-ra-provisional",known?(weighted/known).toFixed(2).replace(".",",")+"*":"—"));
         tbody.append(rowOut);count++;
       }
       out.append(tbody);raGrid.append(out);
-      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados. Valores de Moodle por instrumento; * estimación local solo con todos los valores y escala explícita 0–10. No es una nota oficial de RA. — dato no disponible.";
+      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados. * Estimaciones locales, no oficiales: RA completo solo con todas sus notas comparables; provisional ponderada sobre el peso comparable disponible. — sin datos suficientes. El progreso no acredita evaluación finalizada.";
     }catch{if(token===raRenderToken)raNotice.textContent="No se ha podido generar la vista de forma segura.";}
   }
-  raViewButton.addEventListener("click",()=>{if(active&&curriculumKey&&!raDialog.open){appearance.open=false;raDialog.showModal();renderRA();}});
+  function closeRA(){
+    raRenderToken++;raGrid.replaceChildren();raNotice.textContent="";
+    raDialog.hidden=true;table.classList.remove("gf-ra-source-hidden");raViewButton.textContent="Vista RA";
+  }
+  raViewButton.textContent="Vista RA";
+  raViewButton.addEventListener("click",()=>{
+    if(!active||!curriculumKey)return;
+    if(!raDialog.hidden){closeRA();return;}
+    appearance.open=false;raDialog.hidden=false;table.classList.add("gf-ra-source-hidden");raViewButton.textContent="Vista SA";renderRA();
+  });
   raRefresh.addEventListener("click",renderRA);
-  raClose.addEventListener("click",()=>raDialog.close());
-  raDialog.addEventListener("close",()=>{raRenderToken++;raGrid.replaceChildren();raNotice.textContent="";});
-  appearancePanel.append(curriculumButton,raViewButton);
+  raClose.addEventListener("click",closeRA);
+  raScale.addEventListener("click",async()=>{
+    if(!scaleKey||raDialog.hidden)return;
+    const next=!confirmedScale;
+    if(next&&!confirm("Confirma que los totales de las categorías vinculadas están expresados en escala 0–10, no en porcentajes ni escalas cualitativas. GradeFlow usará esta declaración solo cuando falten metadatos de escala. No modifica Moodle. ¿Confirmar?"))return;
+    try{if(next)await chrome.storage.local.set({[scaleKey]:true});else await chrome.storage.local.remove(scaleKey);renderRA();}
+    catch{raNotice.textContent="No se ha podido guardar la confirmación de escala.";}
+  });
+  appearancePanel.append(curriculumButton);
   appearance.append(appearanceSummary, appearancePanel);
-  tools.append(label, groupSlot, nav, count, density, email, expand, appearance, filters);
+  tools.append(label, groupSlot, nav, count, density, email, expand, raViewButton, appearance, filters);
   bar.append(button, status, tools);
   const anchor = table.closest(".gradeparent") || table;
   const tertiary = document.querySelector("#region-main .tertiary-navigation > .d-flex");
@@ -1093,6 +1127,7 @@
     updateFoldHeaderWidths();
     formatNames();
     syncRowFocus();
+    if(!raDialog.hidden)renderRA();
   }
   density.addEventListener("click", () => {
     compact = !compact;
@@ -1100,10 +1135,10 @@
     density.textContent = compact ? "Vista cómoda" : "Vista compacta";
     density.setAttribute("aria-pressed", String(compact));
   });
-  search.addEventListener("input", applyFilters);
-  filter.addEventListener("change", applyFilters);
+  search.addEventListener("input",()=>{applyFilters();if(!raDialog.hidden)renderRA();});
+  filter.addEventListener("change",()=>{applyFilters();if(!raDialog.hidden)renderRA();});
   reset.addEventListener("click", () => {
-    search.value = ""; filter.value = "all"; applyFilters(); search.focus();
+    search.value = ""; filter.value = "all"; applyFilters(); if(!raDialog.hidden)renderRA(); search.focus();
   });
   category.addEventListener("change", () => {
     jump.disabled = !category.value;
@@ -1204,7 +1239,7 @@
     else {
       restoreGroup(); filters.open = false; appearance.open = false;
       if(curriculumDialog.open)curriculumDialog.close();
-      if(raDialog.open)raDialog.close();
+      closeRA();
       restoreNames();
       restoreRowFocus();
       restoreCollapseControls();

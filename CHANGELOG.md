@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-beta.3.9 — desarrollo
+
+- Vista RA integrada, totales compactos y detalles desplegables por RA.
+- Confirmación local explícita y revocable de escala 0–10 cuando faltan metadatos.
+- Progreso de peso comparable y estimación provisional ponderada, no oficial.
+
+
 ## 0.3.0-beta.3.8 — desarrollo
 
 - Preselección de coincidencias únicas de código de categoría en importación y editor de vínculos; etiqueta Mismo código en Moodle.

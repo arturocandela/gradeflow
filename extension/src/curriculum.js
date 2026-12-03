@@ -87,7 +87,7 @@
         return {instrument:r.instrument,weight:r.weight,text:v.text||"—",status:v.status||"unknown",comparable};
       });
       // Only a fully comparable RA receives a calculated estimate.
-      result.push({ra,weight:total,estimate:known===total&&total>0?weighted/total:null,items});
+      result.push({ra,weight:total,estimate:known===total&&total>0?weighted/total:null,known,weighted,items});
     }
     return result;
   }

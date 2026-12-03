@@ -174,3 +174,7 @@ Con GradeFlow desactivado, configurar una categoría en solo calificaciones y ot
 ## 0.3.0-beta.3.8
 
 Verificar coincidencia única, duplicados, vínculo previo, elección vacía, importación cancelada, carga de borrador, guardar y recargar. Comprobar que los contadores distinguen selecciones y vínculos guardados. Validación en navegador pendiente.
+
+## 0.3.0-beta.3.9
+
+Probar cambio SA/RA, cierre, filtros, plegado RA, escala explícita/incompatible/ausente, confirmación y revocación, cero real, valores faltantes, cambio de modelo y progreso ponderado. Verificar que la tabla original se restaura y no se persisten notas. Pendiente de integración en Aules.
