@@ -1,0 +1,82 @@
+/* Course configuration transport. Only the dedicated non-numeric manual item is writable. */
+(function(root){
+"use strict";
+const NAME="GF-CONFIG", norm=x=>String(x??"").trim().toLowerCase(), numeric=x=>/^[1-9]\d{0,14}$/.test(String(x??""));
+function encode(model,scale,appearance,curriculum,core){
+ const valid=curriculum.validate(model?.rows);
+ if(!valid.ok)throw Error("El modelo curricular no es válido.");
+ const bindings={};for(const code of new Set(valid.rows.map(r=>r.instrument))){
+  const id=model.bindings?.[code];if(id!==undefined&&id!==""&&!numeric(id))throw Error("Identificador de vínculo no válido.");
+  if(id!==undefined)bindings[code]=String(id);
+ }
+ const ids=Object.values(bindings).filter(Boolean);if(new Set(ids).size!==ids.length)throw Error("Vínculos duplicados.");
+ return JSON.stringify({schema:1,curriculum:{version:3,rows:valid.rows,bindings},evaluation:{assumeScale010:scale!==false},appearance:core.visualPrefs(appearance)});
+}
+function decode(raw,curriculum,core){
+ let parsed;try{parsed=JSON.parse(raw);}catch{throw Error("GF-CONFIG no contiene JSON válido.");}
+ if(parsed?.schema!==1||parsed.curriculum?.version!==3||typeof parsed.evaluation?.assumeScale010!=="boolean")throw Error("Versión de configuración no compatible.");
+ return JSON.parse(encode(parsed.curriculum,parsed.evaluation.assumeScale010,parsed.appearance,curriculum,core));
+}
+function client(locationURL,course){
+ const grader=new URL(locationURL),base=grader.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/");
+ if(base===grader.pathname||!numeric(course)||grader.searchParams.get("id")!==course)throw Error("Curso no reconocido.");
+ const url=(page,params)=>{const u=new URL(grader.href);u.pathname=base+page+".php";u.search="";u.hash="";for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);return u;};
+ const treeURL=url("index",{id:course});
+ async function get(u){
+  const res=await fetch(u.href,{credentials:"same-origin",cache:"no-store"});
+  const actual=new URL(res.url);
+  if(!res.ok||actual.origin!==u.origin||actual.pathname!==u.pathname)throw Error("Respuesta de Moodle no reconocida.");
+  return new DOMParser().parseFromString(await res.text(),"text/html");
+ }
+ async function inventory(){
+  const doc=await get(treeURL),tables=doc.querySelectorAll("table#grade_edit_tree_table");
+  if(tables.length!==1)throw Error("No se reconoce la configuración de calificaciones.");
+  const tree=tables[0],wrappers=Array.from(tree.querySelectorAll("tr.category[data-category]")).filter(r=>norm(r.querySelector(".column-name .rowtitle")?.textContent)==="gradeflow");
+  if(wrappers.length!==1)throw Error("Configura primero una única categoría GradeFlow.");
+  const parent=/^cg([1-9]\d{0,14})$/.exec(wrappers[0].getAttribute("data-category")||"")?.[1];
+  if(!parent)throw Error("Categoría GradeFlow no reconocida.");
+  const matches=Array.from(tree.querySelectorAll("tr.item[data-parent-category]")).filter(r=>norm(r.querySelector(".column-name .rowtitle .gradeitemheader")?.textContent)===norm(NAME));
+  if(matches.length>1)throw Error("Hay varios GF-CONFIG. No se modificará ninguno.");
+  const row=matches[0];
+  if(!row)return {parent,id:null};
+  const id=row.getAttribute("data-itemid");
+  if(!numeric(id)||row.id!=="grade-item-ig"+id||row.getAttribute("data-parent-category")!=="cg"+parent)throw Error("GF-CONFIG no pertenece a GradeFlow o su ID no es válido.");
+  return {parent,id};
+ }
+ async function formFor(info){
+  const u=url("item",{courseid:course,...(info.id?{id:info.id,gpr_type:"edit",gpr_plugin:"tree",gpr_courseid:course}:{})});
+  const doc=await get(u);
+  const forms=Array.from(doc.querySelectorAll("form.mform")).filter(f=>f.querySelector('input[name="courseid"]')?.value===course&&f.querySelector('input[name="id"]')?.value===(info.id||"0"));
+  if(forms.length!==1)throw Error("Formulario GF-CONFIG no reconocido.");
+  const f=forms[0],field=n=>{const es=Array.from(f.elements).filter(e=>e.name===n);return es.length===1?es[0]:null;};
+  const action=new URL(f.getAttribute("action")||"",u.href);
+  if(action.origin!==u.origin||action.pathname!==u.pathname||f.method.toLowerCase()!=="post"||field("itemtype")?.value!=="manual"||field("_qf__edit_item_form")?.value!=="1"||!field("sesskey")?.value)throw Error("Formulario manual no reconocido.");
+  const name=field("itemname"),type=field("gradetype"),value=field("iteminfo");
+  if(!name||!type||!value)throw Error("Campos de configuración no reconocidos.");
+  if(info.id&&(name.value!==NAME||type.value!=="3"))throw Error("GF-CONFIG debe ser un ítem manual de tipo Texto. No se modificará.");
+  return {f,field,action,name,type,value};
+ }
+ async function read(){
+  const info=await inventory();if(!info.id)return {exists:false,raw:null};
+  const form=await formFor(info);return {exists:true,raw:form.value.value};
+ }
+ async function create(raw){
+  const info=await inventory();if(info.id)throw Error("GF-CONFIG ya existe. No se sobrescribirá.");
+  const {f,field,action,name,type,value}=await formFor(info),parent=field("parentcategory"),submit=field("submitbutton");
+  if(name.value.trim()||name.disabled||type.disabled||value.disabled||!Array.from(type.options||[]).some(o=>o.value==="3")||!parent||parent.disabled||!Array.from(parent.options||[]).some(o=>o.value===info.parent)||!submit||submit.disabled)throw Error("No se puede preparar un ítem de tipo Texto.");
+  if(value.maxLength>=0&&raw.length>value.maxLength)throw Error("El campo Info ítem no admite esta configuración completa.");
+  const payload=new FormData(f);
+  payload.set("itemname",NAME);payload.set("gradetype","3");payload.set("iteminfo",raw);payload.set("parentcategory",info.parent);payload.set("submitbutton",submit.value);
+  for(const key of ["grademax","grademin","scaleid","gradepass"])payload.delete(key);
+  const saved=await fetch(action.href,{method:"POST",body:new URLSearchParams(payload),credentials:"same-origin",cache:"no-store"});
+  const actual=new URL(saved.url);
+  if(!saved.ok||actual.origin!==treeURL.origin||actual.pathname!==treeURL.pathname||actual.searchParams.get("id")!==course)throw Error("Guardado no confirmado. Comprueba GF-CONFIG antes de repetir.");
+  const result=await read();
+  if(!result.exists||result.raw!==raw)throw Error("Moodle no ha devuelto el JSON íntegro. La copia local se conserva. Revisa GF-CONFIG.");
+  return result;
+ }
+ return {read,create};
+}
+const api=Object.freeze({encode,decode,client});
+if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowConfigStore=api;
+})(globalThis);

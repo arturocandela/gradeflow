@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.1";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.2";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -921,7 +921,46 @@
     }catch(e){if(finishDialog.open)finishBody.replaceChildren(create("p","",String(e.message||"No se pudo preparar la evaluación.")));}
   }
   finishEvaluation.addEventListener("click",()=>openFinishEvaluation());
-  appearancePanel.append(curriculumButton,evaluationButton,finishEvaluation);
+  const configButton=makeButton("Configuración en Moodle");
+  const configDialog=create("dialog","gf-curriculum-dialog");
+  const configStatus=create("p","","");
+  const configCheck=makeButton("Comprobar configuración");
+  const configCreate=makeButton("Crear copia en Moodle","btn btn-primary");
+  const configClose=makeButton("Cerrar");
+  configDialog.append(create("h2","","Configuración del curso en Moodle"),create("p","","Primera fase: copia del modelo curricular, vínculos, escala y preferencias visuales en GF-CONFIG (tipo Texto, campo Info ítem). No se incluyen notas, alumnos ni credenciales. La configuración local sigue siendo la activa."),configStatus,configCheck,configCreate,configClose);
+  document.body.append(configDialog);
+  configClose.addEventListener("click",()=>configDialog.close());
+  let configBusy=false;
+  async function checkConfig(createCopy=false){
+    if(configBusy||!configDialog.open||!active||!curriculumKey)return;
+    configBusy=true;configCheck.disabled=true;configCreate.disabled=true;
+    const store=globalThis.GradeFlowConfigStore;
+    try{
+      const data=await chrome.storage.local.get([curriculumKey,scaleKey,prefsKey]);
+      const raw=store.encode(data[curriculumKey],data[scaleKey],data[prefsKey],curriculum,core);
+      const client=store.client(location.href,courseId);
+      configStatus.textContent="Comprobando GF-CONFIG en Moodle…";
+      const existing=await client.read();
+      if(existing.exists){
+        const decoded=store.decode(existing.raw,curriculum,core);
+        configStatus.textContent="GF-CONFIG encontrado: "+decoded.curriculum.rows.length+" relaciones curriculares. "+(existing.raw===raw?"La copia coincide exactamente con la configuración local.":"La copia difiere de la configuración local; no se sobrescribirá en esta versión.")+" Se mantiene la configuración local activa.";
+      }else if(!createCopy){
+        configStatus.textContent="GF-CONFIG no existe. Puedes crear una copia de la configuración local ("+raw.length+" caracteres).";
+        configCreate.disabled=false;
+      }else{
+        if(!confirm("¿Crear GF-CONFIG de tipo Texto con una copia de la configuración local del curso? No se modificará la configuración existente ni las notas.")){configStatus.textContent="Creación cancelada.";configCreate.disabled=false;return;}
+        if(!active||!configDialog.open)return;
+        configStatus.textContent="Guardando y verificando la copia…";
+        await client.create(raw);
+        configStatus.textContent="Copia creada y recuperada íntegramente desde Moodle ("+raw.length+" caracteres). La configuración local se conserva. No necesitas volver a importar el Excel.";
+      }
+    }catch(e){configStatus.textContent=String(e.message||"No se pudo comprobar GF-CONFIG.")+" No se ha eliminado la configuración local. Comprueba antes de repetir.";}
+    finally{configBusy=false;configCheck.disabled=false;}
+  }
+  configButton.addEventListener("click",()=>{if(!active||!curriculumKey||configDialog.open)return;appearance.open=false;configDialog.showModal();checkConfig();});
+  configCheck.addEventListener("click",()=>checkConfig());
+  configCreate.addEventListener("click",()=>checkConfig(true));
+  appearancePanel.append(curriculumButton,evaluationButton,finishEvaluation,configButton);
   appearance.append(appearanceSummary, appearancePanel);
   tools.append(label, groupSlot, nav, count, density, email, expand, raViewButton, appearance, filters);
   bar.append(button, status, tools);
@@ -1681,7 +1720,7 @@
     else {
       restoreGroup(); filters.open = false; appearance.open = false;
       if(curriculumDialog.open)curriculumDialog.close();
-      if(evaluationDialog.open)evaluationDialog.close();if(finishDialog.open)finishDialog.close();
+      if(evaluationDialog.open)evaluationDialog.close();if(finishDialog.open)finishDialog.close();if(configDialog.open)configDialog.close();
       closeRA();
       restoreNames();
       restoreRowFocus();

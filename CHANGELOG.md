@@ -183,3 +183,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.4.0-beta.1
 - Vista RA con barra conjunta de progreso (evaluado y calificado pendiente), notas coloreadas por aprobado y suspenso, RA visibles aunque no estén finalizados y nota orientativa ponderada exclusivamente sobre instrumentos finalizados. La etiqueta Final calculada requiere 100% evaluado y notas comparables completas.
+
+## 0.4.0-beta.2
+- Primera fase de configuración en Moodle: copia verificable en ítem manual GF-CONFIG de tipo Texto, campo Info ítem. No sobrescribe ni elimina datos locales; comprueba lectura exacta tras crear. Aules no ofrece Ninguno para ítems manuales en el formulario observado.

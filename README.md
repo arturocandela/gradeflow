@@ -93,3 +93,5 @@ Beta 3.22: Finalizar evaluación permite preparar conjuntamente los estados de u
 Beta 3.25: las estimaciones RA y provisional se calculan sobre instrumentos explícitamente finalizados (Hecho), sin tratar ausencias como cero. No modifica Moodle.
 
 Beta 0.4.0-beta.1: progreso conjunto y nota orientativa normalizada por peso evaluado. No se aplica aún el límite por RA suspenso.
+
+0.4.0-beta.2: Vista → Configuración en Moodle permite crear y comprobar una copia de la configuración local en GF-CONFIG. La copia todavía no es la fuente activa; no se sobrescribe automáticamente.

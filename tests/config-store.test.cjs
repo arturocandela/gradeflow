@@ -1,0 +1,4 @@
+const test=require("node:test"),assert=require("node:assert/strict"),store=require("../extension/src/config-store.js"),c=require("../extension/src/curriculum.js"),core=require("../extension/src/core.js");
+const model={version:3,rows:[{sa:"SA1",ra:"RA1",instrument:"PO-Q.1.1.x",weight:10000}],bindings:{"PO-Q.1.1.x":"123"},students:["not saved"]};
+test("config round trip and excludes unrelated fields",()=>{const raw=store.encode(model,false,undefined,c,core);const parsed=store.decode(raw,c,core);assert.deepEqual(parsed.curriculum.rows,model.rows);assert.equal(parsed.evaluation.assumeScale010,false);assert.equal(parsed.curriculum.bindings["PO-Q.1.1.x"],"123");assert.equal(raw.includes("students"),false);});
+test("reject malformed config and unknown schema",()=>{assert.throws(()=>store.decode("broken",c,core));assert.throws(()=>store.decode('{"schema":99}',c,core));});
