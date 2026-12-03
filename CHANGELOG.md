@@ -162,3 +162,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.3.0-beta.3.19
 - Corrige nombre de categoría: .rowtitle contiene texto directo. Separa creación de controles y revisión opcional de escalas. Mantiene comprobación de identidad y padre para evitar duplicados.
+
+## 0.3.0-beta.3.20
+- Instrucciones del asistente adaptadas a su estado; oculta creación cuando no quedan ítems y actualiza el resumen tras verificar escalas. Indica explícitamente cuándo se puede cerrar y que la gestión de estados aún no está disponible.

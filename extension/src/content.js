@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.19";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.20";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -752,7 +752,7 @@
       }
       if(canPrepare&&!ambiguous){
         const progress=create("p","","");
-        const bulk=makeButton("Crear los "+pending.length+" ítems pendientes","btn btn-primary");bulk.disabled=!pending.length;
+        const bulk=makeButton("Crear los "+pending.length+" ítems pendientes","btn btn-primary");bulk.disabled=!pending.length;bulk.hidden=!pending.length;
         const verify=makeButton("Verificar escalas (opcional)");list.insertBefore(verify,list.children[2]||null);
         list.insertBefore(bulk,list.children[2]||null);bulk.after(progress);
         verify.addEventListener("click",async()=>{
@@ -769,6 +769,7 @@
               if(check.ok)count++;
             }
             progress.textContent=count+"/"+report.rows.length+" escalas verificadas.";
+            if(count===report.rows.length){list.querySelector("p").textContent=report.rows.length+" de "+report.rows.length+" ítems encontrados. Todas las escalas verificadas.";nextStep("Configuración completada. Ya puedes cerrar el asistente. La gestión de estados individuales desde GradeFlow aún no está disponible.");}
           }catch(e){progress.textContent="Verificación detenida: "+String(e.message||"error");}
           finally{verify.disabled=false;bulk.disabled=wasDisabled;evaluationRefresh.disabled=false;}
         });
@@ -799,7 +800,7 @@
               status.textContent="Encontrado · escala no revisada";
               progress.textContent=created+" creados · "+foundCount+"/"+report.rows.length+" encontrados.";
             }
-            if(token===evaluationToken&&evaluationDialog.open)progress.textContent=created+" creados · "+foundCount+"/"+report.rows.length+" encontrados. Recarga el calificador.";
+            if(token===evaluationToken&&evaluationDialog.open){progress.textContent=created+" creados · "+foundCount+"/"+report.rows.length+" encontrados. Recarga el calificador.";if(foundCount===report.rows.length){bulk.hidden=true;list.querySelector("p").textContent=foundCount+" de "+report.rows.length+" ítems encontrados. Escalas pendientes de revisión.";nextStep("Todos los ítems están creados. Recarga el calificador para actualizar la vista o verifica las escalas si lo deseas.");}}
           }catch(e){progress.textContent=created+" creados · "+foundCount+" encontrados. Proceso detenido: "+String(e.message||"error")+". Recarga antes de repetir.";}
           finally{evaluationRefresh.disabled=false;verify.disabled=false;const reload=makeButton("Recargar calificador");reload.addEventListener("click",()=>location.reload());progress.after(reload);}
         });
@@ -807,7 +808,13 @@
       const navs=Array.from(document.querySelectorAll('a[href]')).filter(a=>{
         try{const u=new URL(a.href,location.href);return u.origin===location.origin&&u.pathname===location.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/index.php")&&u.searchParams.get("id")===courseId&&[...u.searchParams.keys()].every(k=>k==="id");}catch{return false;}
       });
-      const setup=section("5. Siguiente paso","Abre el formulario, pulsa Preparar formulario GradeFlow y revisa los campos. Guarda con el botón de Moodle. Recarga el calificador antes de preparar más elementos, para evitar duplicados. Comprueba la exclusión de la nota antes de introducir estados.");
+      const setup=section("5. Siguiente paso","");
+      function nextStep(text){setup.querySelector("p").textContent=text;}
+      if(report.categoryStatus==="not-found")nextStep("Pulsa Crear categoría GradeFlow. Después recarga el calificador para crear los ítems.");
+      else if(!canPrepare||ambiguous)nextStep("Revisa las coincidencias ambiguas o la categoría en la configuración de calificaciones. No se crearán duplicados.");
+      else if(pending.length)nextStep("Pulsa Crear los "+pending.length+" ítems pendientes. Cuando termine, recarga el calificador y verifica las escalas si lo deseas.");
+      else nextStep("Todos los ítems están creados. Puedes verificar las escalas o cerrar el asistente. La gestión de estados individuales desde GradeFlow estará disponible en una próxima versión.");
+      const doneButton=makeButton("Cerrar asistente");doneButton.addEventListener("click",()=>evaluationDialog.close());if(canPrepare&&!ambiguous&&!pending.length)setup.append(doneButton);
       if(navs.length){const link=create("a","btn btn-outline-secondary","Abrir configuración de calificaciones");link.href=navs[0].href;link.target="_blank";link.rel="noopener noreferrer";setup.append(link);}
     }catch{if(token===evaluationToken)evaluationResult.replaceChildren(create("p","","No se ha podido comprobar el control de evaluación de forma segura."));}
   }
