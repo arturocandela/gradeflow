@@ -1,0 +1,2 @@
+const test=require("node:test"),assert=require("node:assert/strict"),{selectScale}=require("../extension/src/evaluation-setup.js");
+test("select exact existing scale dynamically",()=>{const right={value:"99",label:"No hecho / Hecho"};assert.equal(selectScale([{value:"6",label:"Hecho / No hecho"},right]),right);assert.equal(selectScale([right,{...right,value:"100"}]),null);assert.equal(selectScale([{value:"0",label:right.label}]),null);});

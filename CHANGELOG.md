@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0-beta.3.13
+- Preparación asistida de formularios nativos de categoría e ítem manual. Escala existente No hecho / Hecho, detectada por nombre. Guardado manual explícito; sin cambios de ponderación.
+
+
 ## 0.3.0-beta.3.12 — desarrollo
 
 - Asistente de diagnóstico de control de evaluación: inventario de categoría GradeFlow e ítems GF por instrumento, identificación de ausencias y ambigüedades.

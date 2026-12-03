@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.12";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.13";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -559,7 +559,7 @@
   const evaluationClose=makeButton("Cerrar");
   const evaluationActions=create("div","gf-curriculum-actions");
   evaluationActions.append(evaluationRefresh,evaluationClose);
-  evaluationDialog.append(create("h2","","Asistente de control de evaluación"),create("p","","Paso 1: comprobar la estructura de Moodle. Se utiliza un ítem GF por categoría del modelo, con estados individuales NO / SI. Esta comprobación no crea ni modifica nada."),evaluationActions,evaluationResult);
+  evaluationDialog.append(create("h2","","Asistente de control de evaluación"),create("p","","Comprueba la estructura y prepara los formularios nativos de Moodle. Se utiliza un ítem GF por instrumento con la escala No hecho / Hecho."),evaluationActions,evaluationResult);
   document.body.append(evaluationDialog);
   let evaluationToken=0;
   function categoryNativeId(cell){
@@ -595,18 +595,29 @@
         const later=cats.some(c=>c.row===root.row&&c.start>=root.end);
         cat.append(create("p","",later?"Hay otras categorías después de GradeFlow. No se moverá automáticamente.":"No se observan otras categorías del mismo nivel después de GradeFlow."));
       }
-      section("2. Escala GF-Avaluat (NO,SI)","Pendiente de verificar en la configuración de Moodle. El nombre del ítem o el valor visible no demuestran el tipo ni los valores de la escala.");
-      section("3. Exclusión de la nota del curso","Pendiente de verificar. Antes de crear o editar cualquier ítem, hay que comprobar que la categoría de control no contribuye a ninguna agregación o fórmula de calificación. Ocultarla no basta.");
+      section("2. Escala No hecho / Hecho","Se reutilizará la escala existente, identificada por su nombre en el formulario. No se crean escalas nuevas.");
+      section("3. Exclusión de la nota del curso","Responsabilidad del docente: comprobar que GradeFlow no contribuye a la nota del curso. El asistente no modifica ponderaciones ni agregaciones. Una categoría contenedora por sí sola no garantiza la exclusión.");
+      function nativeFormLink(kind,code,label){
+        const url=new URL(location.href);
+        url.pathname=url.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/"+kind+".php");
+        url.search="";url.searchParams.set("courseid",courseId);
+        const fragment=new URLSearchParams({"gf-setup":"1",course:courseId,kind});
+        if(code)fragment.set("code",code);
+        url.hash=fragment.toString();
+        const link=create("a","btn btn-outline-primary btn-sm",label);link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";return link;
+      }
+      if(report.categoryStatus==="not-found")cat.append(nativeFormLink("category",null,"Preparar creación de GradeFlow"));
+      const canPrepare=root&&root.id&&report.categoryStatus==="found";
       const list=section("4. Ítems de control",report.rows.filter(r=>r.status==="found").length+" de "+report.rows.length+" encontrados por nombre y ubicación. La escala todavía no está verificada.");
       for(const row of report.rows){
         const line=create("div","gf-evaluation-item");
         const detail=row.status==="found"?"Encontrado · escala pendiente":row.status==="category-pending"?"Primero identifica la categoría GradeFlow":row.status==="ambiguous"?"Coincidencia ambigua o fuera de GradeFlow · revisar":"No aparece en el informe · comprobar antes de crear";
-        line.append(create("strong","",row.name),create("span","",detail));list.append(line);
+        line.append(create("strong","",row.name),create("span","",detail));if(canPrepare&&row.status==="not-found")line.append(nativeFormLink("item",row.code,"Preparar ítem"));list.append(line);
       }
       const navs=Array.from(document.querySelectorAll('a[href]')).filter(a=>{
         try{const u=new URL(a.href,location.href);return u.origin===location.origin&&u.pathname===location.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/index.php")&&u.searchParams.get("id")===courseId&&[...u.searchParams.keys()].every(k=>k==="id");}catch{return false;}
       });
-      const setup=section("5. Siguiente paso","Abre la configuración del libro de calificaciones para comprobar la escala y la exclusión de la nota. La creación y edición desde el asistente estarán disponibles solo después de verificar estas condiciones.");
+      const setup=section("5. Siguiente paso","Abre el formulario, pulsa Preparar formulario GradeFlow y revisa los campos. Guarda con el botón de Moodle. Recarga el calificador antes de preparar más elementos, para evitar duplicados. Comprueba la exclusión de la nota antes de introducir estados.");
       if(navs.length){const link=create("a","btn btn-outline-secondary","Abrir configuración de calificaciones");link.href=navs[0].href;link.target="_blank";link.rel="noopener noreferrer";setup.append(link);}
     }catch{if(token===evaluationToken)evaluationResult.replaceChildren(create("p","","No se ha podido comprobar el control de evaluación de forma segura."));}
   }
