@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.10";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.11";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -475,12 +475,14 @@
       const paint=(cell,ra)=>{cell.style.setProperty("--gf-ra-accent",colors[(Number(ra.slice(2))-1)%colors.length]);cell.dataset.ra=ra;};
       for(const r of model.totals){
         const th=create("th","gf-ra-heading");th.scope="col";paint(th,r.ra);
-        const fold=makeButton((raExpanded.has(r.ra)?"− ":"+ ")+r.ra,"gf-ra-toggle");
+        const fold=makeButton(raExpanded.has(r.ra)?"−":"+","gf-ra-toggle");
+        fold.title="Mostrar u ocultar las categorías de "+r.ra;
+        fold.setAttribute("aria-label","Mostrar u ocultar las categorías de "+r.ra);
         fold.setAttribute("aria-expanded",String(raExpanded.has(r.ra)));
-        fold.addEventListener("click",()=>{const open=!raExpanded.has(r.ra);if(open)raExpanded.add(r.ra);else raExpanded.delete(r.ra);fold.textContent=(open?"− ":"+ ")+r.ra;fold.setAttribute("aria-expanded",String(open));for(const cell of out.querySelectorAll("td[data-ra]"))if(cell.dataset.ra===r.ra)cell.classList.toggle("gf-ra-expanded",open);});
-        th.append(fold,create("small","",r.weight/100+"%"));tr.append(th);
+        fold.addEventListener("click",()=>{const open=!raExpanded.has(r.ra);if(open)raExpanded.add(r.ra);else raExpanded.delete(r.ra);fold.textContent=open?"−":"+";fold.setAttribute("aria-expanded",String(open));for(const cell of out.querySelectorAll("td[data-ra]"))if(cell.dataset.ra===r.ra)cell.classList.toggle("gf-ra-expanded",open);});
+        const heading=create("div","gf-ra-heading-label");heading.append(fold,create("span","",r.ra));th.append(heading,create("small","",r.weight/100+"%"));tr.append(th);
       }
-      for(const label of ["Progreso comparable","Provisional *"]){const th=create("th","",label);th.scope="col";tr.append(th);}
+      for(const label of ["Peso calificado","Nota provisional"]){const th=create("th","",label);th.scope="col";tr.append(th);}
       thead.append(tr);out.append(thead);
       const tbody=create("tbody");let count=0;
       const byRow=new Map();
@@ -504,7 +506,7 @@
         for(const ra of curriculum.raSummary(model.rows,values)){
           known+=ra.known;weighted+=ra.weighted;
           const td=create("td","gf-ra-cell"+(raExpanded.has(ra.ra)?" gf-ra-expanded":""));paint(td,ra.ra);
-          if(ra.estimate!==null)td.append(create("strong","gf-ra-estimate",ra.estimate.toFixed(2).replace(".",",")+"*"));
+          if(ra.estimate!==null)td.append(create("strong","gf-ra-estimate",ra.estimate.toFixed(2).replace(".",",")));
           else td.append(create("strong","gf-ra-estimate gf-ra-unknown","—"));
           const details=create("div","gf-ra-details");
           for(const item of ra.items){
@@ -516,13 +518,17 @@
           td.append(details);rowOut.append(td);
         }
         const progress=create("td","gf-ra-progress", (known/100).toFixed(1).replace(".",",")+"%");
-        progress.title="Peso de categorías con nota numérica y escala 0–10 comprobada; no certifica que la evaluación esté finalizada.";
+        progress.title="Peso de categorías con nota numérica y escala 0–10 explícita o asumida. No indica que la evaluación haya finalizado.";
         const meter=create("progress");meter.max=10000;meter.value=known;progress.append(meter);
-        rowOut.append(progress,create("td","gf-ra-provisional",known?(weighted/known).toFixed(2).replace(".",",")+"*":"—"));
+        const raw=known?weighted/known:null;
+        const rounded=curriculum.roundFinal(raw);
+        const provisional=create("td","gf-ra-provisional",rounded===null?"—":String(rounded));
+        if(raw!==null)provisional.title="Media ponderada sin redondear: "+raw.toFixed(4).replace(".",",")+". Entre 4 y menos de 5 se trunca; en los demás casos se redondea.";
+        rowOut.append(progress,provisional);
         tbody.append(rowOut);count++;
       }
       out.append(tbody);raGrid.append(out);
-      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados. * Estimaciones locales, no oficiales: RA completo solo con todas sus notas comparables; provisional ponderada sobre el peso comparable disponible. — sin datos suficientes. El progreso no acredita evaluación finalizada. Escala: "+(confirmedScale?"0–10 por defecto si faltan metadatos":"solo escalas explícitas 0–10")+".";
+      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados. Notas RA y provisional calculadas por GradeFlow, no oficiales. Peso calificado: porcentaje del módulo con nota numérica comparable. — sin datos suficientes. Escala: "+(confirmedScale?"0–10 por defecto si faltan metadatos":"solo escalas explícitas 0–10")+".";
     }catch{if(token===raRenderToken)raNotice.textContent="No se ha podido generar la vista de forma segura.";}
   }
   function closeRA(){

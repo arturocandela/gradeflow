@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.3.11 — desarrollo
+
+- Elimina asteriscos repetidos, separa botón de plegado del nombre RA y renombra progreso a Peso calificado.
+- Nota provisional entera: truncamiento de 4 a menos de 5, redondeo en el resto. Media sin redondear disponible en tooltip. No modifica Moodle.
+
+
 ## 0.3.0-beta.3.10 — desarrollo
 
 - Escala 0–10 por defecto sin confirmación previa; opción de desactivarla por curso.

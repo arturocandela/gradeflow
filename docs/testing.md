@@ -182,3 +182,7 @@ Probar cambio SA/RA, cierre, filtros, plegado RA, escala explícita/incompatible
 ## 0.3.0-beta.3.10
 
 Verificar cálculo con escala ausente sin interacción previa, desactivar y reactivar supuesto, conservar elección tras editar modelo y recargar, respetar escalas incompatibles y rechazar notas superiores a 10. Pendiente de validación en Aules.
+
+## 0.3.0-beta.3.11
+
+Comprobar provisional 3.5→4, 4.49→4, 4.99→4, 5→5, 5.5→6, 9.5→10, ausencia de datos y notas RA sin redondeo entero. Verificar plegado independiente y aclaración de peso calificado. Validación en Aules pendiente.

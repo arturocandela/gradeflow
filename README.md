@@ -2,7 +2,7 @@
 
 > A better gradebook experience for Moodle.
 
-**Rama de desarrollo: v0.3.0-beta.3.10 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
+**Rama de desarrollo: v0.3.0-beta.3.11 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
 
 ## Funciones disponibles
 
@@ -75,3 +75,5 @@ Exportar e importar configuración local JSON versionada (modelo curricular, pre
 Beta 3.9 integra la vista RA en el informe, con columnas plegables y progreso comparable. El docente puede confirmar explícitamente una escala 0–10 si faltan metadatos; se revoca al cambiar modelo o vínculos. La nota provisional no es oficial.
 
 Beta 3.10: escala 0–10 por defecto cuando no hay metadatos. Puede desactivarse por curso; los metadatos explícitos incompatibles prevalecen.
+
+Beta 3.11: la nota provisional se presenta como entero, truncando valores entre 4 inclusive y 5 exclusivo; en los demás casos se redondea al entero más próximo. Los RA conservan dos decimales. Peso calificado no equivale a evaluación finalizada.

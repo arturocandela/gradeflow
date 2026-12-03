@@ -91,6 +91,11 @@
     }
     return result;
   }
-  const api=Object.freeze({validate,parse,serialize,bindings,suggestedBindings,cleanBindings,numericGrade,raSummary});
+  // Apply rounding only to the final provisional grade, not intermediate RAs.
+  function roundFinal(value){
+    if(typeof value!=="number"||!Number.isFinite(value)||value<0||value>10)return null;
+    return value>=4&&value<5?Math.trunc(value):Math.round(value);
+  }
+  const api=Object.freeze({validate,parse,serialize,bindings,suggestedBindings,cleanBindings,numericGrade,raSummary,roundFinal});
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowCurriculum=api;
 })(globalThis);

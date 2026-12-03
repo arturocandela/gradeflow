@@ -449,3 +449,8 @@ table#user-grades.gf-active th.category:has(> .gf-collapse):is(:focus-within,:ha
 .gf-ra-view .gf-ra-expanded .gf-ra-details{display:block;margin-top:.35rem;}
 .gf-ra-view .gf-ra-progress,.gf-ra-view .gf-ra-provisional{text-align:center;font-weight:600;white-space:nowrap;}
 .gf-ra-progress progress{display:block;width:4rem;height:.45rem;margin:.25rem auto 0;}
+
+/* Match the compact SA folding affordance without putting a sign in the RA name. */
+.gf-ra-heading-label{display:flex;align-items:center;justify-content:center;gap:.3rem;white-space:nowrap;}
+.gf-ra-view .gf-ra-toggle{border:1px solid currentColor;border-radius:.2rem;min-width:1.15rem;line-height:1.05rem;padding:0 .12rem;font-size:.8rem;}
+.gf-ra-view .gf-ra-provisional{font-size:1.15rem;font-variant-numeric:tabular-nums;}
