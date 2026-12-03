@@ -1,0 +1,6 @@
+const test=require("node:test"),assert=require("node:assert/strict"),store=require("../extension/src/config-store.js"),c=require("../extension/src/curriculum.js"),core=require("../extension/src/core.js");
+const model={version:3,rows:[{sa:"SA1",ra:"RA1",instrument:"PO-Q.1.1.x",weight:10000}],bindings:{"PO-Q.1.1.x":"123"}},raw=store.encode(model,true,undefined,c,core);
+test("legacy config reports update, no local data required",()=>{const r=store.inspectConfig(raw,null,c,core);assert.equal(r.needsUpdate,true);assert.equal(r.comparison,"absent");});
+test("local comparison detects differences without altering Moodle",()=>{assert.equal(store.inspectConfig(raw,{model},c,core).comparison,"equal");assert.deepEqual(store.inspectConfig(raw,{model:{...model,bindings:{}}},c,core).differences,["Vínculos"]);});
+test("stamp preserves configuration and distinguishes revision from extension version",()=>{const stamped=store.stamp(raw,raw,c,core,"2026-12-03T10:00:00Z");const r=store.inspectConfig(stamped,null,c,core);assert.equal(r.needsUpdate,false);assert.equal(r.meta.createdWith,null);assert.equal(r.meta.updatedWith,store.VERSION);assert.deepEqual(r.decoded,store.decode(raw,c,core));});
+test("future revisions rejected",()=>{const x=JSON.parse(raw);x.metadata={revision:99};assert.throws(()=>store.inspectConfig(JSON.stringify(x),null,c,core));});

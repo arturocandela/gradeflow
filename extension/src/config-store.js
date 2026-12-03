@@ -1,6 +1,7 @@
 /* Course configuration transport. Only the dedicated non-numeric manual item is writable. */
 (function(root){
 "use strict";
+const VERSION="0.4.0-beta.7", REVISION=1;
 const NAME="GF-CONFIG", norm=x=>String(x??"").trim().toLowerCase(), numeric=x=>/^[1-9]\d{0,14}$/.test(String(x??""));
 function encode(model,scale,appearance,curriculum,core,rules){
  const valid=curriculum.validate(model?.rows);
@@ -14,6 +15,7 @@ function encode(model,scale,appearance,curriculum,core,rules){
 }
 function decode(raw,curriculum,core){
  let parsed;try{parsed=JSON.parse(raw);}catch{throw Error("GF-CONFIG no contiene JSON válido.");}
+ if(parsed?.metadata?.revision>REVISION)throw Error("Configuración más reciente que esta extensión. Actualiza GradeFlow.");
  if(parsed?.schema!==1||parsed.curriculum?.version!==3||typeof parsed.evaluation?.assumeScale010!=="boolean")throw Error("Versión de configuración no compatible.");
  if(parsed.evaluation.capFailedRA!==undefined&&typeof parsed.evaluation.capFailedRA!=="boolean")throw Error("Regla de evaluación no válida.");
  return JSON.parse(encode(parsed.curriculum,parsed.evaluation.assumeScale010,parsed.appearance,curriculum,core,parsed.evaluation));
@@ -139,6 +141,33 @@ function importBackup(text,target,candidates,curriculum,core){
  config.curriculum.bindings=bindings;
  return {config,same,linked:Object.values(bindings).filter(Boolean).length,total:new Set(rows.map(r=>r.instrument)).size};
 }
-const api=Object.freeze({encode,decode,client,exportBackup,importBackup});
+function inspectConfig(raw,local,curriculum,core){
+ const decoded=decode(raw,curriculum,core),parsed=JSON.parse(raw),meta=parsed.metadata;
+ if(meta!==undefined&&(!meta||!Number.isInteger(meta.revision)||meta.revision<1||typeof meta.updatedWith!=="string"||typeof meta.updatedAt!=="string"||!Number.isFinite(Date.parse(meta.updatedAt))))throw Error("Metadatos de configuración no válidos.");
+ if(meta?.revision>REVISION)throw Error("Configuración creada con una revisión más reciente. Actualiza GradeFlow.");
+ const needsUpdate=!meta||meta.revision<REVISION||typeof parsed.evaluation.capFailedRA!=="boolean";
+ let comparison="absent",differences=[];
+ if(local?.model!==undefined){
+   try{
+     if(!curriculum.validate(local.model?.rows).ok)throw Error("Modelo local no válido");
+     const l=JSON.parse(encode(local.model,local.scale,local.appearance,curriculum,core,local.rules));
+     const canonical=v=>JSON.stringify(v,(_k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+     const normalizedRows=v=>v.slice().sort((a,b)=>canonical(a).localeCompare(canonical(b)));
+     if(canonical(normalizedRows(l.curriculum.rows))!==canonical(normalizedRows(decoded.curriculum.rows)))differences.push("Modelo y pesos");
+     if(canonical(l.curriculum.bindings)!==canonical(decoded.curriculum.bindings))differences.push("Vínculos");
+     if(local.scale!==undefined&&l.evaluation.assumeScale010!==decoded.evaluation.assumeScale010)differences.push("Escala 0–10");
+     if(local.rules!==undefined&&l.evaluation.capFailedRA!==decoded.evaluation.capFailedRA)differences.push("Reglas");
+     if(local.appearance!==undefined&&canonical(l.appearance)!==canonical(decoded.appearance))differences.push("Apariencia (preferencia local global)");
+     comparison=differences.length?"different":"equal";
+   }catch{comparison="invalid";}
+ }
+ return {decoded,meta:meta||null,needsUpdate,comparison,differences};
+}
+function stamp(raw,previous,curriculum,core,now=new Date().toISOString()){
+ const config=decode(raw,curriculum,core);
+ const old=previous?inspectConfig(previous,null,curriculum,core).meta:null;
+ return JSON.stringify({...config,metadata:{revision:REVISION,createdWith:old?.createdWith??null,updatedWith:VERSION,updatedAt:now,...(!previous?{createdWith:VERSION}:{})}});
+}
+const api=Object.freeze({encode,decode,client,exportBackup,importBackup,inspectConfig,stamp,VERSION,REVISION});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowConfigStore=api;
 })(globalThis);

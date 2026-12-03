@@ -105,3 +105,5 @@ Beta 0.4.0-beta.1: progreso conjunto y nota orientativa normalizada por peso eva
 Consulta [CHANGELOG.md](CHANGELOG.md) y las [normas de mantenimiento](docs/changelog.md).
 
 0.4.0-beta.6: Vista → Copias JSON permite exportar GF-CONFIG e importar una copia validada con revisión de vínculos. No exporta notas ni estados individuales. La categoría GradeFlow debe existir en destino.
+
+0.4.0-beta.7: el indicador Moodle abre el diagnóstico de configuración y ofrece actualizar el formato si procede. La comparación local no realiza sincronización automática.

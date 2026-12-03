@@ -6,6 +6,21 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.4.0-beta.7] - 2026-12-03
+
+### Added
+
+- Indicador de estado de Moodle y diagnóstico de GF-CONFIG: versión instalada, revisión de formato, último guardado, vínculos reconocidos y comparación con la configuración local anterior.
+- Actualización explícita y verificada de metadatos, sin sustituir el contenido de Moodle por la copia local. Las configuraciones nuevas y los guardados posteriores incluyen metadatos de versión.
+
+### Security
+
+- Rechaza revisiones futuras y no sobrescribe automáticamente configuraciones discrepantes. La revisión de formato no equivale a una versión nueva de la extensión.
+
+### Validation
+
+- En la beta.6 el usuario ejecutó 51 pruebas unitarias, todas superadas. La beta.7 añade pruebas de diagnóstico pendientes de ejecución e integración real.
+
 ## [0.4.0-beta.6] - 2026-12-03
 
 ### Added
@@ -294,7 +309,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 - Primer prototipo visual reversible de GradeFlow para el calificador.
 
 [Unreleased]: https://github.com/arturocandela/gradeflow/compare/main...main
-[0.4.0-beta.6]: https://github.com/arturocandela/gradeflow/compare/da582526f8369b484f5ca838c114ef9e361d50f3...main
+[0.4.0-beta.7]: https://github.com/arturocandela/gradeflow/compare/b4c21826315f6a0d6e0b52a7b127d541970fd083...main
+[0.4.0-beta.6]: https://github.com/arturocandela/gradeflow/compare/da582526f8369b484f5ca838c114ef9e361d50f3...b4c21826315f6a0d6e0b52a7b127d541970fd083
 [0.4.0-beta.5]: https://github.com/arturocandela/gradeflow/compare/154142ee4b9b00023fff69100c2a8b1c8873ef61...da582526f8369b484f5ca838c114ef9e361d50f3
 [0.4.0-beta.4]: https://github.com/arturocandela/gradeflow/compare/f38e8b29ac6043e0a6b311a26cd1459bd55cb2b7...154142ee4b9b00023fff69100c2a8b1c8873ef61
 [0.4.0-beta.3]: https://github.com/arturocandela/gradeflow/compare/5f7cd8b7d2b2a6e23725c826ff1a6f4648035cac...f38e8b29ac6043e0a6b311a26cd1459bd55cb2b7
