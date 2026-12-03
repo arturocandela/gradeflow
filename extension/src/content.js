@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.5";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.6";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -1061,7 +1061,80 @@
   configButton.addEventListener("click",()=>{if(!active||!curriculumKey||configDialog.open)return;appearance.open=false;configDialog.showModal();checkConfig();});
   configCheck.addEventListener("click",()=>checkConfig());
   configCreate.addEventListener("click",()=>checkConfig(true));
-  appearancePanel.append(curriculumButton,evaluationButton,finishEvaluation,configButton,rulesButton);
+  const backupButton=makeButton("Copias JSON");
+  const backupDialog=create("dialog","gf-curriculum-dialog");
+  const backupStatus=create("p","","");
+  const backupExport=makeButton("Exportar configuración JSON");
+  const backupImport=makeButton("Seleccionar archivo JSON");
+  const backupApply=makeButton("Importar en Moodle","btn btn-primary");backupApply.hidden=true;
+  const backupClose=makeButton("Cerrar");
+  const backupFile=create("input");backupFile.type="file";backupFile.accept=".json,application/json";backupFile.hidden=true;
+  const backupPreview=create("div","");
+  backupDialog.append(create("h2","","Copias de configuración JSON"),create("p","","Exporta o reutiliza el modelo curricular, vínculos, reglas y apariencia. No incluye notas ni estados individuales. La importación sustituye únicamente GF-CONFIG tras revisar y confirmar."),backupStatus,backupExport,backupImport,backupFile,backupPreview,backupApply,backupClose);
+  document.body.append(backupDialog);
+  let backupDraft=null,backupBusy=false,backupToken=0;
+  const backupSource=()=>({origin:location.origin,path:location.pathname,course:courseId});
+  function resetBackup(){backupToken++;backupDraft=null;backupApply.hidden=true;backupPreview.replaceChildren();backupFile.value="";}
+  backupClose.addEventListener("click",()=>backupDialog.close());
+  backupDialog.addEventListener("close",resetBackup);
+  backupButton.addEventListener("click",()=>{
+    if(!active||!curriculumKey||backupDialog.open||backupBusy)return;
+    appearance.open=false;resetBackup();backupStatus.textContent="Selecciona una operación.";backupDialog.showModal();
+  });
+  backupExport.addEventListener("click",async()=>{
+    if(backupBusy||!active||!backupDialog.open)return;
+    backupBusy=true;backupExport.disabled=true;
+    try{
+      const store=globalThis.GradeFlowConfigStore,client=store.client(location.href,courseId),found=await client.read();
+      if(!found.exists)throw Error("Traslada primero la configuración a Moodle.");
+      const text=store.exportBackup(found.raw,backupSource(),curriculum,core);
+      if(!backupDialog.open||!active)return;
+      const objectURL=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+      const link=create("a");link.href=objectURL;link.download="gradeflow-curso-"+courseId+".json";
+      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectURL),1000);
+      backupStatus.textContent="Copia JSON preparada desde la configuración actual de Moodle.";
+    }catch(e){backupStatus.textContent=String(e.message||"No se pudo exportar.");}
+    finally{backupBusy=false;backupExport.disabled=false;}
+  });
+  backupImport.addEventListener("click",()=>{if(!backupBusy&&active&&backupDialog.open)backupFile.click();});
+  backupFile.addEventListener("change",async()=>{
+    const file=backupFile.files?.[0];resetBackup();if(!file||backupBusy)return;
+    const token=backupToken;
+    try{
+      if(file.size>262144)throw Error("Archivo demasiado grande (máximo 256 KiB).");
+      const store=globalThis.GradeFlowConfigStore;
+      const result=store.importBackup(await file.text(),backupSource(),gradeItemCandidates(),curriculum,core);
+      if(token!==backupToken||!backupDialog.open||!active)return;
+      const client=store.client(location.href,courseId),found=await client.read();
+      if(token!==backupToken||!backupDialog.open||!active)return;
+      backupDraft={result,found};
+      backupPreview.append(create("p","",result.same?"Copia del mismo curso. Se conservan únicamente los vínculos cuyo ID y código coinciden.":"Copia de otro curso. Se descartan los IDs de origen y se proponen coincidencias únicas de código en este curso."),create("p","",result.config.curriculum.rows.length+" relaciones · "+result.linked+"/"+result.total+" instrumentos vinculados · pesos 100%."),create("p","",found.exists?"Se sustituirá la configuración GF-CONFIG existente. Exporta una copia antes si deseas conservarla.":"Se creará GF-CONFIG dentro de la categoría GradeFlow existente."),create("p","","También se importarán las reglas de evaluación y la apariencia. Los controles GF, las notas y las categorías existentes no se modificarán."));
+      const missing=[...new Set(result.config.curriculum.rows.map(r=>r.instrument))].filter(code=>!result.config.curriculum.bindings[code]);
+      if(missing.length)backupPreview.append(create("p","","Sin vínculo: "+missing.join(", ")+". Revisa Modelo RA después de importar."));
+      backupStatus.textContent="Archivo válido. Revisa antes de importar.";backupApply.hidden=false;
+    }catch(e){if(token===backupToken)backupStatus.textContent=String(e.message||"No se pudo leer la copia.");}
+  });
+  backupApply.addEventListener("click",async()=>{
+    if(backupBusy||!backupDraft||!backupDialog.open||!active)return;
+    if(!confirm("¿Importar el modelo, vínculos, reglas y apariencia en GF-CONFIG? No se modificarán notas ni estados individuales."))return;
+    const draft=backupDraft;
+    backupBusy=true;backupApply.disabled=true;backupImport.disabled=true;backupExport.disabled=true;
+    const job=configWriteQueue.then(async()=>{
+      if(!active||!backupDialog.open||draft!==backupDraft)throw Error("Importación cancelada.");
+      const store=globalThis.GradeFlowConfigStore,client=store.client(location.href,courseId),d=draft.result.config;
+      const raw=store.encode(d.curriculum,d.evaluation.assumeScale010,d.appearance,curriculum,core,d.evaluation);
+      if(draft.found.exists)await client.update(raw,draft.found.raw);
+      else await client.create(raw);
+      configSnapshotPromise=null;
+    });
+    configWriteQueue=job.catch(()=>{});
+    try{
+      await job;resetBackup();backupStatus.textContent="Configuración importada y verificada en Moodle. Recarga el calificador y revisa los vínculos y el asistente de evaluación.";
+      const reload=makeButton("Recargar calificador");reload.addEventListener("click",()=>location.reload());backupPreview.append(reload);
+    }catch(e){configSnapshotPromise=null;backupStatus.textContent=String(e.message||"No se pudo importar.")+" Comprueba Moodle antes de repetir.";resetBackup();}
+    finally{backupBusy=false;backupApply.disabled=false;backupImport.disabled=false;backupExport.disabled=false;}
+  });
+  appearancePanel.append(curriculumButton,evaluationButton,finishEvaluation,configButton,rulesButton,backupButton);
   appearance.append(appearanceSummary, appearancePanel);
   tools.append(label, groupSlot, nav, count, density, email, expand, raViewButton, appearance, filters);
   bar.append(button, status, tools);
@@ -1821,7 +1894,7 @@
     else {
       restoreGroup(); filters.open = false; appearance.open = false;
       if(curriculumDialog.open)curriculumDialog.close();
-      if(evaluationDialog.open)evaluationDialog.close();if(finishDialog.open)finishDialog.close();if(configDialog.open)configDialog.close();if(rulesDialog.open)rulesDialog.close();
+      if(evaluationDialog.open)evaluationDialog.close();if(finishDialog.open)finishDialog.close();if(configDialog.open)configDialog.close();if(rulesDialog.open)rulesDialog.close();if(backupDialog.open)backupDialog.close();
       closeRA();
       restoreNames();
       restoreRowFocus();

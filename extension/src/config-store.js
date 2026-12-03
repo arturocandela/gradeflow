@@ -113,6 +113,32 @@ function client(locationURL,course){
  }
  return {read,create,update,visibility,hide};
 }
-const api=Object.freeze({encode,decode,client});
+// Portable backups never include student records or session data.
+function exportBackup(raw,source,curriculum,core){
+ const config=decode(raw,curriculum,core);
+ if(!numeric(source.course)||typeof source.origin!=="string"||typeof source.path!=="string")throw Error("Origen no válido.");
+ return JSON.stringify({format:"gradeflow-backup",version:1,source:{origin:source.origin,path:source.path,course:source.course},config},null,2);
+}
+function importBackup(text,target,candidates,curriculum,core){
+ if(typeof text!=="string"||text.length>262144)throw Error("Archivo demasiado grande.");
+ let file;try{file=JSON.parse(text);}catch{throw Error("JSON no válido.");}
+ if(file?.format!=="gradeflow-backup"||file.version!==1)throw Error("Formato de copia no compatible.");
+ const config=decode(JSON.stringify(file.config),curriculum,core);
+ const same=file.source?.origin===target.origin&&file.source?.path===target.path&&file.source?.course===target.course;
+ const rows=config.curriculum.rows,bindings={},used=new Set();
+ const unique=candidates.filter(c=>numeric(c.id)&&candidates.filter(d=>d.id===c.id).length===1);
+ for(const code of new Set(rows.map(r=>r.instrument))){
+   const saved=config.curriculum.bindings[code];
+   if(same&&Object.hasOwn(config.curriculum.bindings,code)&&saved===""){bindings[code]="";continue;}
+   // Even same-course IDs must still identify the same instrument code.
+   const exact=unique.filter(c=>c.code===code&&!used.has(c.id));
+   const chosen=same&&saved?exact.find(c=>c.id===saved):undefined;
+   const match=chosen||(!same&&exact.length===1?exact[0]:null);
+   if(match){bindings[code]=match.id;used.add(match.id);}
+ }
+ config.curriculum.bindings=bindings;
+ return {config,same,linked:Object.values(bindings).filter(Boolean).length,total:new Set(rows.map(r=>r.instrument)).size};
+}
+const api=Object.freeze({encode,decode,client,exportBackup,importBackup});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowConfigStore=api;
 })(globalThis);

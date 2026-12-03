@@ -6,6 +6,17 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.4.0-beta.6] - 2026-12-03
+
+### Added
+
+- Copias JSON de la configuración de Moodle desde Vista → Copias JSON, con revisión previa e importación explícita de currículo, vínculos, reglas y apariencia.
+- Reutilización entre cursos: descarta identificadores del curso de origen y propone coincidencias únicas de código en el destino. En el mismo curso verifica ID y código; los vínculos dudosos quedan pendientes.
+
+### Security
+
+- Las copias no contienen notas, estados individuales, alumnado ni credenciales. La importación solo escribe GF-CONFIG y verifica el contenido recuperado; conserva el control de cambios concurrentes.
+
 ## [0.4.0-beta.5] - 2026-12-03
 
 ### Added
@@ -282,7 +293,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - Primer prototipo visual reversible de GradeFlow para el calificador.
 
-[Unreleased]: https://github.com/arturocandela/gradeflow/compare/da582526f8369b484f5ca838c114ef9e361d50f3...main
+[Unreleased]: https://github.com/arturocandela/gradeflow/compare/main...main
+[0.4.0-beta.6]: https://github.com/arturocandela/gradeflow/compare/da582526f8369b484f5ca838c114ef9e361d50f3...main
 [0.4.0-beta.5]: https://github.com/arturocandela/gradeflow/compare/154142ee4b9b00023fff69100c2a8b1c8873ef61...da582526f8369b484f5ca838c114ef9e361d50f3
 [0.4.0-beta.4]: https://github.com/arturocandela/gradeflow/compare/f38e8b29ac6043e0a6b311a26cd1459bd55cb2b7...154142ee4b9b00023fff69100c2a8b1c8873ef61
 [0.4.0-beta.3]: https://github.com/arturocandela/gradeflow/compare/5f7cd8b7d2b2a6e23725c826ff1a6f4648035cac...f38e8b29ac6043e0a6b311a26cd1459bd55cb2b7
