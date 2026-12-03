@@ -178,3 +178,7 @@ Verificar coincidencia única, duplicados, vínculo previo, elección vacía, im
 ## 0.3.0-beta.3.9
 
 Probar cambio SA/RA, cierre, filtros, plegado RA, escala explícita/incompatible/ausente, confirmación y revocación, cero real, valores faltantes, cambio de modelo y progreso ponderado. Verificar que la tabla original se restaura y no se persisten notas. Pendiente de integración en Aules.
+
+## 0.3.0-beta.3.10
+
+Verificar cálculo con escala ausente sin interacción previa, desactivar y reactivar supuesto, conservar elección tras editar modelo y recargar, respetar escalas incompatibles y rechazar notas superiores a 10. Pendiente de validación en Aules.

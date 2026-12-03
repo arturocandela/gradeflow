@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-beta.3.10 — desarrollo
+
+- Escala 0–10 por defecto sin confirmación previa; opción de desactivarla por curso.
+- Conserva la preferencia al editar el modelo y los vínculos. No invalida metadatos explícitos ni admite valores fuera de rango.
+
+
 ## 0.3.0-beta.3.9 — desarrollo
 
 - Vista RA integrada, totales compactos y detalles desplegables por RA.

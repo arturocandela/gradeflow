@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.9";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.10";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -360,7 +360,7 @@
     const next=curriculum.cleanBindings(storedModel.rows,draft,gradeItemCandidates());
     if(!next){bindingStatus.textContent="Hay vínculos duplicados o elementos no disponibles. Revísalos.";return;}
     try{
-      await chrome.storage.local.remove(scaleKey);await chrome.storage.local.set({[curriculumKey]:{version:3,rows:storedModel.rows,bindings:Object.fromEntries([...bindingInputs].map(([code,select])=>[code,next[code]||""]))}});
+      await chrome.storage.local.set({[curriculumKey]:{version:3,rows:storedModel.rows,bindings:Object.fromEntries([...bindingInputs].map(([code,select])=>[code,next[code]||""]))}});
       savedBindings=Object.fromEntries([...bindingInputs].map(([code,select])=>[code,next[code]||""]));renderBindings();bindingStatus.textContent+=" Vínculos guardados.";
     }catch{bindingStatus.textContent="No se han podido guardar los vínculos.";}
   });
@@ -392,7 +392,7 @@
     if(graphical)syncEditorText();const result=showCurriculum();if(!result.ok||!curriculumKey)return;
     try{const source=pendingImportBindings||savedBindings;const next=Object.fromEntries([...new Set(result.rows.map(r=>r.instrument))].filter(code=>typeof source[code]==="string"&&(source[code]===""||/^[1-9]\d{0,14}$/.test(source[code]))).map(code=>[code,source[code]]));
       if(pendingImportBindings){const verified=curriculum.cleanBindings(result.rows,next,gradeItemCandidates());if(!verified){curriculumSummary.textContent="Revisa los vínculos de la importación antes de guardar.";return;}}
-      await chrome.storage.local.remove(scaleKey);await chrome.storage.local.set({[curriculumKey]:{version:3,rows:result.rows,bindings:next}});pendingImportBindings=null;storedModel=result;savedBindings=next;renderBindings();curriculumSummary.textContent+=" · Modelo guardado.";}
+      await chrome.storage.local.set({[curriculumKey]:{version:3,rows:result.rows,bindings:next}});pendingImportBindings=null;storedModel=result;savedBindings=next;renderBindings();curriculumSummary.textContent+=" · Modelo guardado.";}
     catch{curriculumSummary.textContent="No se ha podido guardar el modelo.";}
   });
   curriculumDelete.addEventListener("click",async()=>{
@@ -407,12 +407,12 @@
   const raDialog=create("section","gf-ra-view");raDialog.hidden=true;
   const raExpanded=new Set();
   const scaleKey=curriculumKey?curriculumKey+":scale-confirmed":null;
-  let confirmedScale=false;
+  let confirmedScale=true;
   const raNotice=create("p","gf-ra-notice");
   raNotice.setAttribute("role","status");
   const raGrid=create("div","gf-ra-grid");
   const raClose=makeButton("Volver a vista SA");
-  const raScale=makeButton("Confirmar escala 0–10");
+  const raScale=makeButton("Escala 0–10 por defecto: activada");
   const raRefresh=makeButton("Actualizar vista");
   const raActions=create("div","gf-curriculum-actions");
   raActions.append(raRefresh,raScale,raClose);
@@ -451,7 +451,7 @@
     try{
       const data=await chrome.storage.local.get([curriculumKey,scaleKey]);
       if(token!==raRenderToken||!active||raDialog.hidden)return;
-      confirmedScale=data[scaleKey]===true;raScale.textContent=confirmedScale?"Revocar confirmación 0–10":"Confirmar escala 0–10";
+      confirmedScale=data[scaleKey]!==false;raScale.textContent=confirmedScale?"Escala 0–10 por defecto: activada":"Escala 0–10 por defecto: desactivada";
       const saved=data[curriculumKey],model=curriculum.validate(saved?.rows);
       if(!model.ok){raNotice.textContent="Guarda primero un modelo válido en Vista → Modelo RA.";return;}
       if(table.querySelector("tr.userrow input,tr.userrow select,tr.userrow textarea")){
@@ -522,7 +522,7 @@
         tbody.append(rowOut);count++;
       }
       out.append(tbody);raGrid.append(out);
-      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados. * Estimaciones locales, no oficiales: RA completo solo con todas sus notas comparables; provisional ponderada sobre el peso comparable disponible. — sin datos suficientes. El progreso no acredita evaluación finalizada.";
+      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados. * Estimaciones locales, no oficiales: RA completo solo con todas sus notas comparables; provisional ponderada sobre el peso comparable disponible. — sin datos suficientes. El progreso no acredita evaluación finalizada. Escala: "+(confirmedScale?"0–10 por defecto si faltan metadatos":"solo escalas explícitas 0–10")+".";
     }catch{if(token===raRenderToken)raNotice.textContent="No se ha podido generar la vista de forma segura.";}
   }
   function closeRA(){
@@ -540,8 +540,8 @@
   raScale.addEventListener("click",async()=>{
     if(!scaleKey||raDialog.hidden)return;
     const next=!confirmedScale;
-    if(next&&!confirm("Confirma que los totales de las categorías vinculadas están expresados en escala 0–10, no en porcentajes ni escalas cualitativas. GradeFlow usará esta declaración solo cuando falten metadatos de escala. No modifica Moodle. ¿Confirmar?"))return;
-    try{if(next)await chrome.storage.local.set({[scaleKey]:true});else await chrome.storage.local.remove(scaleKey);renderRA();}
+    
+    try{await chrome.storage.local.set({[scaleKey]:next});renderRA();}
     catch{raNotice.textContent="No se ha podido guardar la confirmación de escala.";}
   });
   appearancePanel.append(curriculumButton);
