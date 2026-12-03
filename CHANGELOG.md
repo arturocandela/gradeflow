@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0-beta.3.14
+- Creación directa de la categoría GradeFlow desde el asistente, tras pulsar Crear categoría. Verifica ausencia en el formulario nativo, conserva sus valores y comprueba el resultado. No reintenta automáticamente.
+
+
 ## 0.3.0-beta.3.13
 - Preparación asistida de formularios nativos de categoría e ítem manual. Escala existente No hecho / Hecho, detectada por nombre. Guardado manual explícito; sin cambios de ponderación.
 

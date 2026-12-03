@@ -81,3 +81,5 @@ Beta 3.11: la nota provisional se presenta como entero, truncando valores entre 
 Beta 3.12: Vista → Control de evaluación inicia un asistente de diagnóstico de la categoría GradeFlow y los ítems GF- por instrumento. No crea elementos ni modifica Moodle. Verificación de escala y exclusión de agregaciones pendiente.
 
 Beta 3.13: el asistente abre formularios nativos y permite rellenarlos. Reutiliza No hecho / Hecho. Guardar cambios sigue siendo una acción del docente. No modifica agregaciones ni pesos; comprobar la exclusión de GradeFlow antes de calificar.
+
+Beta 3.14: el botón Crear categoría GradeFlow envía el formulario nativo con sus valores predeterminados, comprueba previamente que no existe y verifica después el resultado. Los ítems siguen requiriendo guardado manual. No modifica pesos ni agregaciones existentes.

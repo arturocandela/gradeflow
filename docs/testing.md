@@ -191,3 +191,5 @@ Comprobar provisional 3.5→4, 4.49→4, 4.99→4, 5→5, 5.5→6, 9.5→10, aus
 Probar asistente sin modelo, sin categoría, categoría duplicada, ítems duplicados/fuera de categoría, ítems encontrados y estructura irregular. Confirmar que no se presenta la escala ni la exclusión como verificadas y no se realizan escrituras. Validación en Aules pendiente.
 
 Beta 3.13: probar enlace a formulario nuevo, preparación de categoría, creación manual, recarga del calificador, preparación de un ítem, escala exacta y padre GradeFlow, sesión caducada, escala ausente/duplicada y cancelación. Verificar que no se envía ningún formulario automáticamente y no se cambian pesos. Pendiente de prueba real.
+
+Beta 3.14: probar creación en curso sin GradeFlow, categoría existente pese a informe desactualizado, sesión caducada, respuesta de guardado inesperada, verificación posterior, doble clic y recarga. Comprobar que no cambia ninguna ponderación existente. Pendiente de validación real en Aules.

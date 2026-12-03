@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.13";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.14";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -606,7 +606,59 @@
         url.hash=fragment.toString();
         const link=create("a","btn btn-outline-primary btn-sm",label);link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";return link;
       }
-      if(report.categoryStatus==="not-found")cat.append(nativeFormLink("category",null,"Preparar creación de GradeFlow"));
+      if(report.categoryStatus==="not-found"){
+        const createCategory=makeButton("Crear categoría GradeFlow","btn btn-primary btn-sm");
+        const message=create("p","","Se creará solo la categoría contenedora, con los valores predeterminados de Moodle. No se modificarán otras categorías.");
+        cat.append(message,createCategory);
+        createCategory.addEventListener("click",async()=>{
+          if(createCategory.disabled||!active||!evaluationDialog.open)return;
+          createCategory.disabled=true;message.textContent="Comprobando el formulario nativo…";
+          let submitted=false;
+          try{
+            const url=new URL(location.href);
+            url.pathname=url.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/category.php");
+            url.search="";url.hash="";url.searchParams.set("courseid",courseId);
+            const response=await fetch(url.href,{credentials:"same-origin",cache:"no-store"});
+            const responseURL=new URL(response.url);
+            if(!response.ok||responseURL.origin!==url.origin||responseURL.pathname!==url.pathname)throw Error("No se pudo abrir el formulario de categoría.");
+            const doc=new DOMParser().parseFromString(await response.text(),"text/html");
+            const forms=Array.from(doc.querySelectorAll("form.mform")).filter(f=>f.querySelector('input[name="courseid"]')?.value===courseId);
+            if(forms.length!==1)throw Error("Formulario no reconocido.");
+            const form=forms[0];
+            const action=new URL(form.getAttribute("action")||"",url.href);
+            const field=name=>{const found=Array.from(form.elements).filter(e=>e.name===name);return found.length===1?found[0]:null;};
+            if(action.origin!==url.origin||action.pathname!==url.pathname||form.method.toLowerCase()!=="post"||field("id")?.value!=="0"||field("courseid")?.value!==courseId||!field("sesskey")?.value||field("_qf__edit_category_form")?.value!=="1")throw Error("Formulario nuevo no reconocido.");
+            const parent=field("parentcategory"),name=field("fullname"),submit=field("submitbutton");
+            if(!parent||parent.disabled||parent.tagName!=="SELECT"||!name||name.disabled||name.value.trim()||!submit||submit.disabled)throw Error("Campos de categoría no reconocidos.");
+            const existing=Array.from(parent.options).filter(o=>o.textContent.trim().toLowerCase()==="gradeflow");
+            if(existing.length){message.textContent="GradeFlow ya existe. No se ha creado otra categoría. Recarga el calificador.";return;}
+            if(!parent.options.length||parent.value!==parent.options[0].value||!/^[1-9]\d{0,14}$/.test(parent.value))throw Error("No se ha podido confirmar la categoría raíz.");
+            if(!active||!evaluationDialog.open||token!==evaluationToken)return;
+            name.value="GradeFlow";
+            const payload=new FormData(form);
+            payload.set("submitbutton",submit.value);
+            // Preserve all successful native form fields and send only to the same Moodle installation.
+            submitted=true;message.textContent="Creando la categoría en Moodle…";
+            const saved=await fetch(action.href,{method:"POST",body:new URLSearchParams(payload),credentials:"same-origin",cache:"no-store"});
+            const savedURL=new URL(saved.url);
+            const expected=url.pathname.replace(/category\.php$/,"index.php");
+            if(!saved.ok||savedURL.origin!==url.origin||savedURL.pathname!==expected||savedURL.searchParams.get("id")!==courseId)throw Error("No se ha confirmado el guardado.");
+            // Re-read the fresh creation form: the parent selector must now contain GradeFlow.
+            const check=await fetch(url.href,{credentials:"same-origin",cache:"no-store"});
+            const checkURL=new URL(check.url);
+            if(!check.ok||checkURL.origin!==url.origin||checkURL.pathname!==url.pathname)throw Error("No se ha podido verificar la categoría.");
+            const fresh=new DOMParser().parseFromString(await check.text(),"text/html");
+            const parents=Array.from(fresh.querySelectorAll('form.mform select[name="parentcategory"]'));
+            const found=parents.length===1?Array.from(parents[0].options).filter(o=>o.textContent.trim().toLowerCase()==="gradeflow"):[];
+            if(found.length!==1)throw Error("No se ha podido verificar una categoría GradeFlow única.");
+            message.textContent="Categoría GradeFlow creada y verificada. Recarga el calificador para continuar con los ítems.";
+            const reload=makeButton("Recargar calificador","btn btn-outline-primary btn-sm");reload.addEventListener("click",()=>location.reload());cat.append(reload);
+          }catch{
+            message.textContent=submitted?"No se ha podido confirmar el resultado. Recarga Moodle y comprueba si GradeFlow existe antes de repetir.":"No se ha podido preparar la creación automática. Puedes usar el formulario nativo.";
+            if(!submitted)cat.append(nativeFormLink("category",null,"Abrir formulario nativo"));
+          }
+        });
+      }
       const canPrepare=root&&root.id&&report.categoryStatus==="found";
       const list=section("4. Ítems de control",report.rows.filter(r=>r.status==="found").length+" de "+report.rows.length+" encontrados por nombre y ubicación. La escala todavía no está verificada.");
       for(const row of report.rows){
