@@ -31,6 +31,19 @@ function progress(rows,states){
  }
  return {done,pending,unknown};
 }
-const api=Object.freeze({inspect,readState,progress});
+// Only explicitly completed instruments participate in the provisional mark.
+// A missing comparable grade on a completed instrument is inconsistent, not zero.
+function assessedSummary(rows,states,values){
+ let weight=0,weighted=0,missing=0;
+ for(const r of rows){
+   if(states[r.instrument]!=="done")continue;
+   const v=values[r.instrument]||{},text=String(v.text??"").trim();
+   const n=/^\d{1,6}(?:[.,]\d{1,8})?$/.test(text)?Number(text.replace(",",".")):NaN;
+   if(v.min!==0||v.max!==10||!Number.isFinite(n)||n<0||n>10){missing+=r.weight;continue;}
+   weight+=r.weight;weighted+=n*r.weight;
+ }
+ return {weight,missing,estimate:weight>0&&missing===0?weighted/weight:null};
+}
+const api=Object.freeze({inspect,readState,progress,assessedSummary});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowEvaluation=api;
 })(globalThis);

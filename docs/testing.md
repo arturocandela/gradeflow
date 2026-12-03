@@ -213,3 +213,5 @@ Beta 3.22: probar Vista → Finalizar evaluación, apertura de Vista Simple de u
 Beta 3.23: verificar menú contextual de categorías vinculadas, navegación directa por ID o diálogo de respaldo, ausencia en categorías no vinculadas, indicador por página para Hecho/No hecho/vacío/mezcla, limpieza al desactivar, no duplicación ni bucle de MutationObserver, modo excepciones sin botones conjuntos. Pendiente de validación Aules.
 
 Beta 3.24: comprobar título y botón de tres puntos, mismo menú, plegado, anchura de títulos e indicador discreto sin interferir con el desplegable. Pendiente de prueba en Aules.
+
+Beta 3.25: probar dos alumnos con notas iguales y estados diferentes, cero real, RA parcialmente finalizado, todos pendientes, Hecho sin nota, escala incompatible y redondeo 4.99→4. Pendiente ejecución de pruebas e integración real.

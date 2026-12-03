@@ -89,3 +89,5 @@ Beta 3.15: creación secuencial de ítems GF con confirmación, comprobación de
 Beta 3.21: Vista RA lee estados individuales Hecho / No hecho y muestra Peso evaluado. La edición de estados desde GradeFlow está pendiente; las notas provisionales mantienen su cálculo anterior.
 
 Beta 3.22: Finalizar evaluación permite preparar conjuntamente los estados de una categoría desde Vista Simple, con excepciones individuales y guardado nativo. Solo página actual; no modifica notas reales.
+
+Beta 3.25: las estimaciones RA y provisional se calculan sobre instrumentos explícitamente finalizados (Hecho), sin tratar ausencias como cero. No modifica Moodle.

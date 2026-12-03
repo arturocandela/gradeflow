@@ -177,3 +177,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.3.0-beta.3.24
 - Mantiene visible el botón nativo de tres puntos de las categorías; tanto el título como el botón abren el mismo menú. Reserva espacio para evitar solapamientos.
+
+## 0.3.0-beta.3.25
+- Las estimaciones RA y la nota provisional utilizan solo instrumentos con evaluación finalizada. Una nota ausente o incompatible en un instrumento finalizado impide calcular el resultado afectado. Se conserva el redondeo anterior.

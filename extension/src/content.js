@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.24";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.25";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -525,17 +525,22 @@
           states[code]=evaluationCellState(entry?.cell,head.cell);
         }
         const rowOut=create("tr"),identity=create("th","",displayName);identity.scope="row";rowOut.append(identity);
-        let known=0,weighted=0;
+        let known=0;
         for(const ra of curriculum.raSummary(model.rows,values)){
-          known+=ra.known;weighted+=ra.weighted;
+          known+=ra.known;
           const td=create("td","gf-ra-cell"+(raExpanded.has(ra.ra)?" gf-ra-expanded":""));paint(td,ra.ra);
-          if(ra.estimate!==null)td.append(create("strong","gf-ra-estimate",ra.estimate.toFixed(2).replace(".",",")));
-          else td.append(create("strong","gf-ra-estimate gf-ra-unknown","—"));
-          const raProgress=globalThis.GradeFlowEvaluation.progress(model.rows.filter(r=>r.ra===ra.ra),states);
+          const raRows=model.rows.filter(r=>r.ra===ra.ra);
+          const assessed=globalThis.GradeFlowEvaluation.assessedSummary(raRows,states,values);
+          if(assessed.estimate!==null){
+            const mark=create("strong","gf-ra-estimate",assessed.estimate.toFixed(2).replace(".",","));
+            mark.title="Media de instrumentos con evaluación finalizada; "+assessed.weight/100+"% del módulo.";
+            td.append(mark);
+          }else td.append(create("strong","gf-ra-estimate gf-ra-unknown","—"));
+          const raProgress=globalThis.GradeFlowEvaluation.progress(raRows,states);
           const raTotal=raProgress.done+raProgress.pending+raProgress.unknown;
           const state=raProgress.done===raTotal&&raTotal>0?"done":raProgress.unknown===raTotal?"unknown":"pending";
-          const stateLabel=state==="done"?"Evaluado":state==="pending"?"Incompleto":"Sin estado";
-          const stateNode=create("small","gf-ra-eval gf-ra-eval-"+state,stateLabel);
+          const stateLabel=assessed.missing?"Falta nota":state==="done"?"Evaluado":state==="pending"?"Incompleto":"Sin estado";
+          const stateNode=create("small","gf-ra-eval gf-ra-eval-"+(assessed.missing?"pending":state),stateLabel);
           stateNode.title="Peso evaluado en este RA: "+(raProgress.done/100)+"% del módulo; pendiente "+(raProgress.pending/100)+"%; sin estado "+(raProgress.unknown/100)+"%.";
           td.append(stateNode);
           const details=create("div","gf-ra-details");
@@ -552,10 +557,11 @@
         const progress=create("td","gf-ra-progress", (known/100).toFixed(1).replace(".",",")+"%");
         progress.title="Peso de categorías con nota numérica y escala 0–10 explícita o asumida. No indica que la evaluación haya finalizado.";
         const meter=create("progress");meter.max=10000;meter.value=known;progress.append(meter);
-        const raw=known?weighted/known:null;
+        const assessedTotal=globalThis.GradeFlowEvaluation.assessedSummary(model.rows,states,values);
+        const raw=assessedTotal.estimate;
         const rounded=curriculum.roundFinal(raw);
         const provisional=create("td","gf-ra-provisional",rounded===null?"—":String(rounded));
-        if(raw!==null)provisional.title="Media ponderada sin redondear: "+raw.toFixed(4).replace(".",",")+". Entre 4 y menos de 5 se trunca; en los demás casos se redondea.";
+        provisional.title=assessedTotal.missing?"Hay instrumentos finalizados sin nota comparable ("+assessedTotal.missing/100+"% del módulo). Revisa las notas antes de calcular.":raw===null?"No hay instrumentos con evaluación finalizada y nota comparable.":"Media ponderada de instrumentos finalizados: "+raw.toFixed(4).replace(".",",")+"; peso "+assessedTotal.weight/100+"%. Entre 4 y menos de 5 se trunca; en los demás casos se redondea.";
         const evaluated=globalThis.GradeFlowEvaluation.progress(model.rows,states);
         const evalCell=create("td","gf-ra-progress");
         evalCell.append(create("strong","",evaluated.unknown===10000?"—":(evaluated.done/100).toFixed(1).replace(".",",")+"%"));
@@ -565,7 +571,7 @@
         tbody.append(rowOut);count++;
       }
       out.append(tbody);raGrid.append(out);
-      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados · "+controls.size+"/"+links.length+" controles de evaluación visibles. Peso evaluado: suma de los pesos de instrumentos marcados Hecho; vacío o ilegible = sin estado. Notas RA y provisional calculadas por GradeFlow, no oficiales. Peso calificado: porcentaje del módulo con nota numérica comparable. — sin datos suficientes. Escala: "+(confirmedScale?"0–10 por defecto si faltan metadatos":"solo escalas explícitas 0–10")+".";
+      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados · "+controls.size+"/"+links.length+" controles de evaluación visibles. Peso evaluado: suma de los pesos de instrumentos marcados Hecho; vacío o ilegible = sin estado. Notas RA y provisional calculadas solo con instrumentos marcados Hecho, no oficiales. Si falta una nota comparable de un instrumento finalizado, no se calcula el resultado afectado. Peso calificado: porcentaje del módulo con nota numérica comparable. — sin datos suficientes. Escala: "+(confirmedScale?"0–10 por defecto si faltan metadatos":"solo escalas explícitas 0–10")+".";
     }catch{if(token===raRenderToken)raNotice.textContent="No se ha podido generar la vista de forma segura.";}
   }
   function closeRA(){
