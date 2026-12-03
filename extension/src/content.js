@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.20";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.21";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -444,6 +444,23 @@
     const min=head.getAttribute("data-grademin"),max=head.getAttribute("data-grademax");
     return {text,status:core.gradeState(cell)||"unknown",min:min===null?(confirmedScale?0:null):curriculum.numericGrade(min),max:max===null?(confirmedScale?10:null):curriculum.numericGrade(max)};
   }
+  function evaluationColumns(grid,rows){
+    const categories=grid.entries.filter(e=>e.cell.matches("th.category")).map(e=>({...e,id:categoryNativeId(e.cell),title:headerLabel(e.cell)}));
+    const items=grid.entries.filter(e=>e.cell.matches("tr.heading th.item")&&e.end-e.start===1).map(e=>{
+      const owners=categories.filter(c=>c.row<e.row&&c.start<=e.start&&c.end>=e.end).sort((a,b)=>b.row-a.row);
+      return {entry:e,title:headerLabel(e.cell),parent:owners.length&&(!owners[1]||owners[0].row!==owners[1].row)?owners[0].id:null};
+    });
+    const report=globalThis.GradeFlowEvaluation.inspect(rows.map(r=>r.instrument),categories,items);
+    const columns=new Map();
+    for(const row of report.rows)if(row.status==="found")columns.set(row.code,row.item.entry);
+    return columns;
+  }
+  function evaluationCellState(cell,head){
+    if(!nativeReadable(cell)||!nativeReadable(head)||!cell.matches("td.grade,td.gradecell")||cell.querySelector("input,select,textarea"))return "unknown";
+    const nodes=cell.querySelectorAll(".gradevalue");
+    if(nodes.length!==1||!nativeReadable(nodes[0]))return "unknown";
+    return globalThis.GradeFlowEvaluation.readState(nodes[0].textContent);
+  }
   let raRenderToken=0;
   async function renderRA(){
     const token=++raRenderToken;
@@ -468,6 +485,7 @@
         const entry=grid.entries.find(e=>e.cell===candidate.cell&&e.end-e.start===1);
         if(entry)linked.set(b.code,entry);
       }
+      const controls=evaluationColumns(grid,model.rows);
       const out=create("table","gf-ra-table");
       const thead=create("thead"),tr=create("tr");
       const first=create("th","","Alumnado");first.scope="col";tr.append(first);
@@ -482,7 +500,7 @@
         fold.addEventListener("click",()=>{const open=!raExpanded.has(r.ra);if(open)raExpanded.add(r.ra);else raExpanded.delete(r.ra);fold.textContent=open?"−":"+";fold.setAttribute("aria-expanded",String(open));for(const cell of out.querySelectorAll("td[data-ra]"))if(cell.dataset.ra===r.ra)cell.classList.toggle("gf-ra-expanded",open);});
         const heading=create("div","gf-ra-heading-label");heading.append(fold,create("span","",r.ra));th.append(heading,create("small","",r.weight/100+"%"));tr.append(th);
       }
-      for(const label of ["Peso calificado","Nota provisional"]){const th=create("th","",label);th.scope="col";tr.append(th);}
+      for(const label of ["Peso calificado","Peso evaluado","Nota provisional"]){const th=create("th","",label);th.scope="col";tr.append(th);}
       thead.append(tr);out.append(thead);
       const tbody=create("tbody");let count=0;
       const byRow=new Map();
@@ -501,6 +519,11 @@
           const entry=entries.find(e=>e.start===head.start&&e.end===head.end);
           values[code]=readOfficialValue(entry?.cell,head.cell);
         }
+        const states=Object.create(null);
+        for(const [code,head] of controls){
+          const entry=entries.find(e=>e.start===head.start&&e.end===head.end);
+          states[code]=evaluationCellState(entry?.cell,head.cell);
+        }
         const rowOut=create("tr"),identity=create("th","",displayName);identity.scope="row";rowOut.append(identity);
         let known=0,weighted=0;
         for(const ra of curriculum.raSummary(model.rows,values)){
@@ -508,10 +531,19 @@
           const td=create("td","gf-ra-cell"+(raExpanded.has(ra.ra)?" gf-ra-expanded":""));paint(td,ra.ra);
           if(ra.estimate!==null)td.append(create("strong","gf-ra-estimate",ra.estimate.toFixed(2).replace(".",",")));
           else td.append(create("strong","gf-ra-estimate gf-ra-unknown","—"));
+          const raProgress=globalThis.GradeFlowEvaluation.progress(model.rows.filter(r=>r.ra===ra.ra),states);
+          const raTotal=raProgress.done+raProgress.pending+raProgress.unknown;
+          const state=raProgress.done===raTotal&&raTotal>0?"done":raProgress.unknown===raTotal?"unknown":"pending";
+          const stateLabel=state==="done"?"Evaluado":state==="pending"?"Incompleto":"Sin estado";
+          const stateNode=create("small","gf-ra-eval gf-ra-eval-"+state,stateLabel);
+          stateNode.title="Peso evaluado en este RA: "+(raProgress.done/100)+"% del módulo; pendiente "+(raProgress.pending/100)+"%; sin estado "+(raProgress.unknown/100)+"%.";
+          td.append(stateNode);
           const details=create("div","gf-ra-details");
           for(const item of ra.items){
             const line=create("div","gf-ra-item");
             line.append(create("span","",item.instrument),create("span","gf-ra-value"+(item.status==="pass"?" gf-ra-pass":item.status==="fail"?" gf-ra-fail":""),item.text));
+            const state=states[item.instrument]||"unknown";
+            line.append(create("span","gf-ra-eval gf-ra-eval-"+state,state==="done"?"Hecho":state==="pending"?"No hecho":"—"));
             line.title=item.weight/100+"% del módulo";
             details.append(line);
           }
@@ -524,11 +556,16 @@
         const rounded=curriculum.roundFinal(raw);
         const provisional=create("td","gf-ra-provisional",rounded===null?"—":String(rounded));
         if(raw!==null)provisional.title="Media ponderada sin redondear: "+raw.toFixed(4).replace(".",",")+". Entre 4 y menos de 5 se trunca; en los demás casos se redondea.";
-        rowOut.append(progress,provisional);
+        const evaluated=globalThis.GradeFlowEvaluation.progress(model.rows,states);
+        const evalCell=create("td","gf-ra-progress");
+        evalCell.append(create("strong","",evaluated.unknown===10000?"—":(evaluated.done/100).toFixed(1).replace(".",",")+"%"));
+        const evalMeter=create("progress");evalMeter.max=10000;evalMeter.value=evaluated.done;evalCell.append(evalMeter);
+        evalCell.title="Hecho: "+evaluated.done/100+"%; No hecho: "+evaluated.pending/100+"%; sin estado: "+evaluated.unknown/100+"%. Solo cuenta el estado explícito Hecho.";
+        rowOut.append(progress,evalCell,provisional);
         tbody.append(rowOut);count++;
       }
       out.append(tbody);raGrid.append(out);
-      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados. Notas RA y provisional calculadas por GradeFlow, no oficiales. Peso calificado: porcentaje del módulo con nota numérica comparable. — sin datos suficientes. Escala: "+(confirmedScale?"0–10 por defecto si faltan metadatos":"solo escalas explícitas 0–10")+".";
+      raNotice.textContent=count+" filas visibles en esta página · "+linked.size+"/"+links.length+" instrumentos vinculados · "+controls.size+"/"+links.length+" controles de evaluación visibles. Peso evaluado: suma de los pesos de instrumentos marcados Hecho; vacío o ilegible = sin estado. Notas RA y provisional calculadas por GradeFlow, no oficiales. Peso calificado: porcentaje del módulo con nota numérica comparable. — sin datos suficientes. Escala: "+(confirmedScale?"0–10 por defecto si faltan metadatos":"solo escalas explícitas 0–10")+".";
     }catch{if(token===raRenderToken)raNotice.textContent="No se ha podido generar la vista de forma segura.";}
   }
   function closeRA(){
@@ -769,7 +806,7 @@
               if(check.ok)count++;
             }
             progress.textContent=count+"/"+report.rows.length+" escalas verificadas.";
-            if(count===report.rows.length){list.querySelector("p").textContent=report.rows.length+" de "+report.rows.length+" ítems encontrados. Todas las escalas verificadas.";nextStep("Configuración completada. Ya puedes cerrar el asistente. La gestión de estados individuales desde GradeFlow aún no está disponible.");}
+            if(count===report.rows.length){list.querySelector("p").textContent=report.rows.length+" de "+report.rows.length+" ítems encontrados. Todas las escalas verificadas.";nextStep("Configuración completada. Ya puedes cerrar el asistente. Consulta los estados individuales en Vista RA. La edición desde GradeFlow aún no está disponible.");}
           }catch(e){progress.textContent="Verificación detenida: "+String(e.message||"error");}
           finally{verify.disabled=false;bulk.disabled=wasDisabled;evaluationRefresh.disabled=false;}
         });
@@ -813,7 +850,7 @@
       if(report.categoryStatus==="not-found")nextStep("Pulsa Crear categoría GradeFlow. Después recarga el calificador para crear los ítems.");
       else if(!canPrepare||ambiguous)nextStep("Revisa las coincidencias ambiguas o la categoría en la configuración de calificaciones. No se crearán duplicados.");
       else if(pending.length)nextStep("Pulsa Crear los "+pending.length+" ítems pendientes. Cuando termine, recarga el calificador y verifica las escalas si lo deseas.");
-      else nextStep("Todos los ítems están creados. Puedes verificar las escalas o cerrar el asistente. La gestión de estados individuales desde GradeFlow estará disponible en una próxima versión.");
+      else nextStep("Todos los ítems están creados. Puedes verificar las escalas o cerrar el asistente. Consulta los estados individuales en Vista RA. La edición desde GradeFlow aún no está disponible.");
       const doneButton=makeButton("Cerrar asistente");doneButton.addEventListener("click",()=>evaluationDialog.close());if(canPrepare&&!ambiguous&&!pending.length)setup.append(doneButton);
       if(navs.length){const link=create("a","btn btn-outline-secondary","Abrir configuración de calificaciones");link.href=navs[0].href;link.target="_blank";link.rel="noopener noreferrer";setup.append(link);}
     }catch{if(token===evaluationToken)evaluationResult.replaceChildren(create("p","","No se ha podido comprobar el control de evaluación de forma segura."));}

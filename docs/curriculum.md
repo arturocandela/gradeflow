@@ -56,3 +56,5 @@ Beta 3.17 consulta grade/edit/tree/index.php y deriva los enlaces de edición de
 Beta 3.18: el inventario usa los atributos nativos de la tabla de configuración; el padre se verifica por data-parent-category y la escala por el formulario de edición. No se almacenan HTML, tokens ni identificadores de cursos de prueba en el repositorio.
 
 Beta 3.19: la creación comprueba existencia y pertenencia en el árbol, no consulta las escalas de los ítems existentes. La escala de nuevos ítems se selecciona en el formulario de alta. La revisión de escalas es una acción independiente; antes de utilizar estados individuales se deberá verificar su interpretación.
+
+Beta 3.21: se leen exclusivamente los textos literales Hecho y No hecho de los controles GF de la categoría GradeFlow, alineados por la rejilla lógica del informe. Los valores ausentes, numéricos o ilegibles son desconocidos. Peso evaluado suma los pesos curriculares marcados Hecho, incluyendo cada relación RA de un instrumento. El cálculo provisional no cambia; la edición masiva/individual y el límite por RA suspenso siguen pendientes. No se persisten estados de alumnos.

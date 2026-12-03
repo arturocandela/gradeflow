@@ -456,3 +456,10 @@ table#user-grades.gf-active th.category:has(> .gf-collapse):is(:focus-within,:ha
 .gf-ra-view .gf-ra-provisional{font-size:1.15rem;font-variant-numeric:tabular-nums;}
 
 .gf-evaluation-section{border-top:1px solid var(--bs-border-color,#aaa);padding:.65rem 0;}.gf-evaluation-section h3{font-size:1.05rem;margin:.25rem 0;}.gf-evaluation-item{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;padding:.45rem 0;border-bottom:1px solid var(--bs-border-color,#aaa);font-size:.9rem;}.gf-evaluation-item span{opacity:.85;}
+
+/* Evaluation state: textual labels remain meaningful without color. */
+.gf-ra-eval{display:block;font-size:.72rem;font-weight:500;line-height:1.2;margin-top:.18rem;white-space:nowrap;}
+.gf-ra-eval-done{color:var(--bs-success-text-emphasis,#28784e);}
+.gf-ra-eval-pending{color:var(--bs-warning-text-emphasis,#946200);}
+.gf-ra-eval-unknown{color:inherit;opacity:.65;}
+.gf-ra-item .gf-ra-eval{grid-column:1/-1;text-align:right;margin:0 0 .2rem;}

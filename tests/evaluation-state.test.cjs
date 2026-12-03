@@ -1,0 +1,3 @@
+const test=require("node:test"),assert=require("node:assert/strict"),e=require("../extension/src/evaluation.js");
+test("literal scale labels only",()=>{assert.equal(e.readState(" Hecho "),"done");assert.equal(e.readState("NO HECHO"),"pending");for(const v of ["","—","2","1","100%","SI",null])assert.equal(e.readState(v),"unknown");});
+test("progress counts curricular relationships, not columns",()=>{const rows=[{instrument:"A",weight:2000},{instrument:"A",weight:1500},{instrument:"B",weight:2500},{instrument:"C",weight:4000}];assert.deepEqual(e.progress(rows,{A:"done",B:"pending"}),{done:3500,pending:2500,unknown:4000});});

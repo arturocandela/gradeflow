@@ -205,3 +205,5 @@ Beta 3.18: comprobar tabla de configuración con filas category/item y atributos
 Beta 3.19: categoría con texto directo en .rowtitle, creación de pendientes sin GET de formularios de edición, verificación opcional, duplicados y padre incorrecto. Pendiente de prueba real.
 
 Beta 3.20: verificar instrucciones para categoría ausente, pendientes, todos creados y escalas verificadas. No mostrar botón de creación de cero ítems. Comprobar cierre y que no se modifica Moodle al revisar instrucciones.
+
+Beta 3.21: marcar manualmente en Moodle un control Hecho y otro No hecho para alumnos distintos, dejar otros vacíos; abrir Vista RA y comprobar estados, pesos, plegado y notas sin cambios. Verificar controles ausentes/ambiguos y ausencia de escrituras. Pendiente de validación en Aules.

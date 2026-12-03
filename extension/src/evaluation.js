@@ -14,6 +14,23 @@ function inspect(codes,categories,items){
   });
   return {category,categoryStatus:found.length===0?"not-found":found.length>1?"ambiguous":"found",rows};
 }
-const api=Object.freeze({inspect});
+// Interpret only the literal values of the configured scale, never numeric grades.
+function readState(text){
+ const v=String(text??"").normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
+ if(v==="hecho")return "done";
+ if(v==="no hecho")return "pending";
+ return "unknown";
+}
+function progress(rows,states){
+ let done=0,pending=0,unknown=0;
+ for(const r of rows){
+   const state=states[r.instrument];
+   if(state==="done")done+=r.weight;
+   else if(state==="pending")pending+=r.weight;
+   else unknown+=r.weight;
+ }
+ return {done,pending,unknown};
+}
+const api=Object.freeze({inspect,readState,progress});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowEvaluation=api;
 })(globalThis);

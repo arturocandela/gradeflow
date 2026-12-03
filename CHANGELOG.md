@@ -165,3 +165,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.3.0-beta.3.20
 - Instrucciones del asistente adaptadas a su estado; oculta creación cuando no quedan ítems y actualiza el resumen tras verificar escalas. Indica explícitamente cuándo se puede cerrar y que la gestión de estados aún no está disponible.
+
+## 0.3.0-beta.3.21
+- Lectura individual de controles GF visibles y columna Peso evaluado en Vista RA. Estados Hecho, No hecho y desconocido; detalle por instrumento y RA. No modifica notas ni estados. Mantiene el cálculo provisional existente.
