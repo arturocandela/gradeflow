@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0-beta.3.16
+- La revisión de escala de un ítem preexistente ya no bloquea la creación de otros. Identificación ampliada mediante controles nativos y enlaces de edición; diagnóstico específico. Los ítems recién creados sin verificación siguen deteniendo el lote.
+
+
 ## 0.3.0-beta.3.15
 - Creación secuencial de ítems GF pendientes y verificación de escala en formularios de edición. Detención ante ambigüedad o respuesta no confirmada.
 

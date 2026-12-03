@@ -195,3 +195,5 @@ Beta 3.13: probar enlace a formulario nuevo, preparación de categoría, creaci�
 Beta 3.14: probar creación en curso sin GradeFlow, categoría existente pese a informe desactualizado, sesión caducada, respuesta de guardado inesperada, verificación posterior, doble clic y recarga. Comprobar que no cambia ninguna ponderación existente. Pendiente de validación real en Aules.
 
 Beta 3.15: comprobar 1 de 15 existentes, crear 14 pendientes, verificar escala de cada uno, detectar duplicados, sesión caducada, respuesta inesperada, cancelación y recarga. Comprobar que no se asignan estados. Pendiente de validación en Aules.
+
+Beta 3.16: comprobar ítem existente sin ID o formulario reconocido, diagnóstico específico, continuación del lote, detección mediante data-type/item y enlace nativo, y detención si un ítem nuevo no se verifica. Pendiente de validación en Aules.

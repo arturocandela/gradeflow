@@ -48,3 +48,5 @@ Beta 3.13 sustituye GF-Avaluat por la escala existente No hecho / Hecho, detecta
 Beta 3.14: creación directa de la categoría contenedora tras acción explícita del docente. Se utiliza el formulario nuevo de la sesión actual, se comprueba curso, origen, categoría raíz y ausencia de GradeFlow en el selector de padres; se conserva el resto de parámetros. Tras guardar se verifica la existencia única en un formulario nuevo. No se reintenta automáticamente ni se registra el token de sesión. El docente sigue siendo responsable de excluir la categoría de la nota oficial.
 
 Beta 3.15: el asistente consulta el calificador antes de cada creación, conserva ítems existentes, usa el formulario nativo nuevo con escala No hecho / Hecho y verifica el resultado en el formulario de edición. Si falta evidencia, detiene el lote sin reintentar. No guarda datos del alumnado ni asigna estados.
+
+Beta 3.16: un ítem preexistente cuya escala no se puede verificar queda pendiente de revisión sin modificarlo; no bloquea la creación de los demás. Una creación nueva no verificada sí detiene el lote. No se asignan estados a ítems sin escala verificada.

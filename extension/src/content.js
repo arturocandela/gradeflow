@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.15";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.16";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -705,20 +705,33 @@
       }
       function itemId(cell){
         const values=new Set();
-        for(const attr of ["data-itemid","data-gradeitemid","data-grade-item-id"]){const v=cell.getAttribute(attr);if(/^[1-9]\d{0,14}$/.test(v||""))values.add(v);}
+        for(const node of [cell,...cell.querySelectorAll('[data-type="item"][data-id],[data-itemid],[data-gradeitemid],[data-grade-item-id]')]){
+          for(const attr of ["data-itemid","data-gradeitemid","data-grade-item-id"]){const v=node.getAttribute(attr);if(/^[1-9]\d{0,14}$/.test(v||""))values.add(v);}
+          if(node.getAttribute("data-type")==="item"){const v=node.getAttribute("data-id");if(/^[1-9]\d{0,14}$/.test(v||""))values.add(v);}
+        }
         const m=/^grade-item-([1-9]\d{0,14})$/.exec(cell.id);if(m)values.add(m[1]);
+        for(const link of cell.querySelectorAll("a[href]")){
+          try{const u=new URL(link.getAttribute("href"),location.href);if(u.origin!==itemURL.origin||u.pathname!==itemURL.pathname)continue;
+            const id=u.searchParams.get("id");if(/^[1-9]\d{0,14}$/.test(id||""))values.add(id);
+          }catch{}
+        }
         return values.size===1?[...values][0]:null;
       }
       async function verifyItem(item){
         const id=itemId(item.cell);
-        if(!id)return false;
+        if(!id)return {ok:false,reason:"identificador no disponible o ambiguo"};
         const url=new URL(itemURL.href);url.searchParams.set("id",id);
-        const doc=await getNative(url);
+        let doc;
+        try{doc=await getNative(url);}catch{return {ok:false,reason:"no se pudo abrir el formulario de edición"};}
         const forms=Array.from(doc.querySelectorAll("form.mform")).filter(f=>f.querySelector('input[name="courseid"]')?.value===courseId&&f.querySelector('input[name="id"]')?.value===id);
-        if(forms.length!==1)return false;
+        if(forms.length!==1)return {ok:false,reason:"formulario de edición no reconocido"};
         const f=forms[0],value=n=>f.elements.namedItem(n)?.value;
         const scale=f.elements.namedItem("scaleid");
-        return value("gradetype")==="2"&&value("parentcategory")===root.id&&norm(value("itemname"))===norm(item.title)&&norm(scale?.selectedOptions?.[0]?.textContent)==="no hecho/hecho";
+        if(value("gradetype")!=="2")return {ok:false,reason:"tipo Escala no confirmado"};
+        if(value("parentcategory")!==root.id)return {ok:false,reason:"categoría padre no confirmada"};
+        if(norm(value("itemname"))!==norm(item.title))return {ok:false,reason:"nombre no coincide"};
+        if(norm(scale?.selectedOptions?.[0]?.textContent)!=="no hecho/hecho")return {ok:false,reason:"escala No hecho / Hecho no confirmada"};
+        return {ok:true};
       }
       async function createControl(row){
         const doc=await getNative(itemURL);
@@ -755,7 +768,7 @@
           if(bulk.disabled||!active||!evaluationDialog.open)return;
           if(pending.length&&!confirm("Se crearán hasta "+pending.length+" ítems GF con la escala No hecho / Hecho. No se asignarán estados ni se modificarán ponderaciones. Comprueba que GradeFlow está excluida de la nota oficial. ¿Continuar?"))return;
           bulk.disabled=true;evaluationRefresh.disabled=true;
-          let created=0,verified=0;
+          let created=0,verified=0,unverified=0;
           try{
             for(const row of report.rows){
               if(token!==evaluationToken||!active||!evaluationDialog.open)break;
@@ -764,6 +777,7 @@
               let inventory=await freshInventory();
               let matches=inventory.items.filter(i=>norm(i.title)===norm(row.name));
               if(matches.length>1||matches.length===1&&matches[0].parent!==root.id)throw Error("Coincidencia ambigua: "+row.name);
+              let newlyCreated=false;
               if(!matches.length){
                 if(row.status!=="not-found")throw Error("Un ítem existente ya no está visible: "+row.name);
                 status.textContent="Creando…";
@@ -771,15 +785,20 @@
                 inventory=await freshInventory();
                 matches=inventory.items.filter(i=>norm(i.title)===norm(row.name));
                 if(matches.length!==1||matches[0].parent!==root.id)throw Error("Creación no verificada: "+row.name);
-                created++;
+                created++;newlyCreated=true;
               }
-              const valid=await verifyItem(matches[0]);
-              status.textContent=valid?"Encontrado · escala verificada":"Encontrado · no se ha podido verificar la escala";
-              if(!valid)throw Error("Escala no verificada: "+row.name);
-              verified++;
-              progress.textContent=created+" creados · "+verified+"/"+report.rows.length+" verificados.";
+              const check=await verifyItem(matches[0]);
+              status.textContent=check.ok?"Encontrado · escala verificada":"Encontrado · revisar: "+check.reason;
+              if(check.ok)verified++;
+              else{
+                unverified++;
+                // Existing controls are never overwritten. An unverified new write
+                // stops the batch until its result is inspected.
+                if(newlyCreated)throw Error("Ítem creado, escala pendiente de verificar: "+row.name+" ("+check.reason+")");
+              }
+              progress.textContent=created+" creados · "+verified+"/"+report.rows.length+" verificados · "+unverified+" pendientes de revisión.";
             }
-            if(token===evaluationToken&&evaluationDialog.open)progress.textContent=created+" creados · "+verified+"/"+report.rows.length+" verificados. Recarga el calificador.";
+            if(token===evaluationToken&&evaluationDialog.open)progress.textContent=created+" creados · "+verified+"/"+report.rows.length+" verificados · "+unverified+" pendientes de revisión. Recarga el calificador.";
           }catch(e){progress.textContent=created+" creados · "+verified+" verificados. Proceso detenido: "+String(e.message||"error")+". Recarga antes de repetir.";}
           finally{evaluationRefresh.disabled=false;const reload=makeButton("Recargar calificador");reload.addEventListener("click",()=>location.reload());progress.after(reload);}
         });
