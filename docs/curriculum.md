@@ -52,3 +52,5 @@ Beta 3.15: el asistente consulta el calificador antes de cada creación, conserv
 Beta 3.16: un ítem preexistente cuya escala no se puede verificar queda pendiente de revisión sin modificarlo; no bloquea la creación de los demás. Una creación nueva no verificada sí detiene el lote. No se asignan estados a ítems sin escala verificada.
 
 Beta 3.17 consulta grade/edit/tree/index.php y deriva los enlaces de edición del mismo curso, sin IDs fijos. Verifica la escala seleccionada y el padre en el formulario; si no puede confirmar la estructura, detiene el lote. No utiliza el informe del calificador para verificar las nuevas altas.
+
+Beta 3.18: el inventario usa los atributos nativos de la tabla de configuración; el padre se verifica por data-parent-category y la escala por el formulario de edición. No se almacenan HTML, tokens ni identificadores de cursos de prueba en el repositorio.

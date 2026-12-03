@@ -156,3 +156,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.3.0-beta.3.17
 - Inventario desde la configuración nativa del libro y enlaces de edición reales, independiente del estado del calificador. Verifica escala seleccionada y categoría padre en el formulario de edición.
+
+## 0.3.0-beta.3.18
+- Inventario basado en la tabla nativa grade_edit_tree_table, atributos data-category, data-parent-category y data-itemid. Deriva la URL de edición sin depender de enlaces generados por JavaScript.

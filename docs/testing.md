@@ -199,3 +199,5 @@ Beta 3.15: comprobar 1 de 15 existentes, crear 14 pendientes, verificar escala d
 Beta 3.16: comprobar ítem existente sin ID o formulario reconocido, diagnóstico específico, continuación del lote, detección mediante data-type/item y enlace nativo, y detención si un ítem nuevo no se verifica. Pendiente de validación en Aules.
 
 Beta 3.17: validar tabla de configuración y enlaces relativos de edición, categoría padre estática, escala seleccionada, existencia tras un guardado no confirmado y ausencia de duplicados. Pendiente de prueba en Aules.
+
+Beta 3.18: comprobar tabla de configuración con filas category/item y atributos cg/ig, nombres .rowtitle .gradeitemheader, padre de ítem confirmado por árbol, escala seleccionada y creación de pendientes. Pendiente de validación real.

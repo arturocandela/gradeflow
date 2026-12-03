@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.17";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.3.0-beta.3.18";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -676,74 +676,52 @@
       const setupURL=new URL(itemURL.href);
       setupURL.pathname=setupURL.pathname.replace(/item\.php$/,"index.php");
       setupURL.search="";setupURL.searchParams.set("id",courseId);
-      function editLink(raw){
-        try{
-          const u=new URL(raw,setupURL.href);
-          if(u.origin!==setupURL.origin||u.pathname!==itemURL.pathname||u.searchParams.get("courseid")!==courseId||!/^[1-9]\d{0,14}$/.test(u.searchParams.get("id")||""))return null;
-          // Rebuild the read-only edit URL without session keys or unrelated actions.
-          const out=new URL(itemURL.href);
-          out.searchParams.set("id",u.searchParams.get("id"));
-          out.searchParams.set("gpr_type","edit");out.searchParams.set("gpr_plugin","tree");out.searchParams.set("gpr_courseid",courseId);
-          return out;
-        }catch{return null;}
-      }
       async function freshInventory(targetCode){
         const doc=await getNative(setupURL);
-        const tables=Array.from(doc.querySelectorAll("table")).filter(t=>Array.from(t.querySelectorAll("a[href]")).some(l=>editLink(l.getAttribute("href"))));
-        if(tables.length!==1)throw Error("No se reconoce la tabla de configuración de calificaciones.");
-        const table=tables[0],items=[],seen=new Set();
-        for(const row of table.querySelectorAll("tr")){
-          const links=new Map();
-          for(const link of row.querySelectorAll("a[href]")){
-            if(link.closest("tr")!==row)continue;
-            const url=editLink(link.getAttribute("href"));if(url)links.set(url.searchParams.get("id"),url);
-          }
-          if(!links.size)continue;
-          if(links.size!==1)throw Error("Fila de configuración ambigua.");
-          const [id,url]=[...links][0];
-          if(seen.has(id))throw Error("Identificador de ítem duplicado en configuración.");
+        const tables=doc.querySelectorAll("table#grade_edit_tree_table");
+        if(tables.length!==1)throw Error("No se reconoce la tabla grade_edit_tree_table.");
+        const tree=tables[0];
+        const categoryName=row=>{
+          const header=row.querySelector(".column-name .rowtitle .gradeitemheader")||row.querySelector(".column-name .gradeitemheader");
+          return norm(header?.getAttribute("title")||header?.textContent);
+        };
+        const wrappers=Array.from(tree.querySelectorAll("tr.category[data-category]")).filter(r=>categoryName(r)==="gradeflow");
+        if(wrappers.length!==1||wrappers[0].getAttribute("data-category")!=="cg"+root.id)throw Error("Categoría GradeFlow no confirmada en configuración.");
+        const target=report.rows.find(r=>r.code===targetCode);
+        if(!target)throw Error("Instrumento no reconocido.");
+        const items=[],seen=new Set();
+        for(const row of tree.querySelectorAll("tr.item")){
+          const header=row.querySelector(".column-name .rowtitle .gradeitemheader");
+          if(!header)throw Error("Nombre de ítem no reconocido en configuración.");
+          const name=header.getAttribute("title")||header.textContent;
+          if(norm(name)!==norm(target.name))continue;
+          const id=row.getAttribute("data-itemid"),parentRaw=row.getAttribute("data-parent-category");
+          const parent=/^cg([1-9]\d{0,14})$/.exec(parentRaw||"")?.[1];
+          if(!/^[1-9]\d{0,14}$/.test(id||"")||row.id!=="grade-item-ig"+id||!parent||seen.has(id))throw Error("Identificador o padre ambiguo: "+target.name);
           seen.add(id);
-          const names=report.rows.filter(r=>{
-            const target=norm(r.name);
-            // Exact visible name, or a token in the native name cell.
-            return Array.from(row.querySelectorAll("th,td,span,a")).some(n=>{
-              if(n.closest("tr")!==row)return false;
-              const text=norm(n.textContent);
-              return text===target||text.split(/\s+/).includes(target);
-            });
-          });
-          if(names.length>1)throw Error("Nombre GF ambiguo en configuración.");
-          if(!names.length||names[0].code!==targetCode)continue;
-          // Parent is established from the edit form or the native tree parent metadata.
-          const rawParent=row.getAttribute("data-aggregationforcategory")||"";
-          const treeParent=/^c([1-9]\d{0,14})$/.exec(rawParent)?.[1]||null;
-          items.push({title:names[0].name,id,url,treeParent,parent:null});
+          const url=new URL(itemURL.href);
+          url.searchParams.set("id",id);url.searchParams.set("gpr_type","edit");url.searchParams.set("gpr_plugin","tree");url.searchParams.set("gpr_courseid",courseId);
+          items.push({title:target.name,id,url,parent});
         }
-        // Validate candidates against their own edit forms; the setup table is independent of grader folding.
-        for(const item of items){
-          item.check=await verifyItem(item);
-          item.parent=item.check.parent;
-        }
+        for(const item of items)if(item.parent===root.id)item.check=await verifyItem(item);
         return {items};
       }
       async function verifyItem(item){
-        const id=item.id,url=item.url;
-        if(!id||!url)return {ok:false,parent:null,reason:"enlace de edición no disponible"};
+        const fail=reason=>({ok:false,parent:item.parent,reason});
+        if(item.parent!==root.id)return fail("categoría padre no confirmada");
         let doc;
-        try{doc=await getNative(url);}catch{return {ok:false,parent:null,reason:"no se pudo abrir el formulario de edición"};}
-        const forms=Array.from(doc.querySelectorAll("form.mform")).filter(f=>f.querySelector('input[name="courseid"]')?.value===courseId&&f.querySelector('input[name="id"]')?.value===id);
-        if(forms.length!==1)return {ok:false,parent:null,reason:"formulario de edición no reconocido"};
+        try{doc=await getNative(item.url);}catch{return fail("no se pudo abrir el formulario de edición");}
+        const forms=Array.from(doc.querySelectorAll("form.mform")).filter(f=>f.querySelector('input[name="courseid"]')?.value===courseId&&f.querySelector('input[name="id"]')?.value===item.id);
+        if(forms.length!==1)return fail("formulario de edición no reconocido");
         const f=forms[0],value=n=>f.elements.namedItem(n)?.value;
-        const scale=f.elements.namedItem("scaleid");
+        const scale=f.querySelector('select[name="scaleid"]');
         const explicit=value("parentcategory");
-        // Moodle may render the parent as static text on an existing item.
-        const parentText=f.querySelector("#fitem_id_parentcategory .felement")?.textContent?.trim();
-        const parent=explicit&&/^[1-9]\d{0,14}$/.test(explicit)?explicit:item.treeParent|| (norm(parentText)==="gradeflow"?root.id:null);
-        if(parent!==root.id)return {ok:false,parent,reason:"categoría padre no confirmada"};
-        if(value("gradetype")!=="2")return {ok:false,parent,reason:"tipo Escala no confirmado"};
-        if(norm(value("itemname"))!==norm(item.title))return {ok:false,parent,reason:"nombre no coincide"};
-        if(norm(scale?.selectedOptions?.[0]?.textContent)!=="no hecho/hecho")return {ok:false,parent,reason:"escala No hecho / Hecho no confirmada"};
-        return {ok:true,parent};
+        if(explicit&&/^[1-9]\d{0,14}$/.test(explicit)&&explicit!==root.id)return fail("categoría padre del formulario no coincide");
+        if(value("gradetype")!=="2")return fail("tipo Escala no confirmado");
+        if(norm(value("itemname"))!==norm(item.title))return fail("nombre no coincide");
+        const selected=scale?.selectedOptions?.[0];
+        if(!selected||norm(selected.textContent)!=="no hecho/hecho")return fail("escala No hecho / Hecho no confirmada");
+        return {ok:true,parent:item.parent};
       }
       async function createControl(row){
         const doc=await getNative(itemURL);
