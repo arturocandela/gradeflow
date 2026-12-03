@@ -219,3 +219,5 @@ Beta 3.25: probar dos alumnos con notas iguales y estados diferentes, cero real,
 0.4.0-beta.1: verificar 7% evaluado + 28% calificado pendiente, sin doble conteo, RA pendientes visibles, colores bajo/sobre 5, 6.75 con 7% finalizado → 7 orientativa, 4.99→4, final al 100%, falta nota y contraste en modo oscuro. Pendiente ejecución e integración Aules.
 
 0.4.0-beta.2: probar creación con modelo válido, campo Info ítem íntegro, tipo Texto, padre GradeFlow, detección tras recarga, discrepancia con copia local, duplicado, respuesta inesperada, longitud limitada y cancelación. Comprobar que no cambia ninguna nota. Pruebas unitarias añadidas; ejecución y validación real pendientes.
+
+0.4.0-beta.3: comprobar categoría existente visible, ocultación confirmada en árbol, vista de estudiante, lectura de Hecho/No hecho ocultos desde el informe docente, creación nueva y controles añadidos después de ocultar. Revisar notas y agregación sin cambios. Pendiente validación real y pruebas unitarias.

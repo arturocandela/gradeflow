@@ -186,3 +186,6 @@ Beta de presentación, no editor nuevo. No incluye interfaz de alumnado, editor 
 
 ## 0.4.0-beta.2
 - Primera fase de configuración en Moodle: copia verificable en ítem manual GF-CONFIG de tipo Texto, campo Info ítem. No sobrescribe ni elimina datos locales; comprueba lectura exacta tras crear. Aules no ofrece Ninguno para ítems manuales en el formulario observado.
+
+## 0.4.0-beta.3
+- Comprueba visibilidad de GradeFlow y permite ocultarla al alumnado con confirmación mediante acción nativa. Preselecciona ocultación al crear si el formulario lo permite. Lee controles GF ocultos que Moodle entrega al docente. No modifica otras categorías ni ponderaciones. La configuración local sigue activa.

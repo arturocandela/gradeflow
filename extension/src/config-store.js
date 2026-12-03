@@ -75,7 +75,25 @@ function client(locationURL,course){
   if(!result.exists||result.raw!==raw)throw Error("Moodle no ha devuelto el JSON íntegro. La copia local se conserva. Revisa GF-CONFIG.");
   return result;
  }
- return {read,create};
+ async function visibility(expected){
+  const doc=await get(treeURL),tables=doc.querySelectorAll("table#grade_edit_tree_table");
+  if(tables.length!==1)throw Error("Configuración no reconocida.");
+  const wrappers=Array.from(tables[0].querySelectorAll("tr.category[data-category]")).filter(r=>norm(r.querySelector(".column-name .rowtitle")?.textContent)==="gradeflow");
+  if(wrappers.length!==1||!numeric(expected)||wrappers[0].getAttribute("data-category")!=="cg"+expected)throw Error("Categoría GradeFlow no confirmada.");
+  const row=wrappers[0],hidden=row.getAttribute("data-hidden");
+  if(hidden!=="true"&&hidden!=="false")throw Error("Visibilidad no reconocida.");
+  const links=Array.from(row.querySelectorAll("a[href]")).map(a=>{try{return new URL(a.getAttribute("href"),treeURL.href);}catch{return null;}}).filter(u=>u&&u.origin===treeURL.origin&&u.pathname===base+"action.php"&&u.searchParams.get("id")===course&&u.searchParams.get("eid")==="cg"+expected&&u.searchParams.get("action")==="hide"&&u.searchParams.get("sesskey"));
+  return {hidden:hidden==="true",link:links.length===1?links[0]:null};
+ }
+ async function hide(expected){
+  const state=await visibility(expected);
+  if(state.hidden)return;
+  if(!state.link)throw Error("Acción nativa de ocultación no encontrada.");
+  const res=await fetch(state.link.href,{credentials:"same-origin",cache:"no-store"});
+  if(!res.ok||new URL(res.url).origin!==treeURL.origin)throw Error("Ocultación no confirmada.");
+  if(!(await visibility(expected)).hidden)throw Error("Moodle no confirma la ocultación.");
+ }
+ return {read,create,visibility,hide};
 }
 const api=Object.freeze({encode,decode,client});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowConfigStore=api;

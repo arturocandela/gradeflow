@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.2";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.3";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -456,9 +456,12 @@
     return columns;
   }
   function evaluationCellState(cell,head){
-    if(!nativeReadable(cell)||!nativeReadable(head)||!cell.matches("td.grade,td.gradecell")||cell.querySelector("input,select,textarea"))return "unknown";
+    // Only called for uniquely matched GF controls inside the GradeFlow category.
+    // Hidden grades remain readable to authorized teachers when Moodle supplies them.
+    const readable=n=>!!n&&!n.closest("[hidden],.d-none,[aria-hidden=true]")&&n.style.display!=="none"&&n.style.visibility!=="hidden";
+    if(!readable(cell)||!readable(head)||!cell.matches("td.grade,td.gradecell")||cell.querySelector("input,select,textarea"))return "unknown";
     const nodes=cell.querySelectorAll(".gradevalue");
-    if(nodes.length!==1||!nativeReadable(nodes[0]))return "unknown";
+    if(nodes.length!==1||!readable(nodes[0]))return "unknown";
     return globalThis.GradeFlowEvaluation.readState(nodes[0].textContent);
   }
   let raRenderToken=0;
@@ -649,6 +652,26 @@
         const later=cats.some(c=>c.row===root.row&&c.start>=root.end);
         cat.append(create("p","",later?"Hay otras categorías después de GradeFlow. No se moverá automáticamente.":"No se observan otras categorías del mismo nivel después de GradeFlow."));
       }
+      if(root&&root.id){
+        const visibility=create("p","","Comprobando visibilidad para el alumnado…");
+        const hide=makeButton("Ocultar GradeFlow al alumnado","btn btn-outline-primary btn-sm");hide.hidden=true;
+        cat.append(visibility,hide);
+        const client=globalThis.GradeFlowConfigStore.client(location.href,courseId);
+        async function refreshVisibility(){
+          const v=await client.visibility(root.id);
+          if(token!==evaluationToken||!evaluationDialog.open)return;
+          visibility.textContent=v.hidden?"GradeFlow está oculta para el alumnado." :"GradeFlow está visible para el alumnado. Se recomienda ocultar esta categoría de gestión interna.";
+          hide.hidden=v.hidden;hide.disabled=false;
+        }
+        hide.addEventListener("click",async()=>{
+          if(hide.disabled||!active||!evaluationDialog.open)return;
+          if(!confirm("¿Ocultar la categoría GradeFlow al alumnado? No se ocultará ninguna otra categoría ni se cambiarán las notas o ponderaciones."))return;
+          hide.disabled=true;
+          try{await client.hide(root.id);await refreshVisibility();}
+          catch(e){visibility.textContent=String(e.message||"No se pudo confirmar la ocultación.")+" Comprueba la configuración de Moodle antes de repetir.";}
+        });
+        refreshVisibility().catch(()=>{if(token===evaluationToken)visibility.textContent="No se ha podido confirmar la visibilidad. Revisa la categoría en Moodle.";});
+      }
       section("2. Escala No hecho / Hecho","Se reutilizará la escala existente, identificada por su nombre en el formulario. No se crean escalas nuevas.");
       section("3. Exclusión de la nota del curso","Responsabilidad del docente: comprobar que GradeFlow no contribuye a la nota del curso. El asistente no modifica ponderaciones ni agregaciones. Una categoría contenedora por sí sola no garantiza la exclusión.");
       function nativeFormLink(kind,code,label){
@@ -691,6 +714,8 @@
             name.value="GradeFlow";
             const payload=new FormData(form);
             payload.set("submitbutton",submit.value);
+            const hidden=field("grade_item_hidden");
+            if(hidden&&!hidden.disabled&&hidden.type==="checkbox")payload.set("grade_item_hidden","1");
             // Preserve all successful native form fields and send only to the same Moodle installation.
             submitted=true;message.textContent="Creando la categoría en Moodle…";
             const saved=await fetch(action.href,{method:"POST",body:new URLSearchParams(payload),credentials:"same-origin",cache:"no-store"});
@@ -705,7 +730,7 @@
             const parents=Array.from(fresh.querySelectorAll('form.mform select[name="parentcategory"]'));
             const found=parents.length===1?Array.from(parents[0].options).filter(o=>o.textContent.trim().toLowerCase()==="gradeflow"):[];
             if(found.length!==1)throw Error("No se ha podido verificar una categoría GradeFlow única.");
-            message.textContent="Categoría GradeFlow creada y verificada. Recarga el calificador para continuar con los ítems.";
+            message.textContent="Categoría GradeFlow creada y verificada. Recarga el calificador para comprobar su visibilidad y continuar con los ítems.";
             const reload=makeButton("Recargar calificador","btn btn-outline-primary btn-sm");reload.addEventListener("click",()=>location.reload());cat.append(reload);
           }catch{
             message.textContent=submitted?"No se ha podido confirmar el resultado. Recarga Moodle y comprueba si GradeFlow existe antes de repetir.":"No se ha podido preparar la creación automática. Puedes usar el formulario nativo.";
