@@ -1,7 +1,7 @@
 /* Course configuration transport. Only the dedicated non-numeric manual item is writable. */
 (function(root){
 "use strict";
-const VERSION="0.4.0-beta.7", REVISION=1;
+const VERSION="0.4.0-beta.8", REVISION=1;
 const NAME="GF-CONFIG", norm=x=>String(x??"").trim().toLowerCase(), numeric=x=>/^[1-9]\d{0,14}$/.test(String(x??""));
 function encode(model,scale,appearance,curriculum,core,rules){
  const valid=curriculum.validate(model?.rows);
@@ -76,7 +76,7 @@ function client(locationURL,course){
   const actual=new URL(saved.url);
   if(!saved.ok||actual.origin!==treeURL.origin||actual.pathname!==treeURL.pathname||actual.searchParams.get("id")!==course)throw Error("Guardado no confirmado. Comprueba GF-CONFIG antes de repetir.");
   const result=await read();
-  if(!result.exists||result.raw!==raw)throw Error("Moodle no ha devuelto el JSON íntegro. La copia local se conserva. Revisa GF-CONFIG.");
+  if(!result.exists||result.raw!==raw)throw Error("Moodle no ha devuelto el JSON íntegro. Revisa GF-CONFIG antes de repetir.");
   return result;
  }
  async function update(raw,expectedRaw){

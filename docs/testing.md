@@ -229,3 +229,5 @@ Beta 3.25: probar dos alumnos con notas iguales y estados diferentes, cero real,
 0.4.0-beta.6: exportar y reimportar en mismo curso, importar en otro con códigos únicos/ambiguos, sin GF-CONFIG pero con GradeFlow, cancelar, JSON inválido, conflicto concurrente y comprobar que notas y controles no cambian. Pruebas unitarias añadidas; ejecución e integración pendientes.
 
 Beta.6: el usuario informó 51/51 pruebas unitarias superadas (2026-12-03). Beta.7: comprobar indicador, configuración antigua, actualización de formato, copia local igual/distinta/ausente, revisión futura, sesión caducada y vínculos pendientes; repetir en navegador limpio. Nuevas pruebas pendientes de ejecución.
+
+Beta.7: usuario confirmó actualización de formato en Aules, 15/15 vínculos, funcionamiento en otro PC y objeto de almacenamiento vacío. Beta.8: ejecutar todas las pruebas, verificar ausencia del permiso storage, carga de curso existente, guardado de preferencias, curso nuevo con categoría GradeFlow, creación inicial confirmada, cancelación y error de lectura. Pruebas nuevas pendientes.

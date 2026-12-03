@@ -6,6 +6,27 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.4.0-beta.8] - 2026-12-03
+
+### Changed
+
+- Moodle es la única fuente de configuración persistente. En un curso nuevo, guardar un modelo RA válido crea GF-CONFIG tras confirmación si existe la categoría GradeFlow. Las preferencias requieren un modelo guardado.
+- Diagnóstico simplificado: no compara copias locales ni exige actualizar metadatos cuando la revisión de formato sigue siendo compatible.
+
+### Removed
+
+- Lectura y escritura de configuración local de la extensión, permiso storage y migración desde almacenamiento local. Se conserva únicamente estado temporal de sesión para preparar el informe y memoria de página.
+
+### Added
+
+- Prueba de regresión para detectar dependencias de almacenamiento persistente del navegador.
+
+### Fixed
+
+- La ausencia de configuración ya no permite un guardado aparentemente correcto solo en el navegador.
+
+- Validación previa comunicada por el usuario: beta.7, actualización de formato correcta, 15/15 vínculos, funcionamiento en otro PC y almacenamiento de extensión vacío. La beta.8 requiere nuevas pruebas.
+
 ## [0.4.0-beta.7] - 2026-12-03
 
 ### Added
@@ -309,7 +330,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 - Primer prototipo visual reversible de GradeFlow para el calificador.
 
 [Unreleased]: https://github.com/arturocandela/gradeflow/compare/main...main
-[0.4.0-beta.7]: https://github.com/arturocandela/gradeflow/compare/b4c21826315f6a0d6e0b52a7b127d541970fd083...main
+[0.4.0-beta.8]: https://github.com/arturocandela/gradeflow/compare/4b034bedd47ad923a6923e92fe7e16bca6c861bd...main
+[0.4.0-beta.7]: https://github.com/arturocandela/gradeflow/compare/b4c21826315f6a0d6e0b52a7b127d541970fd083...4b034bedd47ad923a6923e92fe7e16bca6c861bd
 [0.4.0-beta.6]: https://github.com/arturocandela/gradeflow/compare/da582526f8369b484f5ca838c114ef9e361d50f3...b4c21826315f6a0d6e0b52a7b127d541970fd083
 [0.4.0-beta.5]: https://github.com/arturocandela/gradeflow/compare/154142ee4b9b00023fff69100c2a8b1c8873ef61...da582526f8369b484f5ca838c114ef9e361d50f3
 [0.4.0-beta.4]: https://github.com/arturocandela/gradeflow/compare/f38e8b29ac6043e0a6b311a26cd1459bd55cb2b7...154142ee4b9b00023fff69100c2a8b1c8873ef61

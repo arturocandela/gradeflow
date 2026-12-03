@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.7";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.8";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -119,9 +119,9 @@
     try {
       await courseConfigSet({[prefsKey]:core.visualPrefs({title:titleMode.value,color:colorMode.value,total:totalMode.value,subMode:subColors.value,subColors:paletteValues()})});
       savedStatus.textContent="Vista guardada";
-    } catch { savedStatus.textContent="No se ha podido guardar"; }
+    } catch { savedStatus.textContent="No se ha podido guardar. Configura primero el modelo RA si el curso es nuevo."; }
   });
-  // Curriculum configuration is local to this course, explicitly saved.
+  // Course configuration persists exclusively in Moodle.
   const curriculum=globalThis.GradeFlowCurriculum;
   const courseId=new URL(location.href).searchParams.get("id");
   const curriculumKey=curriculum && /^[1-9]\d{0,11}$/.test(courseId||"") ?
@@ -395,13 +395,7 @@
       await courseConfigSet({[curriculumKey]:{version:3,rows:result.rows,bindings:next}});pendingImportBindings=null;storedModel=result;savedBindings=next;renderBindings();curriculumSummary.textContent+=" · Modelo guardado.";}
     catch{curriculumSummary.textContent="No se ha podido guardar el modelo.";}
   });
-  curriculumDelete.addEventListener("click",async()=>{
-    if(!curriculumKey)return;
-    try{if((await courseConfigSnapshot()).remote){curriculumSummary.textContent="El modelo está en Moodle. No se elimina GF-CONFIG desde este editor.";return;}}catch{curriculumSummary.textContent="No se pudo comprobar la configuración de Moodle.";return;}
-    if(!confirm("¿Borrar la configuración curricular local de este curso?"))return;
-    try{await courseConfigRemove();curriculumInput.value="";storedModel=null;savedBindings={};setEditorMode(true);renderBindings();}
-    catch{curriculumSummary.textContent="No se ha podido borrar el modelo.";}
-  });
+  curriculumDelete.hidden=true;
   curriculumClose.addEventListener("click",()=>curriculumDialog.close());
   curriculumDialog.addEventListener("close",()=>{pendingImportBindings=null;importToken++;importReview.replaceChildren();importReview.hidden=true;});
   const raViewButton=makeButton("Vista por RA");
@@ -417,7 +411,7 @@
       configSnapshotPromise=(async()=>{
         if(!curriculumKey)return {remote:false};
         const store=globalThis.GradeFlowConfigStore,client=store.client(location.href,courseId),found=await client.read();
-        if(!found.exists)return {remote:false};
+        if(!found.exists)return {remote:false,client};
         return {remote:true,raw:found.raw,decoded:store.inspectConfig(found.raw,null,curriculum,core).decoded,client};
       })();
     }
@@ -425,7 +419,7 @@
   }
   async function courseConfigGet(keys){
     const snapshot=await courseConfigSnapshot();
-    if(!snapshot.remote)return chrome.storage.local.get(keys);
+    if(!snapshot.remote)return {};
     const all={[curriculumKey]:snapshot.decoded.curriculum,[scaleKey]:snapshot.decoded.evaluation.assumeScale010,[prefsKey]:snapshot.decoded.appearance,[rulesKey]:{capFailedRA:snapshot.decoded.evaluation.capFailedRA===true}};
     const requested=Array.isArray(keys)?keys:[keys];
     return Object.fromEntries(requested.map(k=>[k,all[k]]));
@@ -433,22 +427,23 @@
   function courseConfigSet(patch){
     const job=configWriteQueue.then(async()=>{
       const snapshot=await courseConfigSnapshot();
-      if(!snapshot.remote){await chrome.storage.local.set(patch);return;}
-      const d=snapshot.decoded,store=globalThis.GradeFlowConfigStore;
+      if(!snapshot.remote&&!patch[curriculumKey])throw Error("Guarda primero un modelo RA válido en Moodle.");
+      if(!snapshot.client)throw Error("Curso no reconocido.");
+      const d=snapshot.decoded||{curriculum:null,evaluation:{assumeScale010:true,capFailedRA:false},appearance:core.visualPrefs(undefined)},store=globalThis.GradeFlowConfigStore;
       const raw=store.stamp(store.encode(patch[curriculumKey]??d.curriculum,patch[scaleKey]??d.evaluation.assumeScale010,patch[prefsKey]??d.appearance,curriculum,core,patch[rulesKey]??d.evaluation),snapshot.raw,curriculum,core);
       try{
-        await snapshot.client.update(raw,snapshot.raw);
-        snapshot.raw=raw;snapshot.decoded=store.decode(raw,curriculum,core);
+        if(snapshot.remote)await snapshot.client.update(raw,snapshot.raw);
+        else{
+          if(!confirm("¿Crear GF-CONFIG en la categoría GradeFlow y guardar el modelo curricular en Moodle?"))throw Error("Creación cancelada.");
+          await snapshot.client.create(raw);
+        }
+        snapshot.remote=true;snapshot.raw=raw;snapshot.decoded=store.decode(raw,curriculum,core);
+        checkConfig("check",true);
       }catch(e){configSnapshotPromise=null;throw e;}
     });
     configWriteQueue=job.catch(()=>{});
     return job;
   }
-  async function courseConfigRemove(){
-    if((await courseConfigSnapshot()).remote)throw Error("No se elimina GF-CONFIG desde el editor.");
-    await chrome.storage.local.remove([curriculumKey,scaleKey]);
-  }
-
   let confirmedScale=true;
   const raNotice=create("p","gf-ra-notice");
   raNotice.setAttribute("role","status");
@@ -1008,7 +1003,7 @@
     try{
       const snapshot=await courseConfigSnapshot();
       if(!rulesDialog.open||!active)return;
-      if(!snapshot.remote){rulesStatus.textContent="Traslada primero la configuración a Moodle desde Configuración en Moodle.";return;}
+      if(!snapshot.remote){rulesStatus.textContent="Guarda primero un modelo RA válido en Moodle.";return;}
       capRA.checked=snapshot.decoded.evaluation.capFailedRA===true;
       capRA.disabled=false;rulesSave.disabled=false;rulesStatus.textContent="Configuración compartida del curso.";
     }catch{rulesStatus.textContent="No se han podido leer las reglas. Recarga el calificador.";}
@@ -1030,11 +1025,11 @@
   const configStatus=create("p","","");
   const configDetails=create("div","");
   const configCheck=makeButton("Comprobar configuración");
-  const configCreate=makeButton("Trasladar configuración a Moodle","btn btn-primary");
+
   const configUpgrade=makeButton("Actualizar formato en Moodle","btn btn-primary");
   const configClose=makeButton("Cerrar");
   const configReload=makeButton("Recargar calificador");configReload.hidden=true;
-  configDialog.append(create("h2","","Estado de GradeFlow"),configStatus,configDetails,configCheck,configCreate,configUpgrade,configReload,configClose);
+  configDialog.append(create("h2","","Estado de GradeFlow"),configStatus,configDetails,configCheck,configUpgrade,configReload,configClose);
   document.body.append(configDialog);
   configClose.addEventListener("click",()=>configDialog.close());
   configReload.addEventListener("click",()=>location.reload());
@@ -1043,31 +1038,29 @@
   async function checkConfig(action="check",background=false){
     if(configBusy||!curriculumKey||(!background&&(!configDialog.open||!active)))return;
     const token=++diagnosticToken;
-    configBusy=true;configCheck.disabled=true;configCreate.hidden=true;configUpgrade.hidden=true;configReload.hidden=true;
+    configBusy=true;configCheck.disabled=true;configUpgrade.hidden=true;configReload.hidden=true;
     configDetails.replaceChildren();
     showConfigState("comprobando…");
     try{
       const store=globalThis.GradeFlowConfigStore,client=store.client(location.href,courseId);
       const existing=await client.read();
-      const data=await chrome.storage.local.get([curriculumKey,scaleKey,prefsKey,rulesKey]);
-      const local={model:data[curriculumKey],scale:data[scaleKey],appearance:data[prefsKey],rules:data[rulesKey]};
       const line=t=>configDetails.append(create("p","",t));
       line("Extensión instalada: "+store.VERSION+" · Revisión de configuración: "+store.REVISION);
       if(existing.exists){
-        const report=store.inspectConfig(existing.raw,local,curriculum,core),d=report.decoded;
+        const report=store.inspectConfig(existing.raw,null,curriculum,core),d=report.decoded;
         const codes=[...new Set(d.curriculum.rows.map(r=>r.instrument))];
         const candidates=gradeItemCandidates();
         const valid=codes.filter(code=>candidates.some(c=>c.id===d.curriculum.bindings[code]&&c.code===code)).length;
         line("Fuente: Moodle (GF-CONFIG). "+d.curriculum.rows.length+" relaciones · "+valid+"/"+codes.length+" vínculos comprobados en el informe actual.");
         line(report.meta?"Último guardado: "+report.meta.updatedWith+" · "+report.meta.updatedAt+" · Revisión "+report.meta.revision:"Configuración anterior sin metadatos de versión.");
-        line(report.comparison==="equal"?"Copia local: coincide con los campos existentes comparados.":report.comparison==="absent"?"Sin modelo curricular local. La configuración se ha leído desde Moodle.":report.comparison==="invalid"?"Copia local antigua no válida. Se conserva sin utilizar.":"Copia local distinta: "+report.differences.join(", ")+". Moodle sigue siendo la fuente principal. No se sobrescribe ninguna copia.");
+        line("Persistencia: exclusivamente Moodle. Esta versión no usa almacenamiento local de la extensión.");
         line("La lectura correcta de GF-CONFIG permite recuperar la configuración en otro navegador con permisos. No certifica los estados individuales ni la visibilidad efectiva del alumnado.");
         configStatus.textContent=report.needsUpdate?"Actualización de formato disponible. Conserva los valores de Moodle.":valid<codes.length?"Configuración compatible; revisa los vínculos pendientes.":"Configuración de Moodle compatible y vínculos reconocidos.";
         showConfigState(report.needsUpdate?"actualización pendiente":valid<codes.length?"revisar vínculos":"configurado");
         configUpgrade.hidden=!report.needsUpdate;
         if(action==="upgrade"){
           if(!report.needsUpdate)return;
-          if(!confirm("¿Actualizar únicamente el formato de GF-CONFIG conservando los valores de Moodle? La copia local no se utilizará para sobrescribirlo."))return;
+          if(!confirm("¿Actualizar únicamente el formato de GF-CONFIG conservando los valores de Moodle?"))return;
           if(!active||!configDialog.open||token!==diagnosticToken)return;
           const raw=store.stamp(existing.raw,existing.raw,curriculum,core);
           const job=configWriteQueue.then(()=>client.update(raw,existing.raw));configWriteQueue=job.catch(()=>{});
@@ -1075,24 +1068,15 @@
           configStatus.textContent="Formato actualizado y verificado en Moodle. Recarga para comprobar de nuevo.";configUpgrade.hidden=true;configReload.hidden=false;showConfigState("recargar");
         }
       }else{
-        const valid=curriculum.validate(local.model?.rows).ok;
-        configStatus.textContent=valid?"Configuración solo local. Todavía no está disponible en otros navegadores.":"No hay GF-CONFIG ni un modelo local válido. Configura primero el curso.";
-        showConfigState(valid?"solo local":"sin configurar");configCreate.hidden=!valid;
-        if(action==="create"&&valid){
-          if(!confirm("¿Trasladar la configuración local a Moodle? Se conservará la copia local."))return;
-          if(!active||!configDialog.open||token!==diagnosticToken)return;
-          const raw=store.stamp(store.encode(local.model,local.scale,local.appearance,curriculum,core,local.rules),null,curriculum,core);
-          const job=configWriteQueue.then(()=>client.create(raw));configWriteQueue=job.catch(()=>{});
-          await job;configSnapshotPromise=null;configStatus.textContent="Configuración trasladada y verificada. Recarga el calificador.";configCreate.hidden=true;configReload.hidden=false;showConfigState("recargar");
-        }
+        configStatus.textContent="No hay GF-CONFIG. Crea la categoría GradeFlow desde Control de evaluación y guarda un modelo válido desde Modelo RA, o importa una copia JSON. No se guarda configuración en el navegador.";
+        showConfigState("sin configurar");
       }
-    }catch(e){configStatus.textContent=String(e.message||"No se pudo comprobar GF-CONFIG.")+" No se ha eliminado la copia local.";showConfigState("error de comprobación");}
+    }catch(e){configStatus.textContent=String(e.message||"No se pudo comprobar GF-CONFIG.")+" No se ha confirmado ningún cambio.";showConfigState("error de comprobación");}
     finally{configBusy=false;configCheck.disabled=false;}
   }
   function openConfig(){if(!active||!curriculumKey||configDialog.open)return;appearance.open=false;configDialog.showModal();checkConfig();}
   configButton.addEventListener("click",openConfig);configIndicator.addEventListener("click",openConfig);
   configCheck.addEventListener("click",()=>checkConfig());
-  configCreate.addEventListener("click",()=>checkConfig("create"));
   configUpgrade.addEventListener("click",()=>checkConfig("upgrade"));
   const backupButton=makeButton("Copias JSON");
   const backupDialog=create("dialog","gf-curriculum-dialog");
@@ -1119,7 +1103,7 @@
     backupBusy=true;backupExport.disabled=true;
     try{
       const store=globalThis.GradeFlowConfigStore,client=store.client(location.href,courseId),found=await client.read();
-      if(!found.exists)throw Error("Traslada primero la configuración a Moodle.");
+      if(!found.exists)throw Error("Guarda primero un modelo RA válido en Moodle.");
       const text=store.exportBackup(found.raw,backupSource(),curriculum,core);
       if(!backupDialog.open||!active)return;
       const objectURL=URL.createObjectURL(new Blob([text],{type:"application/json"}));
