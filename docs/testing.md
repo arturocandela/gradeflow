@@ -255,3 +255,9 @@ Beta.12: comprobar instrucciones de inserción masiva con escala No hecho / Hech
 - Volver a Modelo RA y verificar que los cambios siguen presentes; cerrar y comprobar el aviso de descarte.
 - Comprobar el enlace nativo al libro, incluido el prefijo /fp. No debe modificar categorías.
 - Ejecutar `node --check extension/src/content.js` y `node --test tests/*.test.cjs`.
+
+
+## Validación 0.5.4 (pendiente)
+
+- Desvincular un instrumento, cambiar de pestaña, revisar categorías visibles y volver: debe continuar sin vincular. Guardar solo en un curso de pruebas y reabrir para verificar persistencia; volver a vincular después.
+- Comprobar cabecera y acciones visibles al desplazarse, altura estable y guardado desactivado sin cambios.

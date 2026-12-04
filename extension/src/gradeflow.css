@@ -501,3 +501,10 @@ table#user-grades.gf-active th.category .gf-eval-dot{margin-inline:2px;}
 .gf-config-dialog .gf-curriculum-actions{position:sticky;bottom:0;padding:.6rem 0;background:inherit}
 .gf-config-specialist{margin:.8rem 0}
 .gf-config-dialog .gf-binding-line{margin:.4rem 0}
+
+/* Fixed configuration shell; only the panel scrolls. */
+.gf-config-dialog[open]{display:flex;flex-direction:column;box-sizing:border-box;width:min(980px,94vw);height:min(760px,88vh);overflow:hidden}
+.gf-config-dialog > h2,.gf-config-dialog > .gf-model-state,.gf-config-tabs,.gf-config-dialog > .gf-curriculum-actions{flex:0 0 auto}
+.gf-config-body{flex:1 1 auto;min-height:0;overflow:auto;padding-right:.35rem}
+.gf-config-dialog .gf-curriculum-actions{position:static;border-top:1px solid var(--bs-border-color,#aaa);margin-top:.5rem;padding-bottom:0}
+.gf-config-dialog .gf-binding-line{grid-template-columns:minmax(8rem,1fr) minmax(0,3fr);margin:.25rem 0}

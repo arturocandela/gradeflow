@@ -6,6 +6,14 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-04
+
+### Fixed
+
+- Conserva explícitamente los vínculos vacíos al sugerir, limpiar y guardar el modelo; distingue ausencia de decisión de desvinculación voluntaria. El borrador modifica solo la selección editada.
+- Configuración de tamaño estable con cabecera, pestañas y acciones fuera del área desplazable. Simplifica etiquetas de vínculos y desactiva guardar si no hay cambios.
+- 0.5.3: 62/62 pruebas superadas según el usuario; la prueba manual detectó una incidencia de desvinculación y desplazamiento. Validación 0.5.4 pendiente.
+
 ## [0.5.3] - 2026-12-04
 
 ### Changed

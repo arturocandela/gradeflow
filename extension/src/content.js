@@ -315,7 +315,7 @@
   const curriculumSave=makeButton("Guardar modelo y vínculos","btn btn-primary");
   const curriculumClose=makeButton("Cerrar");
   const bindingPanel=create("section","gf-binding-panel");
-  const bindingHelp=create("p","","Cada instrumento del modelo curricular se vincula exclusivamente al total de una categoría de Moodle. Los cambios son un borrador hasta pulsar Guardar modelo y vínculos.");
+  const bindingHelp=create("p","","Selecciona el total de categoría de Moodle para cada instrumento. Sin vincular conserva tu decisión. Guarda para aplicar los vínculos.");
   const bindingRows=create("div","gf-binding-rows");
   const bindingStatus=create("p","gf-binding-status");
   bindingStatus.setAttribute("role","status");
@@ -353,17 +353,17 @@
     const entries=curriculum.bindings(model.rows,candidateSnapshot,draft);
     const suggested=curriculum.suggestedBindings(model.rows,candidateSnapshot,draft);
     for(const entry of entries){
-      const line=create("label","gf-binding-line"),title=create("span","","Instrumento curricular: "+entry.code),select=create("select","form-select");
+      const line=create("label","gf-binding-line"),title=create("span","",entry.code),select=create("select","form-select");
       select.setAttribute("aria-label","Categoría Moodle para "+entry.code);
       const empty=create("option","","Sin vincular");empty.value="";select.append(empty);
       for(const item of candidateSnapshot){
-        const option=create("option","","Moodle: "+item.title+" · ID "+item.id);
+        const option=create("option","",item.title);option.title="ID "+item.id;
         option.value=item.id;select.append(option);
       }
       if(entry.id&&!entry.available){const missing=create("option","","Vínculo no disponible — ID "+entry.id);missing.value=entry.id;select.append(missing);}
       select.value=suggested[entry.code]||"";
       bindingInputs.set(entry.code,select);line.append(title,select);bindingRows.append(line);
-      select.addEventListener("change",()=>{pendingImportBindings=draftBindings();updateBindingStatus();showCurriculum();});
+      select.addEventListener("change",()=>{pendingImportBindings={...(pendingImportBindings||savedBindings),[entry.code]:select.value};updateBindingStatus();showCurriculum();});
     }
     updateBindingStatus();
   }
@@ -388,7 +388,7 @@
   const modelState=create("p","gf-model-state");
   let activeConfigTab="Modelo RA",modelReady=false,modelBusy=false,modelOpenToken=0;
   let savedModelText="",savedBindingText="",openedGroups=new Set();
-  const canonicalBindings=b=>JSON.stringify(Object.entries(b||{}).filter(([,v])=>v).sort(([a],[b])=>a.localeCompare(b)));
+  const canonicalBindings=b=>JSON.stringify(Object.entries(b||{}).sort(([a],[b])=>a.localeCompare(b)));
   function groupEditor(){
     for(const row of editorBody.querySelectorAll(".gf-model-group"))row.remove();
     const rows=[...editorBody.rows];rows.forEach(r=>r.hidden=false);
@@ -422,6 +422,7 @@
   const tabs=new Map();
   function selectConfigTab(name){
     activeConfigTab=name;
+    configBody.scrollTop=0;
     for(const [key,panel] of configPanels){panel.hidden=key!==name;tabs.get(key).setAttribute("aria-selected",String(key===name));}
     if(name==="Moodle"&&modelReady){if(graphical)syncEditorText();refreshDraftBindings();showStructureSummary(curriculum.parse(curriculumInput.value));}
     if(name==="General")showCurriculum();
@@ -431,14 +432,15 @@
   }
   configTabs.setAttribute("role","tablist");
   curriculumDialog.classList.add("gf-config-dialog");
-  curriculumDialog.append(curriculumTitle,modelState,configTabs,...configPanels.values(),curriculumActions);
+  const configBody=create("div","gf-config-body");configBody.append(...configPanels.values());
+  curriculumDialog.append(curriculumTitle,modelState,configTabs,configBody,curriculumActions);
   document.body.append(curriculumDialog);
   function showCurriculum(){
     const result=curriculum.parse(curriculumInput.value),weight=result.rows.reduce((sum,r)=>sum+r.weight,0)/100;
     const dirty=result.ok?curriculum.serialize(result.rows)!==savedModelText:!!curriculumInput.value.trim();
     const bindingDirty=canonicalBindings(pendingImportBindings||savedBindings)!==savedBindingText;
     if(activeConfigTab==="Moodle"&&modelReady)showStructureSummary(result);
-    curriculumSave.disabled=!modelReady||modelBusy||!result.ok;
+    curriculumSave.disabled=!modelReady||modelBusy||!result.ok||(!dirty&&!bindingDirty);
     modelState.textContent=!modelReady?"Leyendo configuración de Moodle…":dirty||bindingDirty?"Borrador con cambios sin guardar":savedModelText?"Modelo guardado en Moodle (GF-CONFIG)":"Curso sin modelo guardado";
     curriculumSummary.textContent=result.ok?"Peso curricular total: "+weight+"% / 100%.":"Peso curricular: "+weight+"% / 100%. "+result.errors.join(" ");
     overviewStatus.replaceChildren(create("p","",modelState.textContent),create("p","",result.totals.length+" RA · "+new Set(result.rows.map(r=>r.instrument)).size+" instrumentos · "+weight+"% del módulo"),create("p","","Fuente persistente: Moodle. Las categorías y fórmulas oficiales no se modifican desde este editor."));

@@ -50,7 +50,7 @@
     for(const entry of entries){
       if(entry.id){result[entry.code]=entry.id;continue;}
       // Respect explicit saved empty choices; only suggest on new instruments.
-      if(Object.hasOwn(saved,entry.code))continue;
+      if(Object.hasOwn(saved,entry.code)){result[entry.code]="";continue;}
       if(entry.suggestions.length===1&&!reserved.has(entry.suggestions[0])){
         result[entry.code]=entry.suggestions[0];reserved.add(entry.suggestions[0]);
       }
@@ -60,7 +60,7 @@
   function cleanBindings(rows, selections, candidates) {
     const out=Object.create(null), used=new Set();
     for(const entry of bindings(rows,candidates,selections)){
-      if(!entry.id)continue;
+      if(!entry.id){if(Object.hasOwn(selections,entry.code))out[entry.code]="";continue;}
       if(!entry.available||used.has(entry.id))return null;
       used.add(entry.id);out[entry.code]=entry.id;
     }
