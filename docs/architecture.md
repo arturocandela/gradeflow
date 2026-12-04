@@ -27,3 +27,9 @@ Reconsiderar la edición integrada solo si existe una interfaz oficial, estable 
 ### Aplicación en beta.12
 
 La guía de Vista Simple es informativa: no consulta el formulario de edición para emitir un diagnóstico después de guardar. El docente verifica el ítem y la escala en Moodle. Se documenta la inserción masiva nativa, sin automatizarla ni alterar sus controles. Los valores numéricos 1 y 2 corresponden exclusivamente a la escala No hecho / Hecho observada en Aules; no se generalizan a otras escalas.
+
+## ADR-002 — Inicialización adaptativa y no destructiva
+
+Fecha: 2026-12-04. Estado: aceptada.
+
+Respetar por defecto la jerarquía, nombres, pesos y fórmulas existentes. Ofrecer tres modos de planificación: respetar, completar o proponer una estructura nueva. Las coincidencias ambiguas requieren decisión humana. La ausencia en el informe no demuestra ausencia en Moodle. Los pesos absolutos del modelo RA no son automáticamente pesos de agregación; instrumentos compartidos requieren revisar ubicación. No crear duplicados, mover, renombrar, eliminar ni modificar fórmulas automáticamente. La serie 0.5.x empieza con planificación de solo lectura; cualquier aplicación futura requiere revisión explícita y mecanismo autorizado. No implica certificación de estabilidad.

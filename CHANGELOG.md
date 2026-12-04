@@ -6,6 +6,18 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+### Added
+
+- Inicio de la serie de desarrollo 0.5.x sin sufijos beta. Planificador de inicialización de solo lectura con tres modos: respetar, completar o proponer estructura nueva; resumen de coincidencias, instrumentos compartidos y pesos absolutos por SA.
+- ADR-002: reutilizar antes de crear, no modificar ni destruir estructuras existentes automáticamente.
+
+### Changed
+
+- La revisión de GF-CONFIG sigue siendo 1. No requiere migración.
+- Beta.12: 57/57 pruebas superadas según el usuario. La validación manual de inserción masiva y actualización RA sigue pendiente.
+
 ## [0.4.0-beta.12] - 2026-12-04
 
 ### Changed
@@ -370,7 +382,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 - Primer prototipo visual reversible de GradeFlow para el calificador.
 
 [Unreleased]: https://github.com/arturocandela/gradeflow/compare/main...main
-[0.4.0-beta.12]: https://github.com/arturocandela/gradeflow/compare/453785fb88235a870580671db4035d1fc14271b6...main
+[0.5.0]: https://github.com/arturocandela/gradeflow/compare/bab8c2e60c3c50191c9a1500935016de0b39810c...main
+[0.4.0-beta.12]: https://github.com/arturocandela/gradeflow/compare/453785fb88235a870580671db4035d1fc14271b6...bab8c2e60c3c50191c9a1500935016de0b39810c
 [0.4.0-beta.11]: https://github.com/arturocandela/gradeflow/compare/363d9afe4267bd6b4d6ec0598726141add59c393...453785fb88235a870580671db4035d1fc14271b6
 [0.4.0-beta.10]: https://github.com/arturocandela/gradeflow/compare/87946ef093165af0905749bee036cacfac2b070a...363d9afe4267bd6b4d6ec0598726141add59c393
 [0.4.0-beta.9]: https://github.com/arturocandela/gradeflow/compare/27ff3337a0224f029374a37c2315850621c782a3...87946ef093165af0905749bee036cacfac2b070a

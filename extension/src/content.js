@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.12";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.0";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -647,6 +647,56 @@
     catch{raNotice.textContent="No se ha podido guardar la confirmación de escala.";}
   });
   // Evaluation control wizard, stage one: inventory only. No native writes.
+  const initButton=makeButton("Inicializar GradeFlow");
+  const initDialog=create("dialog","gf-curriculum-dialog");
+  const initFile=create("input");initFile.type="file";initFile.accept=".xlsx";
+  const initMode=create("select","form-select");
+  for(const [value,label] of [["existing","Respetar estructura existente"],["complete","Completar estructura existente"],["new","Proponer estructura nueva"]]){
+    const option=create("option","",label);option.value=value;initMode.append(option);
+  }
+  initMode.setAttribute("aria-label","Modo de planificación");
+  const initResult=create("div","");
+  const initClose=makeButton("Cerrar");
+  const initOpenModel=makeButton("Abrir Modelo RA");
+  const initNative=create("a","btn btn-outline-primary btn-sm","Configuración del libro de calificaciones");
+  const initURL=new URL(location.href);initURL.pathname=initURL.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/index.php");initURL.search="";initURL.hash="";initURL.searchParams.set("id",courseId);initNative.href=initURL.href;initNative.target="_blank";initNative.rel="noopener noreferrer";
+  initDialog.append(create("h2","","Inicializar GradeFlow"),create("p","","Planificación de solo lectura. Importa el Excel para comparar el modelo con las categorías visibles del informe. No se crean categorías ni se cambian pesos o fórmulas."),initFile,initMode,initResult,initNative,initOpenModel,initClose);
+  document.body.append(initDialog);
+  let initData=null,initToken=0;
+  function renderInit(){
+    if(!initData)return;
+    const valid=curriculum.validate(initData.rows);
+    initResult.replaceChildren();
+    if(!valid.ok||initData.errors.length){for(const error of [...new Set([...initData.errors,...valid.errors])])initResult.append(create("p","",error));return;}
+    const candidates=gradeItemCandidates(),report=globalThis.GradeFlowInitialization.plan(valid.rows,candidates,initMode.value);
+    initResult.append(create("p","",report.instruments.length+" instrumentos · "+report.sas.length+" SA · "+valid.totals.length+" RA. Las coincidencias se refieren al informe actual, no a un inventario completo."));
+    const tablePlan=create("table","gf-editor-table"),head=create("tr");
+    for(const label of ["Instrumento / SA","Peso absoluto del módulo","Propuesta"])head.append(create("th","",label));
+    const thead=create("thead");thead.append(head);tablePlan.append(thead);const body=create("tbody");
+    for(const row of report.instruments){
+      const tr=create("tr");tr.append(create("td","",row.code+" · "+row.sas.join(", ")),create("td","",row.weight/100+"%"));
+      const details=row.matches.map(id=>candidates.find(c=>c.id===id)?.title+" (ID "+id+")").join(" / ");
+      tr.append(create("td","",({link:"Vincular",review:"Revisar coincidencias",propose:"Proponer categoría",pending:"Pendiente de localizar"})[row.action]+(details?" · "+details:"")+(row.sas.length>1?" · Revisar ubicación: varias SA":"")));body.append(tr);
+    }
+    tablePlan.append(body);initResult.append(tablePlan);
+    initResult.append(create("h3","","Contribución curricular por SA"));
+    for(const sa of report.sas)initResult.append(create("p","",sa.sa+" · "+sa.weight/100+"% del módulo"));
+    initResult.append(create("p","","No son ponderaciones de agregación de Moodle. No se deducen automáticamente pesos relativos, fórmulas o ubicaciones de instrumentos compartidos."));
+    initResult.append(create("p","",report.unmatched.length+" totales de categoría sin coincidencia exacta: se conservan; pueden vincularse manualmente en Modelo RA."));
+    initResult.append(create("p","","Comprueba las categorías ausentes en la configuración nativa. El plan es temporal; para guardar el modelo utiliza Modelo RA e importa el mismo Excel."));
+  }
+  initButton.addEventListener("click",()=>{if(!active||!curriculumKey||initDialog.open)return;appearance.open=false;initDialog.showModal();});
+  initClose.addEventListener("click",()=>initDialog.close());
+  initDialog.addEventListener("close",()=>{initToken++;initData=null;initFile.value="";initResult.replaceChildren();});
+  initOpenModel.addEventListener("click",()=>{initDialog.close();curriculumButton.click();});
+  initMode.addEventListener("change",renderInit);
+  initFile.addEventListener("change",async()=>{
+    const file=initFile.files?.[0],token=++initToken;initData=null;initResult.replaceChildren();
+    if(!file)return;
+    initResult.append(create("p","","Leyendo Excel…"));
+    try{const data=await globalThis.GradeFlowXlsx.read(await file.arrayBuffer(),curriculum.validate);if(token!==initToken||!initDialog.open)return;initData=data;renderInit();}
+    catch(e){if(token===initToken)initResult.replaceChildren(create("p","",String(e.message||"Excel no válido.")));}
+  });
   const evaluationButton=makeButton("Control de evaluación");
   const evaluationDialog=create("dialog","gf-curriculum-dialog gf-evaluation-dialog");
   const evaluationResult=create("div","gf-evaluation-result");
@@ -1154,7 +1204,7 @@
     }catch(e){configSnapshotPromise=null;backupStatus.textContent=String(e.message||"No se pudo importar.")+" Comprueba Moodle antes de repetir.";resetBackup();}
     finally{backupBusy=false;backupApply.disabled=false;backupImport.disabled=false;backupExport.disabled=false;}
   });
-  appearancePanel.append(curriculumButton,evaluationButton,finishEvaluation,configButton,rulesButton,backupButton);
+  appearancePanel.append(initButton,curriculumButton,evaluationButton,finishEvaluation,configButton,rulesButton,backupButton);
   appearance.append(appearanceSummary, appearancePanel);
   tools.append(label, configIndicator, groupSlot, nav, count, density, email, expand, raViewButton, appearance, filters);
   bar.append(button, status, tools);

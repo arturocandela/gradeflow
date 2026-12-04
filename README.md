@@ -2,7 +2,7 @@
 
 > A better gradebook experience for Moodle.
 
-**Rama de desarrollo: v0.4.0-beta.1 (experimental).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
+**Rama de desarrollo: 0.5.x (pre-1.0, en desarrollo).** Extensión para Chrome y Edge orientada a mejorar el informe del calificador de Aules. Moodle sigue siendo la única fuente de calificaciones oficiales.
 
 ## Funciones disponibles
 
@@ -113,3 +113,5 @@ Consulta [CHANGELOG.md](CHANGELOG.md) y las [normas de mantenimiento](docs/chang
 0.4.0-beta.9: gestión experimental de estados en el asistente, con alternativa Vista Simple nativa si el formulario no puede verificarse. Recargar tras guardar.
 
 0.4.0-beta.11: se retira el editor experimental de estados. Finalizar evaluación y Definir excepciones guían al profesor a la Vista Simple, donde Moodle gestiona la edición y el guardado. Véase [decisiones de arquitectura](docs/architecture.md) (ADR-001).
+
+0.5.0: Vista → Inicializar GradeFlow permite analizar un Excel sin modificar Moodle. La planificación se pierde al cerrar; Modelo RA conserva el flujo existente de importación y guardado. No se certifica una versión estable por eliminar el sufijo beta.

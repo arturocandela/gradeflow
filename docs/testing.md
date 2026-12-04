@@ -239,3 +239,5 @@ Beta.10: verificar que ambas acciones contextuales abren el editor integrado y q
 Beta.11: comprobar enlaces a los controles GF, instrucciones antes y después de activar edición, guardado manual nativo y lectura de los estados tras recargar SA/RA. Verificar que GradeFlow no modifica los campos del formulario ni envía peticiones POST de estados. Las pruebas de integración siguen pendientes.
 
 Beta.12: comprobar instrucciones de inserción masiva con escala No hecho / Hecho (1 / 2), alcance del grupo y páginas, conservación de excepciones al elegir calificaciones vacías, aviso de guardado nativo y actualización de RA tras recargar. No se modifica la interfaz de guardado ni el tema de Moodle. Beta.11: 57/57 pruebas comunicadas por el usuario; guardado individual y navegación confirmados.
+
+0.5.0: probar planificación en curso existente, parcial y vacío; coincidencias ambiguas y códigos distintos, instrumentos compartidos, pesos absolutos, cierre sin persistencia y ausencia de modificaciones Moodle. Verificar el flujo existente Modelo RA. Pruebas nuevas pendientes.
