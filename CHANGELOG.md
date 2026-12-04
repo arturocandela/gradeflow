@@ -6,6 +6,14 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-04
+
+### Changed
+
+- Acceso permanente a configuración en la barra activa de GradeFlow, mediante engranaje con punto rojo discreto cuando un vínculo afecta a instrumentos finalizados visibles o falla la comprobación. Sin contadores ni mensajes técnicos persistentes.
+- Vista RA: acción común Revisar configuración en las celdas afectadas, con acceso directo a Moodle. Se conservan avisos de notas no comparables y los cálculos existentes.
+- 0.5.5: mensajes de vínculos comprobados manualmente por el usuario; se simplifican por carga cognitiva. Validación 0.5.6 pendiente.
+
 ## [0.5.5] - 2026-12-04
 
 ### Changed

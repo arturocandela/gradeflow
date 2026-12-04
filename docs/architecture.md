@@ -44,3 +44,10 @@ Un único asistente de configuración debe compartir el modelo curricular guarda
 ## Hoja de ruta posterior a 0.5.2
 
 0.5.x: consolidar configuración y borrador compartido. 0.6.x: inventario completo y propuesta/creación controlada de categorías ausentes. 0.7.x: revisión y adaptación explícita de jerarquías y agregaciones, evaluando el impacto en notas oficiales. 0.8.x: consolidación; 0.9.x: validación real; 1.0.0: estabilidad. Reutilizar antes de crear; no destruir automáticamente. La revisión de 0.5.3 solo consulta categorías visibles y no acredita ausencia en Moodle.
+
+
+## ADR-003 — Información progresiva y configuración tolerante
+
+Fecha: 2026-12-04. Estado: aceptada.
+
+La configuración parcial es normal durante el curso. No bloquear vistas ni alterar cálculos por motivos de presentación. Un engranaje permanente durante el uso de GradeFlow permite acceder a configuración. El punto rojo indica atención necesaria (vínculos que afectan a instrumentos finalizados visibles, errores de comprobación o revisión necesaria), no el número de incidencias. La detección se limita al informe disponible. Las celdas afectadas ofrecen una acción común Revisar configuración; la causa y solución concretas se explican en configuración. Mantener detalles técnicos en mantenimiento. Preservar borradores y evitar operaciones destructivas.

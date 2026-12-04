@@ -73,6 +73,10 @@ function linkIssues(rows,bindings,available){
    return reason?[{code,reason,ras:[...new Set(rows.filter(r=>r.instrument===code).map(r=>r.ra))]}]:[];
  });
 }
-const api=Object.freeze({inspect,readState,progress,assessedSummary,progressSegments,moduleMark,linkIssues});
+// Incomplete setup is normal; attention is needed when a finalized instrument lacks a link.
+function needsLinkAttention(issues,finalized){
+ return issues.some(i=>finalized.has(i.code));
+}
+const api=Object.freeze({inspect,readState,progress,assessedSummary,progressSegments,moduleMark,linkIssues,needsLinkAttention});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowEvaluation=api;
 })(globalThis);

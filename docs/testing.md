@@ -266,3 +266,9 @@ Beta.12: comprobar instrucciones de inserción masiva con escala No hecho / Hech
 ## Validación 0.5.5 (pendiente)
 
 - Con un vínculo ausente, comprobar General, Moodle y Vista RA: código, RA afectado y causa explícita; no confundir con falta de nota. Volver a vincular y verificar desaparición del aviso. Comparar resultados numéricos con 0.5.4.
+
+
+## Validación 0.5.6 (pendiente)
+
+- Comprobar engranaje en SA y RA. Con vínculo ausente y control Hecho visible, comprobar punto rojo y acción Revisar configuración en las tres celdas afectadas; cada acción abre Moodle dentro de configuración.
+- Restaurar vínculo y guardar: el punto y avisos deben desaparecer. Con instrumento pendiente sin vincular no debe aparecer punto rojo por ese motivo. Comprobar que los resultados numéricos no cambian.
