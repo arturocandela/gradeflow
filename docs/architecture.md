@@ -33,3 +33,7 @@ La guía de Vista Simple es informativa: no consulta el formulario de edición p
 Fecha: 2026-12-04. Estado: aceptada.
 
 Respetar por defecto la jerarquía, nombres, pesos y fórmulas existentes. Ofrecer tres modos de planificación: respetar, completar o proponer una estructura nueva. Las coincidencias ambiguas requieren decisión humana. La ausencia en el informe no demuestra ausencia en Moodle. Los pesos absolutos del modelo RA no son automáticamente pesos de agregación; instrumentos compartidos requieren revisar ubicación. No crear duplicados, mover, renombrar, eliminar ni modificar fórmulas automáticamente. La serie 0.5.x empieza con planificación de solo lectura; cualquier aplicación futura requiere revisión explícita y mecanismo autorizado. No implica certificación de estabilidad.
+
+## Objetivo 1.0 — Unificación de configuración
+
+Un único asistente de configuración debe compartir el modelo curricular guardado, borrador Excel, inventario Moodle, vínculos y controles. Distinguir siempre la fuente y el estado (guardado, borrador, propuesta); detectar divergencias y pedir revisión explícita antes de sustituir. No mantener copias persistentes paralelas. La 0.5.1 inicia esta convergencia con lectura fresca y comparación de solo lectura; los editores todavía son independientes.

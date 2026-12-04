@@ -11,5 +11,17 @@ function plan(rows,candidates,mode="existing"){
  const sas=[...new Set(rows.map(r=>r.sa))].map(sa=>({sa,weight:rows.filter(r=>r.sa===sa).reduce((n,r)=>n+r.weight,0)}));
  return {instruments,sas,unmatched:unique.filter(c=>!instruments.some(r=>r.matches.includes(c.id))).map(c=>c.id)};
 }
-const api={plan};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowInitialization=api;
+function compare(rows,saved){
+ const key=r=>r.instrument+"|"+r.ra;
+ const incoming=new Map(rows.map(r=>[key(r),r])),current=new Map((saved?.rows||[]).map(r=>[key(r),r]));
+ const changes=[];
+ for(const [k,r] of incoming){
+  const old=current.get(k);
+  if(!old)changes.push({kind:"added",incoming:r,current:null});
+  else if(old.sa!==r.sa||old.weight!==r.weight)changes.push({kind:"changed",incoming:r,current:old});
+ }
+ for(const [k,r] of current)if(!incoming.has(k))changes.push({kind:"removed",incoming:null,current:r});
+ return {configured:!!saved,changes,equal:!!saved&&changes.length===0};
+}
+const api={plan,compare};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowInitialization=api;
 })(globalThis);

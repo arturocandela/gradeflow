@@ -5,3 +5,12 @@ test("existing structure is preferred; missing instrument remains pending",()=>{
 test("complete and new are proposals, not mutations",()=>{assert.deepEqual(plan(rows,candidates,"complete").instruments.map(r=>r.action),["link","propose"]);assert.deepEqual(plan(rows,candidates,"new").instruments.map(r=>r.action),["propose","propose"]);});
 test("shared instrument retains distinct SA contributions and is counted once",()=>{const p=plan(rows,candidates);assert.equal(p.instruments[0].weight,5000);assert.deepEqual(p.instruments[0].sas,["SA1","SA2"]);assert.deepEqual(p.sas.map(s=>s.weight),[2000,8000]);});
 test("ambiguous code is never auto-linked",()=>{assert.equal(plan(rows,[...candidates,{id:"3",code:"AA-Q.1.1.x"}]).instruments[0].action,"review");});
+
+test("comparison detects changed weights, SA and additions or removals without mutating saved model",()=>{
+ const {compare}=require("../extension/src/initialization.js"),saved={rows:rows.map(r=>({...r})),bindings:{"AA-Q.1.1.x":"1"}};
+ const edited=[{...rows[0],sa:"SA3",weight:2500},{...rows[2],weight:7500}];
+ assert.deepEqual(compare(edited,saved).changes.map(c=>c.kind),["changed","changed","removed"]);
+ assert.equal(compare([...rows].reverse(),saved).equal,true);
+ assert.equal(compare(rows,null).configured,false);
+ assert.equal(saved.rows[0].weight,2000);
+});

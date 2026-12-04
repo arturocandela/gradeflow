@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.0";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.1";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -148,6 +148,29 @@
   const editorWrap=create("div","gf-editor-wrap");editorWrap.append(editorTable);
   const importButton=makeButton("Importar Excel");
   const importFile=create("input");importFile.type="file";importFile.accept=".xlsx";importFile.hidden=true;
+  // Both entry points consult the same authoritative course configuration.
+  async function readCurrentModel(){
+    await configWriteQueue;
+    const store=globalThis.GradeFlowConfigStore,client=store.client(location.href,courseId),found=await client.read();
+    return found.exists?store.inspectConfig(found.raw,null,curriculum,core).decoded.curriculum:null;
+  }
+  function disclosure(title,open=false){
+    const details=create("details","gf-import-proposal");details.open=open;details.append(create("summary","",title));return details;
+  }
+  function modelComparison(rows,saved){
+    const report=globalThis.GradeFlowInitialization.compare(rows,saved);
+    const section=disclosure("Comparación: Excel ↔ Modelo RA guardado en Moodle (GF-CONFIG)",report.changes.length>0&&report.configured);
+    section.append(create("p","",!report.configured?"No existe un Modelo RA guardado en Moodle.":report.equal?"El Excel coincide con el modelo curricular guardado.":"El Excel difiere del modelo guardado: "+report.changes.length+" relaciones añadidas, eliminadas o modificadas. No se sobrescribirá automáticamente."));
+    if(report.configured&&report.changes.length){
+      const t=create("table","gf-editor-table"),head=create("tr");
+      for(const label of ["Cambio","Excel importado","Modelo RA guardado (Moodle)"])head.append(create("th","",label));
+      const th=create("thead");th.append(head);t.append(th);const body=create("tbody");
+      const describe=r=>r?r.instrument+" · "+r.sa+" → "+r.ra+" · "+r.weight/100+"%":"—";
+      for(const change of report.changes){const tr=create("tr");tr.append(create("td","",({added:"Solo en Excel",removed:"Solo en modelo guardado",changed:"Diferente"})[change.kind]),create("td","",describe(change.incoming)),create("td","",describe(change.current)));body.append(tr);}
+      t.append(body);section.append(t);
+    }
+    return section;
+  }
   const importReview=create("section","gf-import-review");importReview.hidden=true;
   let importToken=0, pendingImportBindings=null;
   importButton.addEventListener("click",()=>importFile.click());
@@ -157,9 +180,10 @@
     try{
       const data=await globalThis.GradeFlowXlsx.read(await file.arrayBuffer(),curriculum.validate);
       if(token!==importToken||!curriculumDialog.open)return;
+      const current=await readCurrentModel();if(token!==importToken||!curriculumDialog.open)return;
       const total=data.rows.reduce((sum,r)=>sum+r.weight,0)/100;
       importReview.replaceChildren(create("h3","","Resultado de la importación"),create("p","",data.rows.length+" relaciones · "+new Set(data.rows.map(r=>r.ra)).size+" RA · "+total+"% del módulo."));
-      importReview.append(create("p","","Solo se importa el modelo curricular. Moodle permanece intacto."));
+      importReview.append(create("p","","Solo se importa el modelo curricular. Moodle permanece intacto."),modelComparison(data.rows,current));
       for(const error of data.errors)importReview.append(create("p","gf-import-error",error));
       const proposals=create("div","gf-import-proposals");
       const progress=create("p","gf-import-progress");progress.setAttribute("role","status");
@@ -169,7 +193,7 @@
       function check(code,kind,current,expected,reason,action,optional=false){
         const line=create("article","gf-import-proposal");
         line.append(create("strong","",code+" — "+kind));
-        for(const [label,value] of [["En Moodle",current],["En Excel",expected],["Qué significa",reason],["Qué hacer",action]]){
+        for(const [label,value] of [["Categoría de Moodle (informe)",current],["Modelo curricular de Excel",expected],["Qué significa",reason],["Qué hacer",action]]){
           const p=create("p");p.append(create("b","",label+": "),document.createTextNode(value));line.append(p);
         }
         if(optional){info++;line.classList.add("gf-import-info");}
@@ -208,12 +232,12 @@
         else if(!leaf||!saOwners.length)check(code,"Ubicación no verificable",owners.join(" / ")||matches[0].title,description,"La estructura no permite confirmar la SA o está organizada por RA.","Puedes conservar la jerarquía y vincular el instrumento explícitamente. No es necesario crear categorías RA.",true);
         else correct++;
       }
-      importReview.append(create("p","",correct+" comprobaciones correctas. Las relaciones RA se importan aunque Moodle esté organizado por SA."),progress,proposals);
+      const structure=disclosure("Comparación: categorías visibles de Moodle ↔ Excel");structure.append(create("p","",correct+" comprobaciones correctas. Las relaciones RA se importan aunque Moodle esté organizado por SA."),progress,proposals);importReview.append(structure);
       const importLinks=create("div","gf-binding-rows");
       importLinks.append(create("h4","","Origen de las calificaciones en Moodle"),create("p","","Confirma el total de categoría que corresponde a cada instrumento. Las coincidencias únicas se proponen automáticamente. No se modifica Moodle."));
       const importSelections=new Map();
       const model=curriculum.validate(data.rows);
-      const initial=curriculum.suggestedBindings(model.rows,candidates,savedBindings);
+      const initial=curriculum.suggestedBindings(model.rows,candidates,current?.bindings||{});
       for(const entry of curriculum.bindings(model.rows,candidates,{})){
         const line=create("label","gf-binding-line"),select=create("select","form-select");
         select.setAttribute("aria-label","Total de categoría para "+entry.code);
@@ -227,12 +251,12 @@
         const detail=model.rows.filter(r=>r.instrument===entry.code).map(r=>r.ra+" · "+r.weight/100+"%").join(" / ");
         line.append(create("span","",entry.code+" ("+detail+")"),select);importLinks.append(line);
       }
-      importReview.append(importLinks);
+      const linksSection=disclosure("Vínculos propuestos: instrumento Excel → total de categoría Moodle",true);linksSection.append(importLinks);importReview.append(linksSection);
       const apply=makeButton("Cargar modelo curricular","btn btn-primary");
       const cancelImport=makeButton("Cancelar importación");
       cancelImport.addEventListener("click",()=>{importToken++;importReview.hidden=true;importReview.replaceChildren();});
       const decisions=()=>Array.from(proposals.querySelectorAll("select"));
-      function ready(){const list=decisions(),pending=list.filter(d=>d.value==="pending").length;progress.textContent=pending+" de "+list.length+" decisiones pendientes · "+info+" avisos informativos.";apply.disabled=!!data.errors.length||pending>0;}
+      function ready(){const list=decisions(),pending=list.filter(d=>d.value==="pending").length;if(pending)structure.open=true;progress.textContent=pending+" de "+list.length+" decisiones pendientes · "+info+" avisos informativos.";apply.disabled=!!data.errors.length||pending>0;}
       proposals.addEventListener("change",ready);ready();
       importReview.append(cancelImport);
       apply.addEventListener("click",()=>{
@@ -662,39 +686,51 @@
   const initURL=new URL(location.href);initURL.pathname=initURL.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/index.php");initURL.search="";initURL.hash="";initURL.searchParams.set("id",courseId);initNative.href=initURL.href;initNative.target="_blank";initNative.rel="noopener noreferrer";
   initDialog.append(create("h2","","Inicializar GradeFlow"),create("p","","Planificación de solo lectura. Importa el Excel para comparar el modelo con las categorías visibles del informe. No se crean categorías ni se cambian pesos o fórmulas."),initFile,initMode,initResult,initNative,initOpenModel,initClose);
   document.body.append(initDialog);
-  let initData=null,initToken=0;
+  let initData=null,initCurrent=null,initToken=0,initReadError=false;
   function renderInit(){
-    if(!initData)return;
-    const valid=curriculum.validate(initData.rows);
+    if(initReadError)return;
+    const source=initData?.rows||initCurrent?.rows;
+    if(!source){initResult.replaceChildren(create("p","","No hay Modelo RA guardado. Importa un Excel para empezar."));return;}
+    const valid=curriculum.validate(source);
     initResult.replaceChildren();
-    if(!valid.ok||initData.errors.length){for(const error of [...new Set([...initData.errors,...valid.errors])])initResult.append(create("p","",error));return;}
+    if(!valid.ok||initData?.errors?.length){for(const error of [...new Set([...(initData?.errors||[]),...valid.errors])])initResult.append(create("p","",error));return;}
+    if(initData)initResult.append(modelComparison(valid.rows,initCurrent));
+    else initResult.append(create("p","","Origen: Modelo RA guardado en Moodle (GF-CONFIG). Importa un Excel si deseas compararlo."));
     const candidates=gradeItemCandidates(),report=globalThis.GradeFlowInitialization.plan(valid.rows,candidates,initMode.value);
     initResult.append(create("p","",report.instruments.length+" instrumentos · "+report.sas.length+" SA · "+valid.totals.length+" RA. Las coincidencias se refieren al informe actual, no a un inventario completo."));
     const tablePlan=create("table","gf-editor-table"),head=create("tr");
-    for(const label of ["Instrumento / SA","Peso absoluto del módulo","Propuesta"])head.append(create("th","",label));
+    for(const label of ["Instrumento / SA (modelo "+(initData?"Excel":"RA guardado")+")","Peso curricular absoluto","Categoría Moodle / propuesta"])head.append(create("th","",label));
     const thead=create("thead");thead.append(head);tablePlan.append(thead);const body=create("tbody");
     for(const row of report.instruments){
       const tr=create("tr");tr.append(create("td","",row.code+" · "+row.sas.join(", ")),create("td","",row.weight/100+"%"));
       const details=row.matches.map(id=>candidates.find(c=>c.id===id)?.title+" (ID "+id+")").join(" / ");
-      tr.append(create("td","",({link:"Vincular",review:"Revisar coincidencias",propose:"Proponer categoría",pending:"Pendiente de localizar"})[row.action]+(details?" · "+details:"")+(row.sas.length>1?" · Revisar ubicación: varias SA":"")));body.append(tr);
+      const cell=create("td"),select=create("select","form-select");select.setAttribute("aria-label","Categoría Moodle para "+row.code);
+      const empty=create("option","","Sin vincular / pendiente");empty.value="";select.append(empty);
+      for(const c of candidates){const opt=create("option","",c.title+" (ID "+c.id+")");opt.value=c.id;select.append(opt);}
+      const saved=initCurrent?.bindings?.[row.code];const available=candidates.some(c=>c.id===saved);
+      select.value=available?saved:row.action==="link"?row.matches[0]:"";select.disabled=true;
+      cell.append(create("p","",available?"Vínculo guardado en GF-CONFIG":({link:"Coincidencia propuesta",review:"Revisar coincidencias",propose:row.matches.length?"Ya existe una coincidencia: evitar duplicados":"Proponer categoría",pending:"Pendiente de localizar"})[row.action]),select);
+      if(saved&&!available)cell.append(create("p","","Vínculo guardado no visible en el informe: ID "+saved));
+      if(row.sas.length>1)cell.append(create("p","","Revisar ubicación: varias SA"));tr.append(cell);body.append(tr);
     }
-    tablePlan.append(body);initResult.append(tablePlan);
-    initResult.append(create("h3","","Contribución curricular por SA"));
-    for(const sa of report.sas)initResult.append(create("p","",sa.sa+" · "+sa.weight/100+"% del módulo"));
+    tablePlan.append(body);const categoriesSection=disclosure("Instrumentos del modelo ↔ categorías Moodle",true);categoriesSection.append(create("p","","Desplegables de consulta: para cambiar vínculos utiliza Modelo RA."),tablePlan);initResult.append(categoriesSection);
+    const weightsSection=disclosure("Contribución curricular por SA (modelo "+(initData?"Excel":"RA guardado")+")");for(const sa of report.sas)weightsSection.append(create("p","",sa.sa+" · "+sa.weight/100+"% del módulo"));initResult.append(weightsSection);
     initResult.append(create("p","","No son ponderaciones de agregación de Moodle. No se deducen automáticamente pesos relativos, fórmulas o ubicaciones de instrumentos compartidos."));
     initResult.append(create("p","",report.unmatched.length+" totales de categoría sin coincidencia exacta: se conservan; pueden vincularse manualmente en Modelo RA."));
-    initResult.append(create("p","","Comprueba las categorías ausentes en la configuración nativa. El plan es temporal; para guardar el modelo utiliza Modelo RA e importa el mismo Excel."));
+    initResult.append(create("p","","Comprueba las categorías ausentes en la configuración nativa. El plan es temporal; para modificar el modelo o los vínculos utiliza Modelo RA. El Excel no sustituye al modelo guardado hasta que confirmes y guardes."));
   }
-  initButton.addEventListener("click",()=>{if(!active||!curriculumKey||initDialog.open)return;appearance.open=false;initDialog.showModal();});
+  async function refreshInit(){const token=++initToken;initReadError=false;initResult.replaceChildren(create("p","","Leyendo Modelo RA guardado en Moodle…"));try{const current=await readCurrentModel();if(token!==initToken||!initDialog.open)return;initCurrent=current;renderInit();}catch(e){if(token===initToken){initReadError=true;initResult.replaceChildren(create("p","","No se pudo verificar el modelo guardado en Moodle. "+String(e.message||"")));}}}
+  const initRefresh=makeButton("Volver a comprobar Modelo RA");initDialog.insertBefore(initRefresh,initClose);initRefresh.addEventListener("click",refreshInit);
+  initButton.addEventListener("click",()=>{if(!active||!curriculumKey||initDialog.open)return;appearance.open=false;initDialog.showModal();refreshInit();});
   initClose.addEventListener("click",()=>initDialog.close());
-  initDialog.addEventListener("close",()=>{initToken++;initData=null;initFile.value="";initResult.replaceChildren();});
+  initDialog.addEventListener("close",()=>{initToken++;initData=null;initCurrent=null;initReadError=false;initFile.value="";initResult.replaceChildren();});
   initOpenModel.addEventListener("click",()=>{initDialog.close();curriculumButton.click();});
   initMode.addEventListener("change",renderInit);
   initFile.addEventListener("change",async()=>{
     const file=initFile.files?.[0],token=++initToken;initData=null;initResult.replaceChildren();
     if(!file)return;
     initResult.append(create("p","","Leyendo Excel…"));
-    try{const data=await globalThis.GradeFlowXlsx.read(await file.arrayBuffer(),curriculum.validate);if(token!==initToken||!initDialog.open)return;initData=data;renderInit();}
+    try{const data=await globalThis.GradeFlowXlsx.read(await file.arrayBuffer(),curriculum.validate),current=await readCurrentModel();if(token!==initToken||!initDialog.open)return;initData=data;initCurrent=current;initReadError=false;renderInit();}
     catch(e){if(token===initToken)initResult.replaceChildren(create("p","",String(e.message||"Excel no válido.")));}
   });
   const evaluationButton=makeButton("Control de evaluación");

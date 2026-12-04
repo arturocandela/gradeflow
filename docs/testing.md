@@ -241,3 +241,5 @@ Beta.11: comprobar enlaces a los controles GF, instrucciones antes y después de
 Beta.12: comprobar instrucciones de inserción masiva con escala No hecho / Hecho (1 / 2), alcance del grupo y páginas, conservación de excepciones al elegir calificaciones vacías, aviso de guardado nativo y actualización de RA tras recargar. No se modifica la interfaz de guardado ni el tema de Moodle. Beta.11: 57/57 pruebas comunicadas por el usuario; guardado individual y navegación confirmados.
 
 0.5.0: probar planificación en curso existente, parcial y vacío; coincidencias ambiguas y códigos distintos, instrumentos compartidos, pesos absolutos, cierre sin persistencia y ausencia de modificaciones Moodle. Verificar el flujo existente Modelo RA. Pruebas nuevas pendientes.
+
+0.5.1: modificar y guardar Modelo RA, abrir Inicializar sin Excel y comprobar el nuevo modelo; importar Excel anterior en ambas entradas y comprobar diferencias de peso, SA/RA, relaciones añadidas/eliminadas y vínculos guardados; comprobar que cancelar no cambia GF-CONFIG. Probar fallo de lectura y secciones plegables. Pruebas pendientes.

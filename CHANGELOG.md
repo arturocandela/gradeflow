@@ -6,6 +6,18 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-04
+
+### Added
+
+- Comparación explícita de Excel con Modelo RA guardado en GF-CONFIG, incluyendo cambios de SA, RA e instrumentos/pesos, desde importación e inicialización. Lectura nueva de Moodle al abrir o comprobar; el modelo guardado se muestra incluso sin Excel.
+- Secciones desplegables y etiquetas que distinguen origen curricular, modelo guardado y categorías visibles de Moodle. Los selectores de inicialización son de consulta; la edición de vínculos sigue en Modelo RA.
+
+### Changed
+
+- Prioridad a los vínculos guardados frente a coincidencias por código en la importación. No se sobrescribe automáticamente el modelo.
+- Validación 0.5.0: 61/61 pruebas superadas y planificación comprobada en curso completo. Inventario completo y escenarios reales parciales pendientes.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added
@@ -382,7 +394,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 - Primer prototipo visual reversible de GradeFlow para el calificador.
 
 [Unreleased]: https://github.com/arturocandela/gradeflow/compare/main...main
-[0.5.0]: https://github.com/arturocandela/gradeflow/compare/bab8c2e60c3c50191c9a1500935016de0b39810c...main
+[0.5.1]: https://github.com/arturocandela/gradeflow/compare/2c468d2bafd7e86f4265890076e042dc15ec44e4...main
+[0.5.0]: https://github.com/arturocandela/gradeflow/compare/bab8c2e60c3c50191c9a1500935016de0b39810c...2c468d2bafd7e86f4265890076e042dc15ec44e4
 [0.4.0-beta.12]: https://github.com/arturocandela/gradeflow/compare/453785fb88235a870580671db4035d1fc14271b6...bab8c2e60c3c50191c9a1500935016de0b39810c
 [0.4.0-beta.11]: https://github.com/arturocandela/gradeflow/compare/363d9afe4267bd6b4d6ec0598726141add59c393...453785fb88235a870580671db4035d1fc14271b6
 [0.4.0-beta.10]: https://github.com/arturocandela/gradeflow/compare/87946ef093165af0905749bee036cacfac2b070a...363d9afe4267bd6b4d6ec0598726141add59c393
