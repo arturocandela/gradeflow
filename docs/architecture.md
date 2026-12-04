@@ -23,3 +23,7 @@ Se aceptan algunos clics adicionales a cambio de menor acoplamiento, menor riesg
 ### Revisión futura
 
 Reconsiderar la edición integrada solo si existe una interfaz oficial, estable y autorizada para estos estados, con control de permisos y alcance, pruebas de integración en las versiones soportadas y aprobación explícita. No reconstruir formularios internos ni automatizar peticiones privadas por comodidad.
+
+### Aplicación en beta.12
+
+La guía de Vista Simple es informativa: no consulta el formulario de edición para emitir un diagnóstico después de guardar. El docente verifica el ítem y la escala en Moodle. Se documenta la inserción masiva nativa, sin automatizarla ni alterar sus controles. Los valores numéricos 1 y 2 corresponden exclusivamente a la escala No hecho / Hecho observada en Aules; no se generalizan a otras escalas.

@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.11";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.4.0-beta.12";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -982,7 +982,7 @@
         const link=create("a","btn btn-outline-primary btn-sm","Abrir Vista Simple de Moodle");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";line.append(link);finishBody.append(line);
       }
       const steps=create("ol","");
-      for(const instruction of ["Abre la Vista Simple del control GF y comprueba el grupo y el ítem seleccionado.","Activa el modo de edición de Moodle.",mode==="exceptions"?"Cambia únicamente los estados de los alumnos que necesiten una excepción.":"Marca Hecho o No hecho. Si Moodle ofrece una acción de inserción masiva, revisa su alcance antes de usarla.","Guarda los cambios con el botón nativo de Moodle.","Vuelve a este calificador y recárgalo para actualizar las vistas SA y RA."])steps.append(create("li","",instruction));
+      for(const instruction of ["Abre la Vista Simple del control GF y comprueba el grupo y el ítem seleccionado.","Activa el modo de edición de Moodle.",...(mode==="exceptions"?["Cambia únicamente los estados de los alumnos que necesiten una excepción."]:["Para cambios individuales, selecciona Hecho o No hecho.","Para muchos alumnos: Acciones → Inserción masiva de calificaciones. Selecciona Calificaciones vacías para conservar los estados existentes; Todas las calificaciones sustituye también las excepciones. En la escala No hecho / Hecho verificada en Aules, introduce 2 para Hecho o 1 para No hecho. Comprueba el ítem, el grupo y el alcance antes de guardar. La inserción masiva puede descartar cambios individuales no guardados."]),"Guarda los cambios con el botón nativo de Moodle.","Vuelve a este calificador y recárgalo para actualizar las vistas SA y RA."])steps.append(create("li","",instruction));
       finishBody.append(steps);
       const reload=makeButton("Recargar calificador");reload.addEventListener("click",()=>location.reload());finishBody.append(reload);
     }catch(e){if(finishDialog.open)finishBody.replaceChildren(create("p","",String(e.message||"No se pudo preparar la evaluación.")));}

@@ -6,6 +6,14 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.4.0-beta.12] - 2026-12-04
+
+### Changed
+
+- Instrucciones de finalización con la inserción masiva nativa de Aules: 2 para Hecho y 1 para No hecho en la escala comprobada, recomendación de calificaciones vacías para conservar excepciones y advertencia sobre alcance y cambios sin guardar.
+- La guía de Vista Simple no vuelve a consultar formularios de edición: solicita comprobar el ítem y la escala en Moodle. No confunde un guardado nativo correcto con un fallo de verificación de GradeFlow.
+- Beta.11: 57/57 pruebas superadas y usuario confirma navegación, persistencia de instrucciones al activar edición, guardado individual nativo y acceso a excepciones. La inserción masiva se ha localizado; su resultado y la actualización posterior de RA aún requieren comprobación.
+
 ## [0.4.0-beta.11] - 2026-12-04
 
 ### Changed
@@ -362,7 +370,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 - Primer prototipo visual reversible de GradeFlow para el calificador.
 
 [Unreleased]: https://github.com/arturocandela/gradeflow/compare/main...main
-[0.4.0-beta.11]: https://github.com/arturocandela/gradeflow/compare/363d9afe4267bd6b4d6ec0598726141add59c393...main
+[0.4.0-beta.12]: https://github.com/arturocandela/gradeflow/compare/453785fb88235a870580671db4035d1fc14271b6...main
+[0.4.0-beta.11]: https://github.com/arturocandela/gradeflow/compare/363d9afe4267bd6b4d6ec0598726141add59c393...453785fb88235a870580671db4035d1fc14271b6
 [0.4.0-beta.10]: https://github.com/arturocandela/gradeflow/compare/87946ef093165af0905749bee036cacfac2b070a...363d9afe4267bd6b4d6ec0598726141add59c393
 [0.4.0-beta.9]: https://github.com/arturocandela/gradeflow/compare/27ff3337a0224f029374a37c2315850621c782a3...87946ef093165af0905749bee036cacfac2b070a
 [0.4.0-beta.8]: https://github.com/arturocandela/gradeflow/compare/4b034bedd47ad923a6923e92fe7e16bca6c861bd...27ff3337a0224f029374a37c2315850621c782a3

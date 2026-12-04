@@ -20,31 +20,18 @@ const norm=x=>String(x||"").normalize("NFKC").trim().toLowerCase().replace(/\s*\
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n;};
 const exceptions=hash.get("mode")==="exceptions";
 const panel=el("section","alert alert-info");const title=el("h3","",(exceptions?"Definir excepciones · ":"Finalizar evaluación de la categoría ")+code);
-const message=el("p","","Verificando el ítem de control…");panel.append(title,message);
+const message=el("p","","Instrucciones para el control GF…");panel.append(title,message);
 const main=document.querySelector("#region-main");if(!main)return;main.prepend(panel);
 (async()=>{
  try{
- const edit=new URL(location.href);edit.pathname=edit.pathname.replace(/\/report\/singleview\/index\.php$/,"/edit/tree/item.php");edit.search="";edit.hash="";
- for(const [k,v] of Object.entries({id:item,courseid:course,gpr_type:"edit",gpr_plugin:"tree",gpr_courseid:course}))edit.searchParams.set(k,v);
- const res=await fetch(edit.href,{credentials:"same-origin",cache:"no-store"});
- if(!res.ok||new URL(res.url).origin!==edit.origin||new URL(res.url).pathname!==edit.pathname)throw Error("No se pudo verificar el ítem.");
- const doc=new DOMParser().parseFromString(await res.text(),"text/html");
- const forms=Array.from(doc.querySelectorAll("form.mform")).filter(f=>f.querySelector('input[name="courseid"]')?.value===course&&f.querySelector('input[name="id"]')?.value===item);
- if(forms.length!==1)throw Error("Formulario de edición no reconocido.");
- const f=forms[0],value=n=>f.elements.namedItem(n)?.value;
- if(norm(value("itemname"))!==norm("GF-"+code)||value("gradetype")!=="2"||norm(f.querySelector('select[name="scaleid"]')?.selectedOptions?.[0]?.textContent)!=="no hecho/hecho")throw Error("Nombre o escala del control no confirmados.");
- const treeURL=new URL(edit.href);treeURL.pathname=treeURL.pathname.replace(/item\.php$/,"index.php");treeURL.search="";treeURL.searchParams.set("id",course);
- const tr=await fetch(treeURL.href,{credentials:"same-origin",cache:"no-store"});
- if(!tr.ok||new URL(tr.url).origin!==treeURL.origin||new URL(tr.url).pathname!==treeURL.pathname)throw Error("No se pudo verificar la categoría.");
- const td=new DOMParser().parseFromString(await tr.text(),"text/html"),tree=td.querySelector("table#grade_edit_tree_table");
- if(!tree)throw Error("Configuración no reconocida.");
- const wrappers=Array.from(tree.querySelectorAll("tr.category[data-category]")).filter(r=>norm(r.querySelector(".column-name .rowtitle")?.textContent)==="gradeflow");
- const rows=Array.from(tree.querySelectorAll("tr.item[data-itemid]")).filter(r=>r.getAttribute("data-itemid")===item);
- if(wrappers.length!==1||rows.length!==1||rows[0].getAttribute("data-parent-category")!==wrappers[0].getAttribute("data-category"))throw Error("El ítem no pertenece a GradeFlow.");
- message.textContent="Control GF verificado. Utiliza exclusivamente los controles de Moodle para modificar y guardar los estados.";
+ message.textContent="Comprueba que Moodle muestra el ítem GF-"+code+" y la escala No hecho / Hecho antes de editar. GradeFlow solo proporciona estas instrucciones; Moodle gestiona el guardado.";
  const instructions=el("ol");
- for(const step of ["Comprueba el ítem y el grupo seleccionados.","Activa el modo de edición si todavía no está activo.",exceptions?"Modifica solo los alumnos que necesiten una excepción.":"Establece Hecho o No hecho. Si usas la inserción masiva nativa, comprueba a qué alumnos afecta.","Guarda mediante el botón nativo de Moodle.","Regresa al calificador y recarga GradeFlow."])instructions.append(el("li","",step));
+ const steps=["Comprueba el ítem y el grupo seleccionados.","Activa el modo de edición si todavía no está activo."];
+ if(exceptions)steps.push("Modifica solo los alumnos que necesiten una excepción.");
+ else steps.push("Para cambios individuales, selecciona Hecho o No hecho.","Para muchos alumnos, abre Acciones → Inserción masiva de calificaciones. Selecciona Calificaciones vacías para conservar estados existentes. Todas las calificaciones sustituye también las excepciones.","En la escala No hecho / Hecho de Aules, 2 corresponde a Hecho y 1 a No hecho. Comprueba que la escala coincide antes de introducir el valor. Revisa el alcance de la operación: puede incluir alumnos de otras páginas y descartar cambios individuales sin guardar.");
+ steps.push("Guarda mediante el botón nativo de Moodle (en la parte inferior de la página, o en el diálogo de inserción masiva). Comprueba el aviso de confirmación de Moodle.","Regresa al calificador y recarga GradeFlow.");
+ for(const step of steps)instructions.append(el("li","",step));
  panel.append(instructions);
- }catch(e){message.textContent=String(e.message||"No se pudo verificar el formulario. No se han cambiado estados.");}
+ }catch(e){message.textContent=String(e.message||"No se pudieron mostrar las instrucciones. GradeFlow no modifica estados.");}
 })();
 })();
