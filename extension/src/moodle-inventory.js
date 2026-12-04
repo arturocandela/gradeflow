@@ -51,6 +51,16 @@ function hierarchy(categories){
  function walk(parent,depth){for(const c of categories.filter(c=>c.parent===parent)){out.push({...c,depth});walk(c.id,depth+1);}}
  walk(null,0);return out;
 }
-const api={parse,validate,hierarchy};
+// Match names conservatively; a matching name is not proof of a usable grade total.
+function compare(rows,categories,candidates,bindings,parseLabel){
+ const codes=[...new Set(rows.map(r=>r.instrument))];
+ return codes.map(code=>{
+  const matches=categories.filter(c=>c.parent&&parseLabel(c.title)?.code===code);
+  const visible=candidates.filter(c=>c.code===code);
+  const bound=candidates.find(c=>c.id===bindings?.[code]);
+  return {code,ras:[...new Set(rows.filter(r=>r.instrument===code).map(r=>r.ra))],matches:matches.map(c=>c.id),suggested:visible.length===1?visible[0].id:null,status:bound?"linked":matches.length===1?"exists":matches.length>1?"ambiguous":"not-found"};
+ });
+}
+const api={parse,validate,hierarchy,compare};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowMoodleInventory=api;
 })(globalThis);

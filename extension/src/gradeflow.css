@@ -516,3 +516,5 @@ table#user-grades.gf-active th.category .gf-eval-dot{margin-inline:2px;}
 .gf-settings-dot[hidden]{display:none!important}
 .gf-tab-attention::after{content:'';margin-left:.35rem;vertical-align:middle}
 .gf-review-config{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer;white-space:normal}
+
+.gf-moodle-tabs{margin-top:0}.gf-inventory-branch{padding-inline-start:1rem}.gf-inventory-tree p{margin:.25rem 0}.gf-inventory-tree details{margin:.25rem 0}.gf-binding-line[hidden]{display:none!important}.gf-binding-suggestion{grid-column:2;justify-self:start}

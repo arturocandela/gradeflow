@@ -6,6 +6,14 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-12-04
+
+### Changed
+
+- Moodle dividido en Vinculaciones, Estructura y Adaptación; inventario automático al entrar, árbol plegable y detalles técnicos opcionales.
+- Prioriza vínculos pendientes y permite elegir una coincidencia visible única sin guardar automáticamente. Comparación de categorías existentes por código, sin inferir totales ni crear categorías.
+- 0.5.7: inventario real de 29 categorías y jerarquía comprobados por el usuario; totales nativos pendientes de identificación. Validación 0.5.8 pendiente.
+
 ## [0.5.7] - 2026-12-04
 
 ### Added

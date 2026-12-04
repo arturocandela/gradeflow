@@ -278,3 +278,9 @@ Beta.12: comprobar instrucciones de inserción masiva con escala No hecho / Hech
 
 - Abrir Moodle → Inventario de categorías de Moodle → Consultar inventario. Comparar árbol, raíz y categorías ocultas con la configuración nativa. Si falla, registrar el mensaje y revisar atributos de filas sin copiar datos personales ni tokens.
 - Verificar que la consulta no modifica vínculos, borrador, calificaciones ni categorías. Los totales no verificados no se usan como candidatos.
+
+
+## Validación 0.5.8 (pendiente)
+
+- Abrir Moodle con AP-Q.1.2.x sin vincular: debe aparecer primero; comprobar sugerencia, desplegar todos y volver a ocultar los correctos. No guardar hasta revisar.
+- Estructura: carga automática, 29 categorías, ramas plegables. Adaptación: distingue categoría existente sin vínculo de ausencia de coincidencia. No propone duplicados ni modifica Moodle.

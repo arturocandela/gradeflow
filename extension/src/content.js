@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.7";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.8";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -321,7 +321,9 @@
   bindingStatus.setAttribute("role","status");
   const bindingSave=makeButton("Guardar vínculos");
   const bindingRefresh=makeButton("Revisar categorías visibles");
-  bindingPanel.append(create("h3","","Categorías de Moodle"),bindingHelp,bindingRows,bindingStatus,bindingRefresh);
+  const bindingShowAll=makeButton("Ver todos los instrumentos");let showAllBindings=false;
+  bindingPanel.append(create("h3","","Vinculaciones"),bindingStatus,bindingHelp,bindingShowAll,bindingRows,bindingRefresh);
+  bindingShowAll.addEventListener("click",()=>{showAllBindings=!showAllBindings;updateBindingStatus();});
   bindingPanel.hidden=true;
   let storedModel=null, savedBindings={}, candidateSnapshot=[], bindingInputs=new Map();
   function gradeItemCandidates(){
@@ -347,7 +349,7 @@
   }
   function renderBindings(model=curriculum.parse(curriculumInput.value),draft=pendingImportBindings||savedBindings){
     bindingRows.replaceChildren();bindingInputs=new Map();
-    bindingPanel.hidden=false;
+    bindingPanel.hidden=activeMoodleView!=="Vinculaciones";
     if(!model.ok){bindingStatus.textContent="Completa un modelo curricular válido antes de elegir categorías.";return;}
     candidateSnapshot=gradeItemCandidates();
     const entries=curriculum.bindings(model.rows,candidateSnapshot,draft);
@@ -362,7 +364,7 @@
       }
       if(entry.id&&!entry.available){const missing=create("option","","Vínculo no disponible — ID "+entry.id);missing.value=entry.id;select.append(missing);}
       select.value=suggested[entry.code]||"";
-      bindingInputs.set(entry.code,select);line.append(title,select);bindingRows.append(line);
+      bindingInputs.set(entry.code,select);line.dataset.code=entry.code;line.append(title,select);bindingRows.append(line);
       select.addEventListener("change",()=>{pendingImportBindings={...(pendingImportBindings||savedBindings),[entry.code]:select.value};updateBindingStatus();showCurriculum();});
     }
     updateBindingStatus();
@@ -375,7 +377,21 @@
   function updateBindingStatus(){
     const available=new Set(candidateSnapshot.map(c=>c.id)),selected=[...bindingInputs.values()].filter(s=>available.has(s.value)).length;
     const confirmed=[...bindingInputs].filter(([code,s])=>available.has(s.value)&&savedBindings[code]===s.value).length;
-    bindingStatus.textContent=selected+" de "+bindingInputs.size+" seleccionados · "+confirmed+" coinciden con los vínculos guardados. Las demás selecciones son propuestas o cambios pendientes.";
+    bindingStatus.textContent=selected+" de "+bindingInputs.size+" instrumentos vinculados"+(selected!==confirmed?" · Cambios o propuestas sin guardar":"")+".";
+    bindingShowAll.textContent=showAllBindings?"Mostrar solo pendientes":"Ver todos los instrumentos";
+    for(const line of bindingRows.children){
+      const select=bindingInputs.get(line.dataset.code);
+      if(!select)continue;
+      const correct=available.has(select.value)&&savedBindings[line.dataset.code]===select.value;
+      line.hidden=!showAllBindings&&correct;
+      const old=line.querySelector(".gf-binding-suggestion");if(old)old.remove();
+      const matches=candidateSnapshot.filter(c=>c.code===line.dataset.code);
+      if(!select.value&&matches.length===1&&![...bindingInputs.values()].some(s=>s!==select&&s.value===matches[0].id)){
+        const action=makeButton("Vincular categoría coincidente","gf-binding-suggestion btn btn-outline-secondary btn-sm");
+        action.addEventListener("click",()=>{select.value=matches[0].id;select.dispatchEvent(new Event("change"));});
+        line.append(action);
+      }
+    }
   }
   bindingRefresh.addEventListener("click",()=>{const draft=pendingImportBindings||savedBindings;renderBindings(curriculum.parse(curriculumInput.value),draft);showCurriculum();});
   const curriculumDelete=makeButton("Borrar modelo");
@@ -410,27 +426,50 @@
   configOverview.append(create("h3","","Estado del curso"),overviewStatus);
   modelSection.append(curriculumHelp,editorToolbar,importReview,groupMode,editorWrap,curriculumInput,curriculumSummary);
   const structureSummary=create("section","gf-binding-panel");
-  const nativeInventory=disclosure("Inventario de categorías de Moodle");
+  const nativeInventory=create("section","gf-binding-panel");nativeInventory.append(create("h3","","Estructura del libro de calificaciones"));
   const inventoryStatus=create("p","","Consulta la estructura nativa del libro, incluidas las categorías que no aparecen en el calificador.");
-  const inventoryRefresh=makeButton("Consultar inventario");
+  const inventoryRefresh=makeButton("Actualizar estructura");
   const inventoryResults=create("div","");
   nativeInventory.append(inventoryStatus,inventoryRefresh,inventoryResults);
-  moodleSection.append(structureSummary,nativeInventory,bindingPanel);
-  let inventoryToken=0;
+  const adaptationPanel=create("section","gf-binding-panel"),adaptationResult=create("div","");
+  adaptationPanel.append(create("h3","","Adaptación de la estructura"),adaptationResult);
+  const moodleTabs=create("div","gf-config-tabs gf-moodle-tabs"),moodleViews=new Map([["Vinculaciones",bindingPanel],["Estructura",nativeInventory],["Adaptación",adaptationPanel]]),moodleButtons=new Map();
+  let activeMoodleView="Vinculaciones",inventoryToken=0,nativeData=null;
+  function selectMoodleView(name){
+    activeMoodleView=name;
+    for(const [key,panel] of moodleViews){panel.hidden=key!==name;moodleButtons.get(key).setAttribute("aria-selected",String(key===name));}
+    if(name==="Adaptación")renderAdaptation(curriculum.parse(curriculumInput.value));
+  }
+  for(const [name,panel] of moodleViews){const b=makeButton(name,"gf-config-tab");b.setAttribute("role","tab");b.addEventListener("click",()=>selectMoodleView(name));moodleButtons.set(name,b);moodleTabs.append(b);}
+  moodleTabs.setAttribute("role","tablist");
+  moodleSection.append(moodleTabs,structureSummary,...moodleViews.values());
+  function renderAdaptation(model){
+    adaptationResult.replaceChildren();
+    if(!model.ok){adaptationResult.append(create("p","","Completa primero el modelo RA."));return;}
+    if(!nativeData){adaptationResult.append(create("p","","La estructura de Moodle todavía no está verificada."));return;}
+    const candidates=gradeItemCandidates(),draft=curriculum.suggestedBindings(model.rows,candidates,pendingImportBindings||savedBindings);
+    const report=globalThis.GradeFlowMoodleInventory.compare(model.rows,nativeData.categories,candidates,draft,core.parseLabel);
+    const unresolved=report.filter(r=>r.status!=="linked"),missing=report.filter(r=>r.status==="not-found"),ambiguous=report.filter(r=>r.status==="ambiguous");
+    adaptationResult.append(create("p","",!missing.length&&!ambiguous.length?"No se detectan categorías de instrumentos que sea necesario crear.":"Revisa las coincidencias antes de proponer nuevas categorías."));
+    for(const r of unresolved)adaptationResult.append(create("p","",r.code+" ("+r.ras.join(", ")+"): "+({exists:"Categoría existente; revisar vínculo",ambiguous:"Varias categorías coincidentes", "not-found":"Sin coincidencia por código; revisar estructura"})[r.status]));
+    if(unresolved.length){const b=makeButton("Revisar vinculaciones");b.addEventListener("click",()=>selectMoodleView("Vinculaciones"));adaptationResult.append(b);}
+    adaptationResult.append(create("p","","Solo revisión. No se crean ni modifican categorías o ponderaciones."));
+  }
   async function loadNativeInventory(){
-    const token=++inventoryToken;inventoryRefresh.disabled=true;inventoryResults.replaceChildren();inventoryStatus.textContent="Leyendo configuración del libro de calificaciones…";
+    const token=++inventoryToken;nativeData=null;inventoryRefresh.disabled=true;inventoryResults.replaceChildren();inventoryStatus.textContent="Leyendo configuración del libro de calificaciones…";
     try{
       const data=await globalThis.GradeFlowConfigStore.client(location.href,courseId).readCategories();
       if(token!==inventoryToken||!curriculumDialog.open)return;
-      const hierarchy=globalThis.GradeFlowMoodleInventory.hierarchy(data.categories);
+      nativeData=data;const hierarchy=globalThis.GradeFlowMoodleInventory.hierarchy(data.categories);
       inventoryStatus.textContent=hierarchy.length+" categorías encontradas (incluida la raíz del curso). Solo lectura.";
       const details=disclosure("Ver identificadores técnicos");
       const list=create("div","gf-inventory-tree"),technical=create("table","gf-editor-table");
+      function branch(parent,host){for(const c of hierarchy.filter(c=>c.parent===parent)){const children=hierarchy.some(x=>x.parent===c.id);if(children){const node=disclosure(c.title,c.depth===0);const nested=create("div","gf-inventory-branch");branch(c.id,nested);node.append(nested);host.append(node);}else host.append(create("p","",c.title));}}
+      branch(null,list);
       for(const c of hierarchy){
-        const line=create("p","",c.title);line.style.paddingInlineStart=Math.min(c.depth,12)*1.1+"rem";list.append(line);
         const tr=create("tr");tr.append(create("td","",c.title),create("td","","Categoría "+c.id),create("td","",c.totalId?"Total "+c.totalId:"Total no verificado"));technical.append(tr);
       }
-      details.append(technical);inventoryResults.append(list,details,create("p","","La agregación, los pesos y los totales sin identificación explícita requieren comprobaciones adicionales. Los vínculos siguen utilizando el calificador."));
+      details.append(technical,create("p","","Los totales nativos, agregaciones y pesos aún no están verificados."));inventoryResults.append(list,details);renderAdaptation(curriculum.parse(curriculumInput.value));
     }catch(e){if(token===inventoryToken)inventoryStatus.textContent="No se ha podido verificar el inventario: "+String(e.message||"respuesta no reconocida")+". Abre la configuración nativa de Moodle para revisar la estructura.";}
     finally{if(token===inventoryToken)inventoryRefresh.disabled=false;}
   }
@@ -443,20 +482,20 @@
     return globalThis.GradeFlowEvaluation.linkIssues(model.rows,draft,available);
   }
   function showStructureSummary(model){
-    structureSummary.replaceChildren(create("h3","","Revisión de la estructura Moodle"),create("p","","Origen: borrador del modelo RA y categorías visibles del calificador. No es un inventario completo."));
-    if(!model.ok){structureSummary.append(create("p","","Completa primero el modelo RA."));return;}
+    structureSummary.replaceChildren();structureSummary.hidden=true;
+    if(!model.ok){renderAdaptation(model);return;}
     const candidates=gradeItemCandidates(),draft=curriculum.suggestedBindings(model.rows,candidates,pendingImportBindings||savedBindings),entries=curriculum.bindings(model.rows,candidates,draft);
     const linked=entries.filter(e=>e.available).length;
     structureSummary.append(create("p","",linked+" de "+entries.length+" instrumentos con categoría disponible."),create("p","",linked===entries.length?"Todos los instrumentos tienen una categoría seleccionada. No se propone crear categorías.":"Revisa los instrumentos pendientes antes de proponer nuevas categorías. Una categoría no visible puede existir en Moodle."));
-    const issues=draftLinkIssues(model);tabs.get("Moodle").classList.toggle("gf-tab-attention",issues.length>0);if(issues.length)structureSummary.append(create("p","gf-import-error",explainLinkIssues(issues)+". Selecciona una categoría en esta pestaña. No se modifican las notas oficiales."));
-    const native=create("a","btn btn-outline-primary btn-sm","Revisar estructura en Moodle");const url=new URL(location.href);url.pathname=url.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/index.php");url.search="";url.hash="";url.searchParams.set("id",courseId);native.href=url.href;native.target="_blank";native.rel="noopener noreferrer";structureSummary.append(native);
+    const issues=draftLinkIssues(model);tabs.get("Moodle").classList.toggle("gf-tab-attention",issues.length>0);renderAdaptation(model);
+    const native=create("a","btn btn-outline-primary btn-sm","Revisar estructura en Moodle");const url=new URL(location.href);url.pathname=url.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/index.php");url.search="";url.hash="";url.searchParams.set("id",courseId);native.href=url.href;native.target="_blank";native.rel="noopener noreferrer";structureSummary.append(native);if(!nativeInventory.querySelector("a"))nativeInventory.append(native);
   }
   const tabs=new Map();
   function selectConfigTab(name){
     activeConfigTab=name;
     configBody.scrollTop=0;
     for(const [key,panel] of configPanels){panel.hidden=key!==name;tabs.get(key).setAttribute("aria-selected",String(key===name));}
-    if(name==="Moodle"&&modelReady){if(graphical)syncEditorText();refreshDraftBindings();showStructureSummary(curriculum.parse(curriculumInput.value));}
+    if(name==="Moodle"&&modelReady){if(graphical)syncEditorText();refreshDraftBindings();showStructureSummary(curriculum.parse(curriculumInput.value));selectMoodleView(activeMoodleView);if(!nativeData&&!inventoryRefresh.disabled)loadNativeInventory();}
     if(name==="General")showCurriculum();
   }
   for(const [name,panel] of configPanels){
@@ -525,7 +564,7 @@
   }
   curriculumClose.addEventListener("click",()=>{if(canCloseModel())curriculumDialog.close();});
   curriculumDialog.addEventListener("cancel",e=>{if(!canCloseModel())e.preventDefault();});
-  curriculumDialog.addEventListener("close",()=>{inventoryToken++;inventoryRefresh.disabled=false;inventoryResults.replaceChildren();inventoryStatus.textContent="Consulta la estructura nativa del libro, incluidas las categorías que no aparecen en el calificador.";nativeInventory.open=false;modelOpenToken++;modelReady=false;pendingImportBindings=null;importToken++;importReview.replaceChildren();importReview.hidden=true;});
+  curriculumDialog.addEventListener("close",()=>{inventoryToken++;inventoryRefresh.disabled=false;inventoryResults.replaceChildren();inventoryStatus.textContent="Consulta la estructura nativa del libro, incluidas las categorías que no aparecen en el calificador.";nativeData=null;activeMoodleView="Vinculaciones";showAllBindings=false;modelOpenToken++;modelReady=false;pendingImportBindings=null;importToken++;importReview.replaceChildren();importReview.hidden=true;});
   const raViewButton=makeButton("Vista por RA");
   raViewButton.disabled=!curriculumKey;
   const raDialog=create("section","gf-ra-view");raDialog.hidden=true;
@@ -1389,7 +1428,7 @@
   const reviewStructure=makeButton("Revisar estructura Moodle");
   reviewStructure.addEventListener("click",()=>selectConfigTab("Moodle"));
   configOverview.append(create("p","","Importa Excel desde Modelo RA y revisa las categorías sin salir de la configuración."),reviewStructure);
-  specialist(moodleSection,initButton,"Planificador avanzado de solo lectura (modelo guardado o Excel). Guarda primero el borrador si deseas utilizarlo en este asistente.");
+  specialist(adaptationPanel,initButton,"Planificación avanzada (opcional). Utiliza el modelo guardado.");
   specialist(evaluationSection,evaluationButton,"Comprobar la categoría GradeFlow y los controles GF.");
   specialist(evaluationSection,rulesButton,"Configurar las reglas de cálculo de las notas orientativas.");
   specialist(maintenanceSection,configButton,"Consultar el estado y la versión de GF-CONFIG.");
