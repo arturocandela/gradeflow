@@ -6,6 +6,14 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-04
+
+### Changed
+
+- Diagnóstico compartido de vínculos ausentes o categorías no disponibles en General, Moodle, Vista RA y estado de configuración. Indica instrumentos y RA afectados; distingue falta de vínculo de nota no comparable y muestra No calculable cuando no hay resultado.
+- Corrige versión interna del almacén a 0.5.5 sin modificar la revisión 1 ni los cálculos.
+- Validación manual 0.5.4 comunicada: desvinculación y disposición fija correctas; mensajes ambiguos. Pruebas 0.5.5 pendientes.
+
 ## [0.5.4] - 2026-12-04
 
 ### Fixed

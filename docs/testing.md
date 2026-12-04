@@ -261,3 +261,8 @@ Beta.12: comprobar instrucciones de inserción masiva con escala No hecho / Hech
 
 - Desvincular un instrumento, cambiar de pestaña, revisar categorías visibles y volver: debe continuar sin vincular. Guardar solo en un curso de pruebas y reabrir para verificar persistencia; volver a vincular después.
 - Comprobar cabecera y acciones visibles al desplazarse, altura estable y guardado desactivado sin cambios.
+
+
+## Validación 0.5.5 (pendiente)
+
+- Con un vínculo ausente, comprobar General, Moodle y Vista RA: código, RA afectado y causa explícita; no confundir con falta de nota. Volver a vincular y verificar desaparición del aviso. Comparar resultados numéricos con 0.5.4.

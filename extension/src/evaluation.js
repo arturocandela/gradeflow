@@ -66,6 +66,13 @@ function moduleMark(rows,states,values,roundFinal,rules){
  const capped=rules?.capFailedRA===true&&rounded!==null&&rounded>4&&failed.length>0;
  return {raw:summary.estimate,rounded:capped?4:rounded,capped,failed};
 }
-const api=Object.freeze({inspect,readState,progress,assessedSummary,progressSegments,moduleMark});
+// Configuration diagnostics never change calculations.
+function linkIssues(rows,bindings,available){
+ return [...new Set(rows.map(r=>r.instrument))].flatMap(code=>{
+   const id=bindings?.[code],reason=!id?"unlinked":!available.has(code)?"unavailable":null;
+   return reason?[{code,reason,ras:[...new Set(rows.filter(r=>r.instrument===code).map(r=>r.ra))]}]:[];
+ });
+}
+const api=Object.freeze({inspect,readState,progress,assessedSummary,progressSegments,moduleMark,linkIssues});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowEvaluation=api;
 })(globalThis);

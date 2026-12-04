@@ -411,12 +411,20 @@
   modelSection.append(curriculumHelp,editorToolbar,importReview,groupMode,editorWrap,curriculumInput,curriculumSummary);
   const structureSummary=create("section","gf-binding-panel");
   moodleSection.append(structureSummary,bindingPanel);
+  const linkIssueLabel=issue=>issue.reason==="unlinked"?"Sin vínculo Moodle":"Categoría no disponible en el informe";
+  function explainLinkIssues(issues){return issues.map(i=>i.code+" ("+i.ras.join(", ")+"): "+linkIssueLabel(i)).join("; ");}
+  function draftLinkIssues(model){
+    const candidates=gradeItemCandidates(),draft=curriculum.suggestedBindings(model.rows,candidates,pendingImportBindings||savedBindings);
+    const available=new Set(curriculum.bindings(model.rows,candidates,draft).filter(e=>e.available&&Object.values(draft).filter(id=>id===e.id).length===1).map(e=>e.code));
+    return globalThis.GradeFlowEvaluation.linkIssues(model.rows,draft,available);
+  }
   function showStructureSummary(model){
     structureSummary.replaceChildren(create("h3","","Revisión de la estructura Moodle"),create("p","","Origen: borrador del modelo RA y categorías visibles del calificador. No es un inventario completo."));
     if(!model.ok){structureSummary.append(create("p","","Completa primero el modelo RA."));return;}
     const candidates=gradeItemCandidates(),draft=curriculum.suggestedBindings(model.rows,candidates,pendingImportBindings||savedBindings),entries=curriculum.bindings(model.rows,candidates,draft);
     const linked=entries.filter(e=>e.available).length;
     structureSummary.append(create("p","",linked+" de "+entries.length+" instrumentos con categoría disponible."),create("p","",linked===entries.length?"Todos los instrumentos tienen una categoría seleccionada. No se propone crear categorías.":"Revisa los instrumentos pendientes antes de proponer nuevas categorías. Una categoría no visible puede existir en Moodle."));
+    const issues=draftLinkIssues(model);if(issues.length)structureSummary.append(create("p","gf-import-error",explainLinkIssues(issues)+". Selecciona una categoría en esta pestaña. No se modifican las notas oficiales."));
     const native=create("a","btn btn-outline-primary btn-sm","Revisar estructura en Moodle");const url=new URL(location.href);url.pathname=url.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/index.php");url.search="";url.hash="";url.searchParams.set("id",courseId);native.href=url.href;native.target="_blank";native.rel="noopener noreferrer";structureSummary.append(native);
   }
   const tabs=new Map();
@@ -444,6 +452,7 @@
     modelState.textContent=!modelReady?"Leyendo configuración de Moodle…":dirty||bindingDirty?"Borrador con cambios sin guardar":savedModelText?"Modelo guardado en Moodle (GF-CONFIG)":"Curso sin modelo guardado";
     curriculumSummary.textContent=result.ok?"Peso curricular total: "+weight+"% / 100%.":"Peso curricular: "+weight+"% / 100%. "+result.errors.join(" ");
     overviewStatus.replaceChildren(create("p","",modelState.textContent),create("p","",result.totals.length+" RA · "+new Set(result.rows.map(r=>r.instrument)).size+" instrumentos · "+weight+"% del módulo"),create("p","","Fuente persistente: Moodle. Las categorías y fórmulas oficiales no se modifican desde este editor."));
+    if(modelReady&&result.ok){const issues=draftLinkIssues(result);overviewStatus.append(create("p","",issues.length?explainLinkIssues(issues)+". Revisa la pestaña Moodle.":"Todos los instrumentos tienen una categoría disponible en el informe."));}
     return result;
   }
   curriculumInput.addEventListener("input",showCurriculum);
@@ -620,6 +629,8 @@
         const entry=grid.entries.find(e=>e.cell===candidate.cell&&e.end-e.start===1);
         if(entry)linked.set(b.code,entry);
       }
+      const issues=globalThis.GradeFlowEvaluation.linkIssues(model.rows,saved?.bindings,new Set(linked.keys()));
+      const issueByCode=new Map(issues.map(i=>[i.code,i]));
       const controls=evaluationColumns(grid,model.rows);
       const out=create("table","gf-ra-table");
       const thead=create("thead"),tr=create("tr");
@@ -674,9 +685,11 @@
           const raProgress=globalThis.GradeFlowEvaluation.progress(raRows,states);
           const raTotal=raProgress.done+raProgress.pending+raProgress.unknown;
           const state=raProgress.done===raTotal&&raTotal>0?"done":raProgress.unknown===raTotal?"unknown":"pending";
-          const stateLabel=assessed.missing?"Falta nota":state==="done"?"Evaluado":state==="pending"?"Incompleto":"Sin estado";
-          const stateNode=create("small","gf-ra-eval gf-ra-eval-"+(assessed.missing?"pending":state),stateLabel);
+          const raIssues=issues.filter(i=>i.ras.includes(ra.ra));
+          const stateLabel=raIssues.length?(raIssues.some(i=>i.reason==="unlinked")?"Sin vínculo Moodle":"Categoría no disponible"):assessed.missing?"Sin nota comparable":state==="done"?"Evaluado":state==="pending"?"Evaluación pendiente":"Sin estado registrado";
+          const stateNode=create("small","gf-ra-eval gf-ra-eval-"+(assessed.missing||raIssues.length?"pending":state),stateLabel);
           stateNode.title="Peso evaluado en este RA: "+(raProgress.done/100)+"% del módulo; pendiente "+(raProgress.pending/100)+"%; sin estado "+(raProgress.unknown/100)+"%.";
+          if(raIssues.length)stateNode.title=explainLinkIssues(raIssues)+". Las notas visibles son parciales.";
           td.append(stateNode);
           const details=create("div","gf-ra-details");
           for(const item of ra.items){
@@ -684,7 +697,8 @@
             line.append(create("span","",item.instrument),create("span","gf-ra-value"+(item.status==="pass"?" gf-ra-pass":item.status==="fail"?" gf-ra-fail":""),item.text));
             const state=states[item.instrument]||"unknown";
             line.append(create("span","gf-ra-eval gf-ra-eval-"+state,state==="done"?"Hecho":state==="pending"?"No hecho":"—"));
-            line.title=item.weight/100+"% del módulo";
+            const issue=issueByCode.get(item.instrument);
+            line.title=issue?linkIssueLabel(issue):item.weight/100+"% del módulo";
             details.append(line);
           }
           td.append(details);rowOut.append(td);
@@ -701,20 +715,23 @@
         bar.append(doneBar,gradedBar);progress.append(labels,bar);
         progress.title="Evaluado: "+pct(segments.assessed)+" · Calificado pero no finalizado: "+pct(segments.gradedOnly)+" · Resto: "+pct(10000-segments.assessed-segments.gradedOnly)+(segments.missing?" · Atención: "+pct(segments.missing)+" finalizado sin nota comparable.":"");
         bar.setAttribute("role","img");bar.setAttribute("aria-label",progress.title);
-        if(segments.missing){const warning=create("small","gf-ra-eval gf-ra-eval-pending","Falta nota");progress.append(warning);}
+        const blockingLinks=issues.filter(i=>states[i.code]==="done");
+        if(segments.missing){const warning=create("small","gf-ra-eval gf-ra-eval-pending",blockingLinks.length?"Vínculos pendientes":"Sin nota comparable");warning.title=blockingLinks.length?explainLinkIssues(blockingLinks):"Hay instrumentos finalizados sin una nota numérica comparable.";progress.append(warning);}
         const mark=globalThis.GradeFlowEvaluation.moduleMark(model.rows,states,values,curriculum.roundFinal,data[rulesKey]);
         const raw=mark.raw,rounded=mark.rounded;
         const provisional=create("td","gf-ra-provisional");
         const number=create("strong",rounded===null?"gf-ra-unknown":rounded<5?"gf-ra-fail":"gf-ra-pass",rounded===null?"—":String(rounded));
         const final=segments.assessed===10000&&rounded!==null;
-        provisional.append(number,create("small","gf-ra-eval gf-ra-eval-unknown",final?"Final calculada":"Orientativa"));
+        provisional.append(number,create("small","gf-ra-eval gf-ra-eval-unknown",final?"Final calculada":rounded===null?"No calculable":"Orientativa"));
         provisional.title=assessedTotal.missing?"Hay instrumentos finalizados sin nota comparable ("+pct(assessedTotal.missing)+").":raw===null?"No hay instrumentos finalizados con nota comparable.":"Media ponderada de instrumentos finalizados: "+raw.toFixed(4).replace(".",",")+"; peso "+pct(assessedTotal.weight)+". Entre 4 y menos de 5 se trunca; en los demás casos se redondea. No es una nota oficial de Moodle.";
+        if(blockingLinks.length&&rounded===null){provisional.title=explainLinkIssues(blockingLinks)+". No se puede calcular la nota con los instrumentos finalizados.";}
         if(mark.capped){provisional.append(create("small","gf-ra-eval gf-ra-eval-pending","Límite por RA"));provisional.title+=" Límite a 4 por RA completamente evaluado y suspenso: "+mark.failed.join(", ")+ ".";}
         rowOut.append(progress,provisional);
         tbody.append(rowOut);count++;
       }
       out.append(tbody);raGrid.append(out);
       raNotice.textContent=count+" filas visibles · "+linked.size+"/"+links.length+" instrumentos vinculados · "+controls.size+"/"+links.length+" controles visibles. La nota del módulo solo incluye instrumentos finalizados. Los RA muestran las notas disponibles. Escala: "+(confirmedScale?"0–10 por defecto":"solo escalas explícitas 0–10")+". Resultados calculados, no oficiales.";
+      if(issues.length){raNotice.append(document.createElement("br"),document.createTextNode("Configuración curricular incompleta: "+explainLinkIssues(issues)+". Revisa Configuración de GradeFlow → Moodle. Las notas oficiales no se han modificado."));}
       const legend=create("div","gf-ra-progress-legend");
       for(const [cls,label] of [["gf-ra-progress-assessed","Evaluado"],["gf-ra-progress-graded","Calificado pendiente de finalizar"]]){
         const entry=create("span","");entry.append(create("i",cls),document.createTextNode(label));legend.append(entry);
@@ -1210,7 +1227,9 @@
         const report=store.inspectConfig(existing.raw,null,curriculum,core),d=report.decoded;
         const codes=[...new Set(d.curriculum.rows.map(r=>r.instrument))];
         const candidates=gradeItemCandidates();
-        const valid=codes.filter(code=>candidates.some(c=>c.id===d.curriculum.bindings[code]&&c.code===code)).length;
+        const available=new Set(curriculum.bindings(d.curriculum.rows,candidates,d.curriculum.bindings).filter(b=>b.available).map(b=>b.code));
+        const issues=globalThis.GradeFlowEvaluation.linkIssues(d.curriculum.rows,d.curriculum.bindings,available),valid=codes.length-issues.length;
+        if(issues.length)line(explainLinkIssues(issues)+". Revisa Configuración de GradeFlow → Moodle.");
         line("Fuente: Moodle (GF-CONFIG). "+d.curriculum.rows.length+" relaciones · "+valid+"/"+codes.length+" vínculos comprobados en el informe actual.");
         line(report.meta?"Último guardado: "+report.meta.updatedWith+" · "+report.meta.updatedAt+" · Revisión "+report.meta.revision:"Configuración anterior sin metadatos de versión.");
         line("Persistencia: exclusivamente Moodle. Esta versión no usa almacenamiento local de la extensión.");
