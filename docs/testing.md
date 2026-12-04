@@ -245,3 +245,13 @@ Beta.12: comprobar instrucciones de inserción masiva con escala No hecho / Hech
 0.5.1: modificar y guardar Modelo RA, abrir Inicializar sin Excel y comprobar el nuevo modelo; importar Excel anterior en ambas entradas y comprobar diferencias de peso, SA/RA, relaciones añadidas/eliminadas y vínculos guardados; comprobar que cancelar no cambia GF-CONFIG. Probar fallo de lectura y secciones plegables. Pruebas pendientes.
 
 0.5.2: ejecutar pruebas y node --check; abrir Configuración, alternar RA/SA/instrumento/tabla completa, editar relaciones y pesos, cambiar pestañas, importar Excel y revisar vínculos, cancelar sin guardar, guardar modelo y vínculos juntos, reabrir y verificar. Comprobar acceso a asistentes especializados y apariencia. Probar cambios remotos concurrentes y curso sin modelo. Pruebas pendientes.
+
+
+## Validación manual 0.5.3 (pendiente)
+
+- Abrir General y pulsar Revisar estructura Moodle; comprobar que no se cierra la configuración.
+- Modificar un instrumento en Modelo RA sin guardar, abrir Moodle y verificar que el resumen corresponde al borrador.
+- En el curso completo comprobar que no se propone crear categorías si todos los instrumentos tienen categoría disponible. Desvincular uno y comprobar que aparece pendiente.
+- Volver a Modelo RA y verificar que los cambios siguen presentes; cerrar y comprobar el aviso de descarte.
+- Comprobar el enlace nativo al libro, incluido el prefijo /fp. No debe modificar categorías.
+- Ejecutar `node --check extension/src/content.js` y `node --test tests/*.test.cjs`.

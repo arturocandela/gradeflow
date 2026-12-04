@@ -39,3 +39,8 @@ Respetar por defecto la jerarquía, nombres, pesos y fórmulas existentes. Ofrec
 Un único asistente de configuración debe compartir el modelo curricular guardado, borrador Excel, inventario Moodle, vínculos y controles. Distinguir siempre la fuente y el estado (guardado, borrador, propuesta); detectar divergencias y pedir revisión explícita antes de sustituir. No mantener copias persistentes paralelas. La 0.5.1 inicia esta convergencia con lectura fresca y comparación de solo lectura; los editores todavía son independientes.
 
 0.5.2: primera convergencia de la interfaz. Modelo y vínculos comparten borrador y guardado; los asistentes de inicialización, control, reglas y mantenimiento siguen siendo diálogos especializados accesibles desde las pestañas. Apariencia conserva su guardado separado. No equivale todavía a una transacción global de configuración.
+
+
+## Hoja de ruta posterior a 0.5.2
+
+0.5.x: consolidar configuración y borrador compartido. 0.6.x: inventario completo y propuesta/creación controlada de categorías ausentes. 0.7.x: revisión y adaptación explícita de jerarquías y agregaciones, evaluando el impacto en notas oficiales. 0.8.x: consolidación; 0.9.x: validación real; 1.0.0: estabilidad. Reutilizar antes de crear; no destruir automáticamente. La revisión de 0.5.3 solo consulta categorías visibles y no acredita ausencia en Moodle.

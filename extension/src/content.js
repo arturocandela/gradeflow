@@ -320,7 +320,7 @@
   const bindingStatus=create("p","gf-binding-status");
   bindingStatus.setAttribute("role","status");
   const bindingSave=makeButton("Guardar vínculos");
-  const bindingRefresh=makeButton("Actualizar elementos");
+  const bindingRefresh=makeButton("Revisar categorías visibles");
   bindingPanel.append(create("h3","","Categorías de Moodle"),bindingHelp,bindingRows,bindingStatus,bindingRefresh);
   bindingPanel.hidden=true;
   let storedModel=null, savedBindings={}, candidateSnapshot=[], bindingInputs=new Map();
@@ -377,7 +377,7 @@
     const confirmed=[...bindingInputs].filter(([code,s])=>available.has(s.value)&&savedBindings[code]===s.value).length;
     bindingStatus.textContent=selected+" de "+bindingInputs.size+" seleccionados · "+confirmed+" coinciden con los vínculos guardados. Las demás selecciones son propuestas o cambios pendientes.";
   }
-  bindingRefresh.addEventListener("click",()=>renderBindings(curriculum.parse(curriculumInput.value),draftBindings()));
+  bindingRefresh.addEventListener("click",()=>{const draft=pendingImportBindings||savedBindings;renderBindings(curriculum.parse(curriculumInput.value),draft);showCurriculum();});
   const curriculumDelete=makeButton("Borrar modelo");
   const curriculumActions=create("div","gf-curriculum-actions");
   curriculumActions.append(curriculumSave,curriculumClose);
@@ -409,12 +409,21 @@
   const overviewStatus=create("div","");
   configOverview.append(create("h3","","Estado del curso"),overviewStatus);
   modelSection.append(curriculumHelp,editorToolbar,importReview,groupMode,editorWrap,curriculumInput,curriculumSummary);
-  moodleSection.append(bindingPanel);
+  const structureSummary=create("section","gf-binding-panel");
+  moodleSection.append(structureSummary,bindingPanel);
+  function showStructureSummary(model){
+    structureSummary.replaceChildren(create("h3","","Revisión de la estructura Moodle"),create("p","","Origen: borrador del modelo RA y categorías visibles del calificador. No es un inventario completo."));
+    if(!model.ok){structureSummary.append(create("p","","Completa primero el modelo RA."));return;}
+    const candidates=gradeItemCandidates(),draft=curriculum.suggestedBindings(model.rows,candidates,pendingImportBindings||savedBindings),entries=curriculum.bindings(model.rows,candidates,draft);
+    const linked=entries.filter(e=>e.available).length;
+    structureSummary.append(create("p","",linked+" de "+entries.length+" instrumentos con categoría disponible."),create("p","",linked===entries.length?"Todos los instrumentos tienen una categoría seleccionada. No se propone crear categorías.":"Revisa los instrumentos pendientes antes de proponer nuevas categorías. Una categoría no visible puede existir en Moodle."));
+    const native=create("a","btn btn-outline-primary btn-sm","Revisar estructura en Moodle");const url=new URL(location.href);url.pathname=url.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/index.php");url.search="";url.hash="";url.searchParams.set("id",courseId);native.href=url.href;native.target="_blank";native.rel="noopener noreferrer";structureSummary.append(native);
+  }
   const tabs=new Map();
   function selectConfigTab(name){
     activeConfigTab=name;
     for(const [key,panel] of configPanels){panel.hidden=key!==name;tabs.get(key).setAttribute("aria-selected",String(key===name));}
-    if(name==="Moodle"&&modelReady){if(graphical)syncEditorText();refreshDraftBindings();}
+    if(name==="Moodle"&&modelReady){if(graphical)syncEditorText();refreshDraftBindings();showStructureSummary(curriculum.parse(curriculumInput.value));}
     if(name==="General")showCurriculum();
   }
   for(const [name,panel] of configPanels){
@@ -428,6 +437,7 @@
     const result=curriculum.parse(curriculumInput.value),weight=result.rows.reduce((sum,r)=>sum+r.weight,0)/100;
     const dirty=result.ok?curriculum.serialize(result.rows)!==savedModelText:!!curriculumInput.value.trim();
     const bindingDirty=canonicalBindings(pendingImportBindings||savedBindings)!==savedBindingText;
+    if(activeConfigTab==="Moodle"&&modelReady)showStructureSummary(result);
     curriculumSave.disabled=!modelReady||modelBusy||!result.ok;
     modelState.textContent=!modelReady?"Leyendo configuración de Moodle…":dirty||bindingDirty?"Borrador con cambios sin guardar":savedModelText?"Modelo guardado en Moodle (GF-CONFIG)":"Curso sin modelo guardado";
     curriculumSummary.textContent=result.ok?"Peso curricular total: "+weight+"% / 100%.":"Peso curricular: "+weight+"% / 100%. "+result.errors.join(" ");
@@ -730,7 +740,7 @@
     catch{raNotice.textContent="No se ha podido guardar la confirmación de escala.";}
   });
   // Evaluation control wizard, stage one: inventory only. No native writes.
-  const initButton=makeButton("Inicializar GradeFlow");
+  const initButton=makeButton("Planificación avanzada");
   const initDialog=create("dialog","gf-curriculum-dialog");
   const initFile=create("input");initFile.type="file";initFile.accept=".xlsx";
   const initMode=create("select","form-select");
@@ -1304,7 +1314,10 @@
     launch.addEventListener("click",()=>{if(!canCloseModel())return;curriculumDialog.close();button.click();});
     wrapper.append(create("p","",description),launch);panel.append(wrapper);
   }
-  specialist(configOverview,initButton,"Planificar una estructura nueva o comparar el Excel con el curso.");
+  const reviewStructure=makeButton("Revisar estructura Moodle");
+  reviewStructure.addEventListener("click",()=>selectConfigTab("Moodle"));
+  configOverview.append(create("p","","Importa Excel desde Modelo RA y revisa las categorías sin salir de la configuración."),reviewStructure);
+  specialist(moodleSection,initButton,"Planificador avanzado de solo lectura (modelo guardado o Excel). Guarda primero el borrador si deseas utilizarlo en este asistente.");
   specialist(evaluationSection,evaluationButton,"Comprobar la categoría GradeFlow y los controles GF.");
   specialist(evaluationSection,rulesButton,"Configurar las reglas de cálculo de las notas orientativas.");
   specialist(maintenanceSection,configButton,"Consultar el estado y la versión de GF-CONFIG.");

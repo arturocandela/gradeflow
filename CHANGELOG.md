@@ -6,6 +6,13 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-04
+
+### Changed
+
+- Revisión de categorías visibles integrada en la pestaña Moodle a partir del borrador curricular, con acceso nativo al libro y aviso cuando no faltan vínculos visibles. General conduce a esta pestaña sin descartar el borrador.
+- Planificador anterior disponible como opción avanzada. No se crean ni modifican categorías, ponderaciones o fórmulas. Inventario completo y validación en Aules pendientes.
+
 ## [0.5.2] - 2026-12-04
 
 ### Changed
