@@ -51,3 +51,6 @@ Un único asistente de configuración debe compartir el modelo curricular guarda
 Fecha: 2026-12-04. Estado: aceptada.
 
 La configuración parcial es normal durante el curso. No bloquear vistas ni alterar cálculos por motivos de presentación. Un engranaje permanente durante el uso de GradeFlow permite acceder a configuración. El punto rojo indica atención necesaria (vínculos que afectan a instrumentos finalizados visibles, errores de comprobación o revisión necesaria), no el número de incidencias. La detección se limita al informe disponible. Las celdas afectadas ofrecen una acción común Revisar configuración; la causa y solución concretas se explican en configuración. Mantener detalles técnicos en mantenimiento. Preservar borradores y evitar operaciones destructivas.
+
+
+0.5.7: inventario nativo de solo lectura, separado de los candidatos visibles hasta verificar la relación categoría-total en Aules. No interpretar nombres de ítems como prueba de su tipo ni deducir agregaciones o pesos.

@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.6";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.7";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -410,7 +410,31 @@
   configOverview.append(create("h3","","Estado del curso"),overviewStatus);
   modelSection.append(curriculumHelp,editorToolbar,importReview,groupMode,editorWrap,curriculumInput,curriculumSummary);
   const structureSummary=create("section","gf-binding-panel");
-  moodleSection.append(structureSummary,bindingPanel);
+  const nativeInventory=disclosure("Inventario de categorías de Moodle");
+  const inventoryStatus=create("p","","Consulta la estructura nativa del libro, incluidas las categorías que no aparecen en el calificador.");
+  const inventoryRefresh=makeButton("Consultar inventario");
+  const inventoryResults=create("div","");
+  nativeInventory.append(inventoryStatus,inventoryRefresh,inventoryResults);
+  moodleSection.append(structureSummary,nativeInventory,bindingPanel);
+  let inventoryToken=0;
+  async function loadNativeInventory(){
+    const token=++inventoryToken;inventoryRefresh.disabled=true;inventoryResults.replaceChildren();inventoryStatus.textContent="Leyendo configuración del libro de calificaciones…";
+    try{
+      const data=await globalThis.GradeFlowConfigStore.client(location.href,courseId).readCategories();
+      if(token!==inventoryToken||!curriculumDialog.open)return;
+      const hierarchy=globalThis.GradeFlowMoodleInventory.hierarchy(data.categories);
+      inventoryStatus.textContent=hierarchy.length+" categorías encontradas (incluida la raíz del curso). Solo lectura.";
+      const details=disclosure("Ver identificadores técnicos");
+      const list=create("div","gf-inventory-tree"),technical=create("table","gf-editor-table");
+      for(const c of hierarchy){
+        const line=create("p","",c.title);line.style.paddingInlineStart=Math.min(c.depth,12)*1.1+"rem";list.append(line);
+        const tr=create("tr");tr.append(create("td","",c.title),create("td","","Categoría "+c.id),create("td","",c.totalId?"Total "+c.totalId:"Total no verificado"));technical.append(tr);
+      }
+      details.append(technical);inventoryResults.append(list,details,create("p","","La agregación, los pesos y los totales sin identificación explícita requieren comprobaciones adicionales. Los vínculos siguen utilizando el calificador."));
+    }catch(e){if(token===inventoryToken)inventoryStatus.textContent="No se ha podido verificar el inventario: "+String(e.message||"respuesta no reconocida")+". Abre la configuración nativa de Moodle para revisar la estructura.";}
+    finally{if(token===inventoryToken)inventoryRefresh.disabled=false;}
+  }
+  inventoryRefresh.addEventListener("click",loadNativeInventory);
   const linkIssueLabel=issue=>issue.reason==="unlinked"?"Sin vínculo Moodle":"Categoría no disponible en el informe";
   function explainLinkIssues(issues){return issues.map(i=>i.code+" ("+i.ras.join(", ")+"): "+linkIssueLabel(i)).join("; ");}
   function draftLinkIssues(model){
@@ -501,7 +525,7 @@
   }
   curriculumClose.addEventListener("click",()=>{if(canCloseModel())curriculumDialog.close();});
   curriculumDialog.addEventListener("cancel",e=>{if(!canCloseModel())e.preventDefault();});
-  curriculumDialog.addEventListener("close",()=>{modelOpenToken++;modelReady=false;pendingImportBindings=null;importToken++;importReview.replaceChildren();importReview.hidden=true;});
+  curriculumDialog.addEventListener("close",()=>{inventoryToken++;inventoryRefresh.disabled=false;inventoryResults.replaceChildren();inventoryStatus.textContent="Consulta la estructura nativa del libro, incluidas las categorías que no aparecen en el calificador.";nativeInventory.open=false;modelOpenToken++;modelReady=false;pendingImportBindings=null;importToken++;importReview.replaceChildren();importReview.hidden=true;});
   const raViewButton=makeButton("Vista por RA");
   raViewButton.disabled=!curriculumKey;
   const raDialog=create("section","gf-ra-view");raDialog.hidden=true;

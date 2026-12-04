@@ -6,6 +6,13 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-04
+
+### Added
+
+- Inventario de categorías de solo lectura desde la configuración nativa del libro de Moodle, accesible en la pestaña Moodle. Representación jerárquica e identificadores técnicos opcionales. No presupone totales, pesos ni agregaciones no verificadas.
+- 0.5.6: 65/65 pruebas superadas y diseño del engranaje y mensajes comprobado por el usuario. Restauración del vínculo pendiente de confirmación. Validación real del inventario 0.5.7 pendiente.
+
 ## [0.5.6] - 2026-12-04
 
 ### Changed

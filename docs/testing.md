@@ -272,3 +272,9 @@ Beta.12: comprobar instrucciones de inserción masiva con escala No hecho / Hech
 
 - Comprobar engranaje en SA y RA. Con vínculo ausente y control Hecho visible, comprobar punto rojo y acción Revisar configuración en las tres celdas afectadas; cada acción abre Moodle dentro de configuración.
 - Restaurar vínculo y guardar: el punto y avisos deben desaparecer. Con instrumento pendiente sin vincular no debe aparecer punto rojo por ese motivo. Comprobar que los resultados numéricos no cambian.
+
+
+## Validación 0.5.7 (pendiente)
+
+- Abrir Moodle → Inventario de categorías de Moodle → Consultar inventario. Comparar árbol, raíz y categorías ocultas con la configuración nativa. Si falla, registrar el mensaje y revisar atributos de filas sin copiar datos personales ni tokens.
+- Verificar que la consulta no modifica vínculos, borrador, calificaciones ni categorías. Los totales no verificados no se usan como candidatos.

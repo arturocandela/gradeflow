@@ -1,7 +1,7 @@
 /* Course configuration transport. Only the dedicated non-numeric manual item is writable. */
 (function(root){
 "use strict";
-const VERSION="0.5.6", REVISION=1;
+const VERSION="0.5.7", REVISION=1;
 const NAME="GF-CONFIG", norm=x=>String(x??"").trim().toLowerCase(), numeric=x=>/^[1-9]\d{0,14}$/.test(String(x??""));
 function encode(model,scale,appearance,curriculum,core,rules){
  const valid=curriculum.validate(model?.rows);
@@ -113,7 +113,8 @@ function client(locationURL,course){
   if(!res.ok||new URL(res.url).origin!==treeURL.origin)throw Error("Ocultación no confirmada.");
   if(!(await visibility(expected)).hidden)throw Error("Moodle no confirma la ocultación.");
  }
- return {read,create,update,visibility,hide};
+ async function readCategories(){return root.GradeFlowMoodleInventory.parse(await get(treeURL));}
+ return {read,create,update,visibility,hide,readCategories};
 }
 // Portable backups never include student records or session data.
 function exportBackup(raw,source,curriculum,core){
