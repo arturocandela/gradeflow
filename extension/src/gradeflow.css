@@ -486,3 +486,18 @@ table#user-grades.gf-active th.category .gf-eval-dot{margin-inline:2px;}
 .gf-ra-progress-legend span{display:inline-flex;align-items:center;gap:.3rem;}.gf-ra-progress-legend i{width:.65rem;height:.65rem;border-radius:2px;}
 .gf-ra-view .gf-ra-estimate.gf-ra-fail,.gf-ra-view .gf-ra-provisional .gf-ra-fail{color:var(--bs-danger-text-emphasis,#b32635)!important;}
 .gf-ra-view .gf-ra-estimate.gf-ra-pass,.gf-ra-view .gf-ra-provisional .gf-ra-pass{color:var(--bs-success-text-emphasis,#28784e)!important;}
+
+/* Unified configuration shell: no change to the native grader. */
+.gf-config-dialog{width:min(980px,94vw);max-width:94vw;max-height:88vh;overflow:auto}
+.gf-config-tabs{display:flex;flex-wrap:wrap;gap:.35rem;margin:.75rem 0;border-bottom:1px solid currentColor;padding-bottom:.5rem}
+.gf-config-tab{padding:.45rem .7rem;border:1px solid currentColor;border-radius:.3rem;background:transparent;color:inherit}
+.gf-config-tab[aria-selected="true"]{font-weight:700;box-shadow:inset 0 -3px currentColor}
+.gf-config-section[hidden],.gf-config-dialog tr[hidden]{display:none!important}
+.gf-config-section{min-width:0}
+.gf-config-dialog .gf-editor-wrap{max-height:none;overflow-x:auto}
+.gf-config-dialog .gf-model-group td{padding:.3rem;background:transparent}
+.gf-model-toggle{width:100%;text-align:left;color:inherit;background:transparent;border:0;font-weight:600;padding:.45rem}
+.gf-model-state{font-weight:600}
+.gf-config-dialog .gf-curriculum-actions{position:sticky;bottom:0;padding:.6rem 0;background:inherit}
+.gf-config-specialist{margin:.8rem 0}
+.gf-config-dialog .gf-binding-line{margin:.4rem 0}

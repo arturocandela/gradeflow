@@ -37,3 +37,5 @@ Respetar por defecto la jerarquía, nombres, pesos y fórmulas existentes. Ofrec
 ## Objetivo 1.0 — Unificación de configuración
 
 Un único asistente de configuración debe compartir el modelo curricular guardado, borrador Excel, inventario Moodle, vínculos y controles. Distinguir siempre la fuente y el estado (guardado, borrador, propuesta); detectar divergencias y pedir revisión explícita antes de sustituir. No mantener copias persistentes paralelas. La 0.5.1 inicia esta convergencia con lectura fresca y comparación de solo lectura; los editores todavía son independientes.
+
+0.5.2: primera convergencia de la interfaz. Modelo y vínculos comparten borrador y guardado; los asistentes de inicialización, control, reglas y mantenimiento siguen siendo diálogos especializados accesibles desde las pestañas. Apariencia conserva su guardado separado. No equivale todavía a una transacción global de configuración.

@@ -6,6 +6,15 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-04
+
+### Changed
+
+- Primera interfaz unificada de configuración con pestañas General, Modelo RA, Moodle, Evaluación, Apariencia y Mantenimiento. El modelo se agrupa por RA, SA o instrumento, con tabla completa y edición de texto avanzada opcionales.
+- Modelo curricular y vínculos comparten borrador y guardado coordinado en GF-CONFIG; advertencia de cambios sin guardar y comprobación del modelo remoto antes de sustituirlo. Se mantienen los asistentes especializados accesibles desde sus pestañas y el guardado independiente de apariencia.
+- Se conserva el formato de configuración y los cálculos. No se crean categorías curriculares ni se cambian fórmulas.
+
+
 ## [0.5.1] - 2026-12-04
 
 ### Added
@@ -394,7 +403,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 - Primer prototipo visual reversible de GradeFlow para el calificador.
 
 [Unreleased]: https://github.com/arturocandela/gradeflow/compare/main...main
-[0.5.1]: https://github.com/arturocandela/gradeflow/compare/2c468d2bafd7e86f4265890076e042dc15ec44e4...main
+[0.5.2]: https://github.com/arturocandela/gradeflow/compare/2b7b7fb36e445459c24c536fdd6bca8208b884c0...main
+[0.5.1]: https://github.com/arturocandela/gradeflow/compare/2c468d2bafd7e86f4265890076e042dc15ec44e4...2b7b7fb36e445459c24c536fdd6bca8208b884c0
 [0.5.0]: https://github.com/arturocandela/gradeflow/compare/bab8c2e60c3c50191c9a1500935016de0b39810c...2c468d2bafd7e86f4265890076e042dc15ec44e4
 [0.4.0-beta.12]: https://github.com/arturocandela/gradeflow/compare/453785fb88235a870580671db4035d1fc14271b6...bab8c2e60c3c50191c9a1500935016de0b39810c
 [0.4.0-beta.11]: https://github.com/arturocandela/gradeflow/compare/363d9afe4267bd6b4d6ec0598726141add59c393...453785fb88235a870580671db4035d1fc14271b6

@@ -119,3 +119,5 @@ Consulta [CHANGELOG.md](CHANGELOG.md) y las [normas de mantenimiento](docs/chang
 ## Publicar una beta
 
 En GitHub, abrir Actions → Publicar beta de GradeFlow → Run workflow (rama main). El flujo valida JavaScript, ejecuta todos los tests, empaqueta únicamente extension/ con manifest.json en la raíz y publica una prerelease vX.Y.Z-beta con ZIP, SHA-256 y notas del CHANGELOG. No modifica la versión de la extensión. Cada versión se publica una sola vez; incrementar manifest.json, versión interna y CHANGELOG antes de una nueva publicación. No publica automáticamente con cada push.
+
+0.5.2: Vista → Configuración de GradeFlow reúne accesos a configuración del curso. Modelo RA y Moodle comparten el guardado curricular; los asistentes especializados siguen disponibles desde sus pestañas.

@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.1";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.2";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -129,15 +129,15 @@
   const curriculumButton=makeButton("Modelo RA");
   curriculumButton.disabled=!curriculumKey;
   const curriculumDialog=create("dialog","gf-curriculum-dialog");
-  const curriculumTitle=create("h2","","Modelo de evaluación por RA");
-  const curriculumHelp=create("p","","Configuración del curso. Una línea por instrumento y RA: SA;RA;instrumento;peso porcentual. Los pesos absolutos deben sumar 100%. No introducir nombres, notas ni otros datos personales.");
+  const curriculumTitle=create("h2","","Configuración de GradeFlow");
+  const curriculumHelp=create("p","","Modelo curricular del curso. Cada relación asigna un peso absoluto de un instrumento a un RA. La suma debe ser 100%.");
   const curriculumInput=create("textarea","form-control");
   curriculumInput.rows=12;curriculumInput.maxLength=16000;
   curriculumInput.setAttribute("aria-label","Relaciones SA, RA, instrumento y peso");
   curriculumInput.placeholder="SA1;RA2;PO-Q.1.1.x;60\nSA1;RA2;AA-Q.1.2.x;40";
   const editorToolbar=create("div","gf-editor-toolbar");
   const addInstrument=makeButton("Añadir instrumento");
-  const textMode=makeButton("Edición de texto");
+  const textMode=makeButton("Edición avanzada de texto");
   const editorTable=create("table","gf-editor-table");
   const editorHead=create("thead"), editorBody=create("tbody");
   const editorHeader=create("tr");
@@ -146,7 +146,7 @@
   }
   editorHead.append(editorHeader);editorTable.append(editorHead,editorBody);
   const editorWrap=create("div","gf-editor-wrap");editorWrap.append(editorTable);
-  const importButton=makeButton("Importar Excel");
+  const importButton=makeButton("Importar o comparar Excel");
   const importFile=create("input");importFile.type="file";importFile.accept=".xlsx";importFile.hidden=true;
   // Both entry points consult the same authoritative course configuration.
   async function readCurrentModel(){
@@ -265,19 +265,19 @@
         if(!chosen){progress.textContent="Revisa los vínculos duplicados o no disponibles.";return;}
         pendingImportBindings=Object.fromEntries([...importSelections].map(([code,select])=>[code,chosen[code]||""]));
         curriculumInput.value=curriculum.serialize(data.rows);
-        graphical=false;setEditorMode(true);bindingPanel.hidden=true;
+        graphical=false;setEditorMode(true);refreshDraftBindings();
         importReview.replaceChildren(create("p","","Borrador importado. Revisa y guarda el modelo. Los cambios de Moodle siguen siendo manuales."));
       });
       importReview.append(apply);
     }catch(e){if(token===importToken)importReview.replaceChildren(create("p","","Importación rechazada: "+String(e.message||"archivo no válido")));}
   });
-  editorToolbar.append(addInstrument,textMode,importButton,importFile);
+  editorToolbar.append(importButton,addInstrument,textMode,importFile);
   let graphical=true;
-  const editorRows=()=>Array.from(editorBody.rows).map(row=>Array.from(row.querySelectorAll("input")).map(input=>input.value));
+  const editorRows=()=>Array.from(editorBody.rows).filter(row=>!row.classList.contains("gf-model-group")).map(row=>Array.from(row.querySelectorAll("input")).map(input=>input.value));
   function syncEditorText(){curriculumInput.value=editorRows().map(r=>r.join(";")).join("\n");}
-  function editorChanged(){syncEditorText();showCurriculum();bindingPanel.hidden=true;}
+  function editorChanged(){syncEditorText();showCurriculum();}
   function appendEditorRow(values=["","","",""]){
-    if(editorBody.rows.length>=200)return;
+    if(editorRows().length>=200)return;
     const row=create("tr");
     ["SA","RA","Instrumento","Peso porcentual"].forEach((name,index)=>{
       const td=create("td"), input=create("input","form-control");
@@ -289,7 +289,7 @@
     });
     const td=create("td"), remove=makeButton("×","gf-remove-instrument");
     remove.setAttribute("aria-label","Eliminar instrumento");
-    remove.addEventListener("click",()=>{row.remove();editorChanged();});
+    remove.addEventListener("click",()=>{row.remove();editorChanged();groupEditor();});
     td.append(remove);row.append(td);editorBody.append(row);
     return row;
   }
@@ -306,22 +306,22 @@
     if(!graph&&graphical)syncEditorText();
     graphical=graph;editorWrap.hidden=!graph;addInstrument.hidden=!graph;
     curriculumInput.hidden=graph;textMode.textContent=graph?"Edición de texto":"Editor gráfico";
-    showCurriculum();
+    showCurriculum();if(graph)groupEditor();
   }
   addInstrument.addEventListener("click",()=>{const row=appendEditorRow();if(row){editorChanged();row.querySelector("input").focus();}});
   textMode.addEventListener("click",()=>setEditorMode(!graphical));
   const curriculumSummary=create("div","gf-curriculum-summary");
   curriculumSummary.setAttribute("role","status");
-  const curriculumSave=makeButton("Guardar modelo","btn btn-primary");
+  const curriculumSave=makeButton("Guardar modelo y vínculos","btn btn-primary");
   const curriculumClose=makeButton("Cerrar");
   const bindingPanel=create("section","gf-binding-panel");
-  const bindingHelp=create("p","","Vincula cada instrumento del Excel exclusivamente al total de una categoría de Moodle. Las actividades individuales no se ofrecen. Confirma los vínculos antes de guardar.");
+  const bindingHelp=create("p","","Cada instrumento del modelo curricular se vincula exclusivamente al total de una categoría de Moodle. Los cambios son un borrador hasta pulsar Guardar modelo y vínculos.");
   const bindingRows=create("div","gf-binding-rows");
   const bindingStatus=create("p","gf-binding-status");
   bindingStatus.setAttribute("role","status");
   const bindingSave=makeButton("Guardar vínculos");
   const bindingRefresh=makeButton("Actualizar elementos");
-  bindingPanel.append(create("h3","","Vínculos con Moodle"),bindingHelp,bindingRows,bindingStatus,bindingRefresh,bindingSave);
+  bindingPanel.append(create("h3","","Categorías de Moodle"),bindingHelp,bindingRows,bindingStatus,bindingRefresh);
   bindingPanel.hidden=true;
   let storedModel=null, savedBindings={}, candidateSnapshot=[], bindingInputs=new Map();
   function gradeItemCandidates(){
@@ -342,86 +342,145 @@
     }
     return candidates.filter(c=>candidates.filter(d=>d.id===c.id).length===1);
   }
-  function renderBindings(){
+  function draftBindings(){
+    return Object.fromEntries([...bindingInputs].map(([code,select])=>[code,select.value]));
+  }
+  function renderBindings(model=curriculum.parse(curriculumInput.value),draft=pendingImportBindings||savedBindings){
     bindingRows.replaceChildren();bindingInputs=new Map();
-    bindingPanel.hidden=!storedModel?.ok;
-    if(bindingPanel.hidden)return;
+    bindingPanel.hidden=false;
+    if(!model.ok){bindingStatus.textContent="Completa un modelo curricular válido antes de elegir categorías.";return;}
     candidateSnapshot=gradeItemCandidates();
-    const entries=curriculum.bindings(storedModel.rows,candidateSnapshot,savedBindings);
-    const suggested=curriculum.suggestedBindings(storedModel.rows,candidateSnapshot,savedBindings);
+    const entries=curriculum.bindings(model.rows,candidateSnapshot,draft);
+    const suggested=curriculum.suggestedBindings(model.rows,candidateSnapshot,draft);
     for(const entry of entries){
-      const line=create("label","gf-binding-line");
-      const title=create("span","",entry.code);
-      const select=create("select","form-select");
-      select.setAttribute("aria-label","Total de categoría Moodle para "+entry.code);
+      const line=create("label","gf-binding-line"),title=create("span","","Instrumento curricular: "+entry.code),select=create("select","form-select");
+      select.setAttribute("aria-label","Categoría Moodle para "+entry.code);
       const empty=create("option","","Sin vincular");empty.value="";select.append(empty);
       for(const item of candidateSnapshot){
-        const option=create("option","",item.title+(entry.suggestions.includes(item.id)?" — Mismo código en Moodle":""));
+        const option=create("option","","Moodle: "+item.title+" · ID "+item.id);
         option.value=item.id;select.append(option);
       }
-      if(entry.id&&!entry.available){
-        const missing=create("option","","Vínculo no disponible — revisar");
-        missing.value=entry.id;select.append(missing);
-      }
+      if(entry.id&&!entry.available){const missing=create("option","","Vínculo no disponible — ID "+entry.id);missing.value=entry.id;select.append(missing);}
       select.value=suggested[entry.code]||"";
-      bindingInputs.set(entry.code,select);
-      line.append(title,select);bindingRows.append(line);
-      select.addEventListener("change",updateBindingStatus);
+      bindingInputs.set(entry.code,select);line.append(title,select);bindingRows.append(line);
+      select.addEventListener("change",()=>{pendingImportBindings=draftBindings();updateBindingStatus();showCurriculum();});
     }
     updateBindingStatus();
-    bindingSave.disabled=!candidateSnapshot.length;
+  }
+  function refreshDraftBindings(){
+    const model=curriculum.parse(curriculumInput.value);
+    const draft=pendingImportBindings||savedBindings;
+    renderBindings(model,draft);
   }
   function updateBindingStatus(){
-    const available=new Set(candidateSnapshot.map(c=>c.id));
-    const selected=[...bindingInputs.values()].filter(s=>available.has(s.value)).length;
+    const available=new Set(candidateSnapshot.map(c=>c.id)),selected=[...bindingInputs.values()].filter(s=>available.has(s.value)).length;
     const confirmed=[...bindingInputs].filter(([code,s])=>available.has(s.value)&&savedBindings[code]===s.value).length;
-    bindingStatus.textContent=selected+" de "+bindingInputs.size+" seleccionados · "+confirmed+" guardados. Las sugerencias requieren Guardar vínculos.";
+    bindingStatus.textContent=selected+" de "+bindingInputs.size+" seleccionados · "+confirmed+" coinciden con los vínculos guardados. Las demás selecciones son propuestas o cambios pendientes.";
   }
-  bindingRefresh.addEventListener("click",renderBindings);
-  bindingSave.addEventListener("click",async()=>{
-    if(!storedModel?.ok||!curriculumKey)return;
-    const draft=Object.fromEntries([...bindingInputs].map(([code,select])=>[code,select.value]));
-    const next=curriculum.cleanBindings(storedModel.rows,draft,gradeItemCandidates());
-    if(!next){bindingStatus.textContent="Hay vínculos duplicados o elementos no disponibles. Revísalos.";return;}
-    try{
-      await courseConfigSet({[curriculumKey]:{version:3,rows:storedModel.rows,bindings:Object.fromEntries([...bindingInputs].map(([code,select])=>[code,next[code]||""]))}});
-      savedBindings=Object.fromEntries([...bindingInputs].map(([code,select])=>[code,next[code]||""]));renderBindings();bindingStatus.textContent+=" Vínculos guardados.";
-    }catch{bindingStatus.textContent="No se han podido guardar los vínculos.";}
-  });
+  bindingRefresh.addEventListener("click",()=>renderBindings(curriculum.parse(curriculumInput.value),draftBindings()));
   const curriculumDelete=makeButton("Borrar modelo");
   const curriculumActions=create("div","gf-curriculum-actions");
-  curriculumActions.append(curriculumSave,curriculumDelete,curriculumClose);
-  curriculumDialog.append(curriculumTitle,curriculumHelp,editorToolbar,importReview,editorWrap,curriculumInput,curriculumSummary,curriculumActions,bindingPanel);
+  curriculumActions.append(curriculumSave,curriculumClose);
+  const configTabs=create("div","gf-config-tabs"),configOverview=create("section","gf-config-section"),modelSection=create("section","gf-config-section"),moodleSection=create("section","gf-config-section"),evaluationSection=create("section","gf-config-section"),appearanceSection=create("section","gf-config-section"),maintenanceSection=create("section","gf-config-section");
+  const configPanels=new Map([["General",configOverview],["Modelo RA",modelSection],["Moodle",moodleSection],["Evaluación",evaluationSection],["Apariencia",appearanceSection],["Mantenimiento",maintenanceSection]]);
+  const groupMode=create("select","form-select");groupMode.setAttribute("aria-label","Organización del modelo curricular");
+  for(const [v,t] of [["ra","Agrupar por RA"],["sa","Agrupar por SA"],["instrument","Agrupar por instrumento"],["flat","Tabla completa"]]){const opt=create("option","",t);opt.value=v;groupMode.append(opt);}
+  const modelState=create("p","gf-model-state");
+  let activeConfigTab="Modelo RA",modelReady=false,modelBusy=false,modelOpenToken=0;
+  let savedModelText="",savedBindingText="",openedGroups=new Set();
+  const canonicalBindings=b=>JSON.stringify(Object.entries(b||{}).filter(([,v])=>v).sort(([a],[b])=>a.localeCompare(b)));
+  function groupEditor(){
+    for(const row of editorBody.querySelectorAll(".gf-model-group"))row.remove();
+    const rows=[...editorBody.rows];rows.forEach(r=>r.hidden=false);
+    const mode=groupMode.value;if(mode==="flat")return;
+    const index={ra:1,sa:0,instrument:2}[mode],groups=new Map();
+    for(const row of rows){const inputs=[...row.querySelectorAll("input")],key=inputs[index]?.value.trim()||"Sin asignar";if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
+    for(const [key,members] of [...groups].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true}))){
+      const head=create("tr","gf-model-group"),cell=create("td");cell.colSpan=5;
+      const weight=members.reduce((n,r)=>{const v=Number(r.querySelectorAll("input")[3]?.value.replace(",","."));return n+(Number.isFinite(v)?v:0);},0);
+      const id=mode+"|"+key,expanded=openedGroups.has(id)||key==="Sin asignar";
+      const toggle=makeButton((expanded?"− ":"+ ")+key+" · "+members.length+" relaciones · "+Number(weight.toFixed(2))+"%","gf-model-toggle");
+      toggle.setAttribute("aria-expanded",String(expanded));cell.append(toggle);head.append(cell);editorBody.append(head);
+      for(const row of members){row.hidden=!expanded;editorBody.append(row);}
+      toggle.addEventListener("click",()=>{if(openedGroups.has(id))openedGroups.delete(id);else openedGroups.add(id);groupEditor();});
+    }
+  }
+  groupMode.addEventListener("change",()=>{openedGroups.clear();groupEditor();});
+  const overviewStatus=create("div","");
+  configOverview.append(create("h3","","Estado del curso"),overviewStatus);
+  modelSection.append(curriculumHelp,editorToolbar,importReview,groupMode,editorWrap,curriculumInput,curriculumSummary);
+  moodleSection.append(bindingPanel);
+  const tabs=new Map();
+  function selectConfigTab(name){
+    activeConfigTab=name;
+    for(const [key,panel] of configPanels){panel.hidden=key!==name;tabs.get(key).setAttribute("aria-selected",String(key===name));}
+    if(name==="Moodle"&&modelReady){if(graphical)syncEditorText();refreshDraftBindings();}
+    if(name==="General")showCurriculum();
+  }
+  for(const [name,panel] of configPanels){
+    const button=makeButton(name,"gf-config-tab");button.setAttribute("role","tab");button.setAttribute("aria-selected","false");button.addEventListener("click",()=>selectConfigTab(name));tabs.set(name,button);configTabs.append(button);panel.setAttribute("role","tabpanel");
+  }
+  configTabs.setAttribute("role","tablist");
+  curriculumDialog.classList.add("gf-config-dialog");
+  curriculumDialog.append(curriculumTitle,modelState,configTabs,...configPanels.values(),curriculumActions);
   document.body.append(curriculumDialog);
   function showCurriculum(){
-    const result=curriculum.parse(curriculumInput.value);
-    curriculumSave.disabled=!result.ok;
-    const weight=result.rows.reduce((sum,r)=>sum+r.weight,0)/100;
-    curriculumSummary.textContent="Peso válido: "+weight+"% / 100%. "+(result.ok?result.totals.map(r=>r.ra+": "+r.weight/100+"%").join(" · "):result.errors.join(" "));
+    const result=curriculum.parse(curriculumInput.value),weight=result.rows.reduce((sum,r)=>sum+r.weight,0)/100;
+    const dirty=result.ok?curriculum.serialize(result.rows)!==savedModelText:!!curriculumInput.value.trim();
+    const bindingDirty=canonicalBindings(pendingImportBindings||savedBindings)!==savedBindingText;
+    curriculumSave.disabled=!modelReady||modelBusy||!result.ok;
+    modelState.textContent=!modelReady?"Leyendo configuración de Moodle…":dirty||bindingDirty?"Borrador con cambios sin guardar":savedModelText?"Modelo guardado en Moodle (GF-CONFIG)":"Curso sin modelo guardado";
+    curriculumSummary.textContent=result.ok?"Peso curricular total: "+weight+"% / 100%.":"Peso curricular: "+weight+"% / 100%. "+result.errors.join(" ");
+    overviewStatus.replaceChildren(create("p","",modelState.textContent),create("p","",result.totals.length+" RA · "+new Set(result.rows.map(r=>r.instrument)).size+" instrumentos · "+weight+"% del módulo"),create("p","","Fuente persistente: Moodle. Las categorías y fórmulas oficiales no se modifican desde este editor."));
     return result;
   }
-  curriculumInput.addEventListener("input",()=>{showCurriculum();bindingPanel.hidden=true;});
-  curriculumButton.addEventListener("click",async()=>{
-    if(!curriculumKey||curriculumDialog.open)return;
-    curriculumInput.value="";storedModel=null;savedBindings={};pendingImportBindings=null;bindingPanel.hidden=true;
+  curriculumInput.addEventListener("input",showCurriculum);
+  async function openCurriculum(tab="Modelo RA"){
+    if(!curriculumKey||curriculumDialog.open||!active)return;
+    const token=++modelOpenToken;modelReady=false;modelBusy=false;curriculumSave.disabled=true;
+    curriculumInput.value="";storedModel=null;savedBindings={};pendingImportBindings=null;savedModelText="";savedBindingText="[]";bindingInputs=new Map();openedGroups.clear();
+    curriculumDialog.showModal();selectConfigTab(tab);showCurriculum();
     try{
-      const data=await courseConfigGet(curriculumKey);
-      const existing=curriculum.validate(data[curriculumKey]?.rows);
-      if(existing.ok){curriculumInput.value=curriculum.serialize(existing.rows);storedModel=existing;savedBindings=data[curriculumKey]?.version===3?data[curriculumKey].bindings||{}:{};}
-      setEditorMode(true);renderBindings();
-    }catch{curriculumSummary.textContent="No se ha podido leer la configuración.";curriculumSave.disabled=true;}
-    if(active)curriculumDialog.showModal();
-  });
+      const data=await readCurrentModel();if(token!==modelOpenToken||!curriculumDialog.open)return;
+      const existing=curriculum.validate(data?.rows);
+      if(existing.ok){curriculumInput.value=curriculum.serialize(existing.rows);storedModel=existing;savedBindings=data.bindings||{};}
+      savedModelText=curriculumInput.value;savedBindingText=canonicalBindings(savedBindings);modelReady=true;
+      // Refresh the operational snapshot on entry; writes still use optimistic verification.
+      configSnapshotPromise=null;
+      setEditorMode(true);renderBindings();selectConfigTab(activeConfigTab);showCurriculum();
+    }catch(e){if(token===modelOpenToken){modelState.textContent="No se ha podido leer la configuración de Moodle. Cierra y vuelve a abrir.";curriculumSave.disabled=true;}}
+  }
+  curriculumButton.addEventListener("click",()=>openCurriculum());
   curriculumSave.addEventListener("click",async()=>{
+    if(!modelReady||modelBusy||!curriculumDialog.open)return;
     if(graphical)syncEditorText();const result=showCurriculum();if(!result.ok||!curriculumKey)return;
-    try{const source=pendingImportBindings||savedBindings;const next=Object.fromEntries([...new Set(result.rows.map(r=>r.instrument))].filter(code=>typeof source[code]==="string"&&(source[code]===""||/^[1-9]\d{0,14}$/.test(source[code]))).map(code=>[code,source[code]]));
-      if(pendingImportBindings){const verified=curriculum.cleanBindings(result.rows,next,gradeItemCandidates());if(!verified){curriculumSummary.textContent="Revisa los vínculos de la importación antes de guardar.";return;}}
-      await courseConfigSet({[curriculumKey]:{version:3,rows:result.rows,bindings:next}});pendingImportBindings=null;storedModel=result;savedBindings=next;renderBindings();curriculumSummary.textContent+=" · Modelo guardado.";}
-    catch{curriculumSummary.textContent="No se ha podido guardar el modelo.";}
+    const source=pendingImportBindings||savedBindings;
+    const candidates=gradeItemCandidates(),draft=curriculum.suggestedBindings(result.rows,candidates,source);
+    const next=curriculum.cleanBindings(result.rows,draft,candidates);
+    if(!next){modelState.textContent="Revisa los vínculos duplicados o no disponibles en la pestaña Moodle.";return;}
+    if(!confirm("¿Guardar el modelo curricular y los vínculos en GF-CONFIG? No se modifican las categorías, fórmulas ni notas oficiales."))return;
+    modelBusy=true;curriculumSave.disabled=true;
+    try{
+      const current=await readCurrentModel();
+      if((current?curriculum.serialize(current.rows):"")!==savedModelText||canonicalBindings(current?.bindings)!==savedBindingText)throw Error("El modelo de Moodle ha cambiado. Cierra y vuelve a abrir antes de guardar.");
+      await courseConfigSet({[curriculumKey]:{version:3,rows:result.rows,bindings:next}});
+      pendingImportBindings=null;storedModel=result;savedBindings=next;savedModelText=curriculum.serialize(result.rows);savedBindingText=canonicalBindings(next);renderBindings();if(!raDialog.hidden)renderRA();
+    }catch(e){modelState.textContent="No se ha podido guardar: "+String(e.message||"error");}
+    finally{modelBusy=false;curriculumSave.disabled=!result.ok;}
+    if(modelState.textContent.startsWith("No se ha podido"))return;showCurriculum();
   });
   curriculumDelete.hidden=true;
-  curriculumClose.addEventListener("click",()=>curriculumDialog.close());
-  curriculumDialog.addEventListener("close",()=>{pendingImportBindings=null;importToken++;importReview.replaceChildren();importReview.hidden=true;});
+  function canCloseModel(){
+    if(modelBusy)return false;
+    if(!modelReady)return true;
+    if(graphical)syncEditorText();
+    const result=curriculum.parse(curriculumInput.value);
+    const changed=(result.ok?curriculum.serialize(result.rows):curriculumInput.value.trim())!==savedModelText||canonicalBindings(pendingImportBindings||savedBindings)!==savedBindingText;
+    return !changed||confirm("¿Cerrar y descartar los cambios curriculares que no se han guardado?");
+  }
+  curriculumClose.addEventListener("click",()=>{if(canCloseModel())curriculumDialog.close();});
+  curriculumDialog.addEventListener("cancel",e=>{if(!canCloseModel())e.preventDefault();});
+  curriculumDialog.addEventListener("close",()=>{modelOpenToken++;modelReady=false;pendingImportBindings=null;importToken++;importReview.replaceChildren();importReview.hidden=true;});
   const raViewButton=makeButton("Vista por RA");
   raViewButton.disabled=!curriculumKey;
   const raDialog=create("section","gf-ra-view");raDialog.hidden=true;
@@ -1240,7 +1299,21 @@
     }catch(e){configSnapshotPromise=null;backupStatus.textContent=String(e.message||"No se pudo importar.")+" Comprueba Moodle antes de repetir.";resetBackup();}
     finally{backupBusy=false;backupApply.disabled=false;backupImport.disabled=false;backupExport.disabled=false;}
   });
-  appearancePanel.append(initButton,curriculumButton,evaluationButton,finishEvaluation,configButton,rulesButton,backupButton);
+  function specialist(panel,button,description){
+    const wrapper=create("div","gf-config-specialist"),launch=makeButton(button.textContent);
+    launch.addEventListener("click",()=>{if(!canCloseModel())return;curriculumDialog.close();button.click();});
+    wrapper.append(create("p","",description),launch);panel.append(wrapper);
+  }
+  specialist(configOverview,initButton,"Planificar una estructura nueva o comparar el Excel con el curso.");
+  specialist(evaluationSection,evaluationButton,"Comprobar la categoría GradeFlow y los controles GF.");
+  specialist(evaluationSection,rulesButton,"Configurar las reglas de cálculo de las notas orientativas.");
+  specialist(maintenanceSection,configButton,"Consultar el estado y la versión de GF-CONFIG.");
+  specialist(maintenanceSection,backupButton,"Exportar o importar una copia JSON de configuración.");
+  appearanceSection.append(create("h3","","Preferencias visuales"),titleMode,colorMode,totalMode,subColors,colorPanel,save,savedStatus);
+  const configurationButton=makeButton("Configuración de GradeFlow");
+  configurationButton.addEventListener("click",()=>{appearance.open=false;openCurriculum("General");});
+  appearancePanel.append(configurationButton,finishEvaluation);
+
   appearance.append(appearanceSummary, appearancePanel);
   tools.append(label, configIndicator, groupSlot, nav, count, density, email, expand, raViewButton, appearance, filters);
   bar.append(button, status, tools);

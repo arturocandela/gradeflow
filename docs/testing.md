@@ -243,3 +243,5 @@ Beta.12: comprobar instrucciones de inserción masiva con escala No hecho / Hech
 0.5.0: probar planificación en curso existente, parcial y vacío; coincidencias ambiguas y códigos distintos, instrumentos compartidos, pesos absolutos, cierre sin persistencia y ausencia de modificaciones Moodle. Verificar el flujo existente Modelo RA. Pruebas nuevas pendientes.
 
 0.5.1: modificar y guardar Modelo RA, abrir Inicializar sin Excel y comprobar el nuevo modelo; importar Excel anterior en ambas entradas y comprobar diferencias de peso, SA/RA, relaciones añadidas/eliminadas y vínculos guardados; comprobar que cancelar no cambia GF-CONFIG. Probar fallo de lectura y secciones plegables. Pruebas pendientes.
+
+0.5.2: ejecutar pruebas y node --check; abrir Configuración, alternar RA/SA/instrumento/tabla completa, editar relaciones y pesos, cambiar pestañas, importar Excel y revisar vínculos, cancelar sin guardar, guardar modelo y vínculos juntos, reabrir y verificar. Comprobar acceso a asistentes especializados y apariencia. Probar cambios remotos concurrentes y curso sin modelo. Pruebas pendientes.
