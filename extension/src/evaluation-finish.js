@@ -1,4 +1,4 @@
-/* Scope writes to the native single-item form. User saves via Moodle. */
+/* Read-only contextual guidance. Native Moodle handles all state edits. */
 (()=>{
 "use strict";
 const params=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.slice(1));
@@ -41,31 +41,10 @@ const main=document.querySelector("#region-main");if(!main)return;main.prepend(p
  const wrappers=Array.from(tree.querySelectorAll("tr.category[data-category]")).filter(r=>norm(r.querySelector(".column-name .rowtitle")?.textContent)==="gradeflow");
  const rows=Array.from(tree.querySelectorAll("tr.item[data-itemid]")).filter(r=>r.getAttribute("data-itemid")===item);
  if(wrappers.length!==1||rows.length!==1||rows[0].getAttribute("data-parent-category")!==wrappers[0].getAttribute("data-category"))throw Error("El ítem no pertenece a GradeFlow.");
- const table=document.querySelector("#singleview-grades");
- if(!table)throw Error("Activa el modo de edición de Moodle y vuelve a abrir esta vista.");
- const selects=Array.from(table.querySelectorAll("select[name]")).filter(n=>new RegExp("^finalgrade_"+item+"_[1-9]\\d*$").test(n.name));
- if(!selects.length)throw Error("Activa el modo de edición de Moodle para mostrar los estados individuales.");
- const form=selects[0].form;
- if(!form||selects.some(n=>n.form!==form)||Array.from(form.elements).some(n=>/^finalgrade_/.test(n.name||"")&&!new RegExp("^finalgrade_"+item+"_[1-9]\\d*$").test(n.name)))throw Error("El formulario contiene otros ítems o no se reconoce.");
- const action=new URL(form.action,location.href);
- if(action.origin!==location.origin||action.pathname!==location.pathname||form.method.toLowerCase()!=="post")throw Error("Formulario de guardado no reconocido.");
- const getChoice=(select,label)=>Array.from(select.options).filter(o=>norm(o.textContent)===label&&!o.disabled);
- if(selects.some(n=>getChoice(n,"hecho").length!==1||getChoice(n,"no hecho").length!==1))throw Error("Los valores de la escala no coinciden.");
- const eligible=()=>selects.filter(n=>!n.disabled&&!n.closest("[hidden],.d-none"));
- const apply=(label,onlyEmpty)=>{
-   const targets=eligible().filter(n=>!onlyEmpty||norm(n.selectedOptions[0]?.textContent)!=="hecho"&&norm(n.selectedOptions[0]?.textContent)!=="no hecho");
-   if(!targets.length){message.textContent="No hay estados editables que cambiar.";return;}
-   if(!confirm("Preparar "+targets.length+" estados de "+code+" en esta página como "+label+"? No se cambian notas. Deberás guardar en Moodle."))return;
-   let changed=0;
-   for(const n of targets){const choice=getChoice(n,label)[0];if(n.value===choice.value)continue;n.value=choice.value;n.dispatchEvent(new Event("input",{bubbles:true}));n.dispatchEvent(new Event("change",{bubbles:true}));changed++;}
-   message.textContent=changed+" estados preparados. Revisa las excepciones individuales en la tabla y pulsa Guardar cambios de Moodle. No se ha guardado todavía.";
- };
- message.textContent=eligible().length+" estados editables de "+selects.length+" en esta página. Puedes finalizar la evaluación, conservar estados ya establecidos o corregir excepciones individuales. Las demás páginas no se modifican.";
- if(!exceptions)for(const [caption,label,empty] of [["Finalizar evaluación de esta página","hecho",false],["Finalizar solo sin estado","hecho",true],["Marcar evaluación pendiente","no hecho",false]]){
-   const b=el("button","btn btn-outline-primary me-2 mb-2",caption);b.type="button";b.addEventListener("click",()=>apply(label,empty));panel.append(b);
- }
- if(exceptions)message.textContent="Modifica únicamente el estado de los alumnos que necesiten una excepción y guarda los cambios en Moodle. No se prepararán cambios conjuntos.";
- panel.append(el("p","","Excepciones individuales: cambia Hecho / No hecho en la fila correspondiente antes de guardar. Los estados bloqueados no se modifican."));
+ message.textContent="Control GF verificado. Utiliza exclusivamente los controles de Moodle para modificar y guardar los estados.";
+ const instructions=el("ol");
+ for(const step of ["Comprueba el ítem y el grupo seleccionados.","Activa el modo de edición si todavía no está activo.",exceptions?"Modifica solo los alumnos que necesiten una excepción.":"Establece Hecho o No hecho. Si usas la inserción masiva nativa, comprueba a qué alumnos afecta.","Guarda mediante el botón nativo de Moodle.","Regresa al calificador y recarga GradeFlow."])instructions.append(el("li","",step));
+ panel.append(instructions);
  }catch(e){message.textContent=String(e.message||"No se pudo verificar el formulario. No se han cambiado estados.");}
 })();
 })();

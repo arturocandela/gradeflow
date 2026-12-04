@@ -235,3 +235,5 @@ Beta.7: usuario confirmó actualización de formato en Aules, 15/15 vínculos, f
 Beta.8: usuario confirmó 56/56 tests y ambas vistas funcionales. Beta.9: probar editor de un único control GF en curso de pruebas, inicialmente un alumno; comprobar formulario real, bloqueo ante otros campos, coincidencia de alumnos, cancelación, verificación posterior y alternativa nativa. No hay confirmación de compatibilidad real del formulario; pruebas añadidas pendientes.
 
 Beta.10: verificar que ambas acciones contextuales abren el editor integrado y que la alternativa nativa mantiene el panel al activar edición en el mismo ítem. Si el formulario no se reconoce, recoger solo nombres de campos y opciones sin valores de sesión ni datos personales. No se ha validado todavía el guardado real.
+
+Beta.11: comprobar enlaces a los controles GF, instrucciones antes y después de activar edición, guardado manual nativo y lectura de los estados tras recargar SA/RA. Verificar que GradeFlow no modifica los campos del formulario ni envía peticiones POST de estados. Las pruebas de integración siguen pendientes.

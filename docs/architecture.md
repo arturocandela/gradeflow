@@ -1,0 +1,25 @@
+# Decisiones de arquitectura
+
+## ADR-001 — Priorizar los mecanismos nativos de Moodle para editar estados
+
+**Fecha:** 2026-12-04. **Estado:** aceptada.
+
+### Contexto
+
+Las betas 0.4.0-beta.9 y beta.10 exploraron un editor integrado de los estados Hecho / No hecho. En Aules, el formulario de Vista Simple depende del modo de edición y contiene campos adicionales y convenciones internas que pueden cambiar al actualizar Moodle. Las pruebas unitarias no demuestran compatibilidad con el servidor real.
+
+### Decisión
+
+- GradeFlow identifica los controles GF asociados al modelo curricular, facilita la navegación a la Vista Simple y explica el procedimiento.
+- El profesor activa la edición, selecciona los estados, revisa el alcance de las operaciones masivas y guarda con la interfaz nativa. GradeFlow no modifica los campos ni envía el formulario de estados, ni activa automáticamente la edición.
+- Tras guardar, se recarga el calificador y se interpretan los estados realmente publicados por Moodle.
+- La configuración propia GF-CONFIG y el asistente de creación de controles mantienen su alcance previamente autorizado; esta decisión no cambia esos mecanismos.
+- Moodle sigue siendo la única fuente persistente y oficial. No almacenar datos de alumnos en el navegador ni enviarlos a servicios externos.
+
+### Consecuencias
+
+Se aceptan algunos clics adicionales a cambio de menor acoplamiento, menor riesgo de escrituras accidentales y mantenimiento más sencillo. La lectura del DOM, las rutas nativas y la configuración propia siguen necesitando pruebas al actualizar Moodle; no se garantiza compatibilidad universal. Ante estructuras desconocidas, fallar de forma segura y ofrecer instrucciones manuales.
+
+### Revisión futura
+
+Reconsiderar la edición integrada solo si existe una interfaz oficial, estable y autorizada para estos estados, con control de permisos y alcance, pruebas de integración en las versiones soportadas y aprobación explícita. No reconstruir formularios internos ni automatizar peticiones privadas por comodidad.

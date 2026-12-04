@@ -1,3 +1,0 @@
-const test=require("node:test"),assert=require("node:assert/strict"),d=require("../extension/src/evaluation-direct.js");
-test("only exact control field names accepted",()=>{assert.equal(d.fieldUser("finalgrade_12_34","12"),"34");assert.equal(d.fieldUser("finalgrade_13_34","12"),null);assert.equal(d.fieldUser("feedback_12_34","12"),null);});
-test("plan only changes selected editable states",()=>{const rows=[{user:"1",state:"hecho",editable:true},{user:"2",state:"unknown",editable:true},{user:"3",state:"no hecho",editable:false}];assert.deepEqual(d.plan(rows,{"1":"hecho","2":"hecho"}),[{user:"2",state:"hecho"}]);assert.throws(()=>d.plan(rows,{"3":"hecho"}));assert.throws(()=>d.plan(rows,{"4":"hecho"}));assert.throws(()=>d.plan(rows,{"2":"unknown"}));});
