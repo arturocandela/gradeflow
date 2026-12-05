@@ -19,3 +19,5 @@ Para detener sin borrar: `docker compose -f dev/compose.yaml stop`. Para volver 
 Las imágenes y la configuración son de desarrollo, sin endurecimiento para acceso de red. El acceso es por `localhost`, no `127.0.0.1`, porque Moodle fija su URL canónica. La prueba opcional con navegador se describe en `docs/testing.md`.
 
 El servicio `regrader` ejecuta automáticamente cada 15 segundos las tareas adhoc de recálculo; no ejecuta otras tareas programadas de Moodle. Para preparar el curso independiente de pruebas de vínculos, ejecutar una vez `./dev/seed-bindings.sh`; si ya existe, el script se detiene sin modificarlo. Ver `docs/testing.md` para diagnóstico.
+
+Para el escenario RA, después de preparar GF-VINCULOS, guardar en él el modelo y el vínculo descritos en el estado de desarrollo y ejecutar una vez `./dev/seed-ra.sh`. Prepara una escala del curso y estados y notas sintéticos; si el control ya existe, se detiene. `dev/check-ra.cjs` comprueba la vista con Chromium y Playwright, usando las mismas variables de `docs/testing.md`.

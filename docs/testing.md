@@ -332,3 +332,7 @@ El perfil es temporal y la red se restringe a localhost:8282. Comprueba los curs
 ## Comprobación de escala 0.5.11
 
 En Moodle local, abrir Evaluación → Control de evaluación: con escala ausente debe ofrecer abrir las escalas y desactivar la creación de controles; con la escala del curso llamada «No hecho / Hecho» y opciones literales «No hecho, Hecho» debe habilitarla. Comprobar orden invertido, escala duplicada, permisos insuficientes y cambio concurrente antes de crear. El nombre por sí solo no acredita los valores. La creación manual se realiza en Moodle; no se crea una escala automáticamente.
+
+### Vista RA con datos sintéticos
+
+En GF-VINCULOS se prepararon mediante la API de Moodle una escala de curso y un control de evaluación sintéticos. `dev/check-ra.cjs` ejecutado con Chromium aislado comprobó nota 7 orientativa, cero real, nota ausente con control finalizado y nota pendiente sin resultado de módulo. La creación y exclusión del control y la edición de estados mediante la interfaz nativa aún requieren pruebas adicionales.
