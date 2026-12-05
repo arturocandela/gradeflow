@@ -291,3 +291,40 @@ Beta.12: comprobar instrucciones de inserción masiva con escala No hecho / Hech
 - Curso completo: no hay propuestas de creación; un vínculo ausente con categoría existente se deriva a Vinculaciones.
 - Curso de prueba vacío/parcial: instrumentos sin coincidencia muestran selector de padre y confirmación de ausencia; ninguna propuesta marcada inicialmente. Seleccionar una SA nueva compartida y comprobar que aparece una sola vez antes de sus instrumentos. Cambiar ubicación desmarca la confirmación. Actualizar inventario reinicia el plan.
 - Verificar subpestañas fijas, conservación de borrador y ausencia de escrituras curriculares. Guardar modelo y vínculos no aplica el plan.
+
+## Laboratorio 0.5.10
+
+Seguir `dev/README.md` y usar exclusivamente datos sintéticos. Cargar la variante generada, entrar como administrador y abrir el informe del calificador de GF-VACIO y GF-PARCIAL. Verificar activación, inventario frente al árbol nativo y que el plan parte sin propuestas seleccionadas; preparar un modelo RA sintético, comprobar que el parcial reconoce categorías existentes, que los vínculos requieren selección y que actualizar inventario invalida el plan. Comprobar que revisar y cerrar no cambia categorías, notas ni GF-CONFIG. Probar guardado y recarga de GF-CONFIG solo en el laboratorio; verificar vínculos y navegación con otro perfil. Estos pasos requieren navegador y no quedan certificados por las pruebas unitarias. Contrastar el DOM con Aules antes de extrapolar resultados.
+
+Modelo sintético sugerido: `SA1, RA1, AP.1.1, 50%` y `SA1, RA1, AP.1.2, 50%`, usando el formato del editor vigente. El curso parcial solo contiene AP.1.1; confirmar manualmente la identidad de su total y la ausencia de AP.1.2 antes de cualquier propuesta.
+
+El laboratorio incluye 20 alumnos sintéticos por curso. En GF-PARCIAL comprobar los tres ítems de AP.1.1, notas 0–10, cero y valores ausentes; GF-VACIO mantiene el escenario sin instrumentos. Repetir el seed no debe duplicar ítems ni sobrescribir notas editadas.
+
+### Prueba automatizada opcional con navegador
+
+Con el laboratorio activo, el Excel de referencia en `dev/local/` y la extensión generada, ejecutar con Playwright disponible en `NODE_PATH` y una compilación Chromium que admita extensiones:
+
+```sh
+NODE_PATH=/ruta/a/node_modules GRADEFLOW_CHROMIUM=/ruta/a/chromium node dev/check-import.cjs
+```
+
+Usa un perfil temporal y los dos cursos sintéticos: inicia sesión en localhost, importa el Excel, elige conservar Moodle en las decisiones, carga el borrador sin guardar y comprueba inventario y plan sin selecciones. No verifica el guardado de GF-CONFIG, vínculos persistidos ni reimportación de cambios. Las 23 decisiones detectadas en el ensayo merecen revisión de usabilidad.
+
+En la comprobación local de GF-CONFIG del curso parcial se preparó el contenedor interno con la API de Moodle, se guardó el Excel desde la interfaz y una sesión nueva recuperó 15 relaciones y 15 vínculos vacíos. Las notas existentes no cambiaron. En GF-VINCULOS, la detección de total con «total» al final, guardado, recarga, desvinculación y restauración se comprobaron con Playwright. El aviso tras guardar se comprobó corregido. Quedan por validar la exclusión de agregación y ocultación al alumnado por separado, y la compatibilidad con Aules.
+
+Si el calificador muestra «Recalculating grades» y no termina, el servicio regrader ejecuta únicamente tareas adhoc de recálculo cada 15 segundos. Si se detiene, se puede ejecutar manualmente:
+
+```sh
+docker compose -p gradeflow-lab -f dev/compose.yaml exec -T -u www-data web php admin/cli/adhoc_task.php --execute --classname='\core_course\task\regrade_final_grades'
+```
+
+### Comprobación local con Chromium aislado
+
+Con GF-VINCULOS ya preparado y vinculado, regenerar la extensión y ejecutar:
+
+```sh
+node dev/build-dev.cjs
+NODE_PATH=/ruta/a/node_modules GRADEFLOW_CHROMIUM=/ruta/a/chromium node dev/check-local.cjs
+```
+
+El perfil es temporal y la red se restringe a localhost:8282. Comprueba los cursos vacío y parcial y guarda, retira y restaura el vínculo del curso sintético. Requiere el estado de prueba documentado y no importa Excel. Si se interrumpe una escritura, verificar GF-CONFIG antes de repetir. No ejecutar pruebas en Aules de producción sin autorización expresa.

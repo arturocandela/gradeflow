@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.9";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.10";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -330,7 +330,10 @@
     // Category-only: no activity or individual grade item can be selected.
     const grid=raLogicalGrid();if(!grid)return [];
     const categories=grid.entries.filter(e=>e.cell.matches("th.category")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell))}));
-    const totals=grid.entries.filter(e=>e.cell.matches("tr.heading th.categoryitem")).map(e=>({...e,label:core.parseLabel(headerLabel(e.cell))}));
+    const totals=grid.entries.filter(e=>e.cell.matches("tr.heading th.categoryitem")).map(e=>{
+      // Moodle 5.2 usa también «código ... total»; la clase nativa identifica el tipo.
+      return {...e,label:core.nativeCategoryTotalLabel(headerLabel(e.cell))};
+    });
     const candidates=[];
     for(const {category,total} of core.categoryTotals(categories,totals)){
       const cell=total.cell,ids=new Set();
@@ -579,7 +582,9 @@
       const current=await readCurrentModel();
       if((current?curriculum.serialize(current.rows):"")!==savedModelText||canonicalBindings(current?.bindings)!==savedBindingText)throw Error("El modelo de Moodle ha cambiado. Cierra y vuelve a abrir antes de guardar.");
       await courseConfigSet({[curriculumKey]:{version:3,rows:result.rows,bindings:next}});
-      pendingImportBindings=null;storedModel=result;savedBindings=next;savedModelText=curriculum.serialize(result.rows);savedBindingText=canonicalBindings(next);renderBindings();if(!raDialog.hidden)renderRA();
+      pendingImportBindings=null;storedModel=result;savedBindings=next;savedModelText=curriculum.serialize(result.rows);savedBindingText=canonicalBindings(next);
+      if(!importReview.hidden&&importReview.textContent.startsWith("Borrador importado."))importReview.replaceChildren(create("p","","Modelo y vínculos guardados en Moodle."));
+      renderBindings();if(!raDialog.hidden)renderRA();
     }catch(e){modelState.textContent="No se ha podido guardar: "+String(e.message||"error");}
     finally{modelBusy=false;curriculumSave.disabled=!result.ok;}
     if(modelState.textContent.startsWith("No se ha podido"))return;showCurriculum();

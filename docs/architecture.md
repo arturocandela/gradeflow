@@ -60,3 +60,7 @@ La configuración parcial es normal durante el curso. No bloquear vistas ni alte
 
 
 0.5.9: plan de adaptación temporal y de solo lectura. Una ausencia de coincidencia por código no demuestra ausencia real: el docente debe confirmar antes de incluir una propuesta. Reutilizar padres existentes; SA nueva opcional solo cuando no hay coincidencia y el instrumento tiene una única SA. No crear bajo GradeFlow. No deducir agregaciones ni ponderaciones. El plan se invalida al actualizar inventario o cambiar el modelo relevante; no forma parte de GF-CONFIG.
+
+## Laboratorio local 0.5.10
+
+Moodle y PostgreSQL se ejecutan aislados en el proyecto Docker `gradeflow-lab`, con web ligada a 127.0.0.1:8282 y sin puerto de base de datos. El seed usa APIs de Moodle y datos sintéticos. La extensión de desarrollo se genera fuera de distribución, con matches localhost y guardas de origen exacto para código y estilos; la distribución conserva sus matches Aules. La creación de categorías del seed prepara exclusivamente el laboratorio y no implementa creación curricular en GradeFlow.

@@ -130,3 +130,12 @@ test("folding requires exactly one native principal total",()=>{
 
 // Category totals must never resolve to an ordinary activity.
 require('node:test')('category-only totals',()=>{const assert=require('node:assert/strict'),c=require('../extension/src/core.js');const cat={start:1,end:3,row:0,label:c.parseLabel('AP-Q.1.2.x')};const activity={start:1,end:2,row:1,label:c.parseLabel('AP-Q.1.2.x')};const total={start:2,end:3,row:1,label:c.parseLabel('Total AP-Q.1.2.x')};assert.equal(c.categoryTotals([cat],[activity]).length,0);assert.equal(c.categoryTotals([cat],[activity,total])[0].total,total);assert.equal(c.categoryTotals([cat],[total,total]).length,0);});
+
+test("native category totals with suffix require matching unique structure",()=>{
+ const cat={start:2,end:4,row:1,label:core.parseLabel("AP-Q.1.2.x - Instrumento sintético")};
+ const suffix={start:3,end:4,row:2,label:core.nativeCategoryTotalLabel("AP-Q.1.2.x - Instrumento sintético total")};
+ assert.equal(core.categoryTotals([cat],[suffix])[0].total,suffix);
+ assert.equal(core.categoryTotals([cat],[{...suffix,start:4,end:5}]).length,0);
+ assert.equal(core.categoryTotals([cat],[suffix,suffix]).length,0);
+ assert.equal(core.nativeCategoryTotalLabel("Actividad sin código"),null);
+});

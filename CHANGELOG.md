@@ -6,6 +6,16 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.10] - 2026-12-05
+
+### Fixed
+
+- Identificación de totales nativos de Moodle 5.2 con «total» al final del título, manteniendo las comprobaciones de tipo, estructura e identidad; mensaje actualizado tras guardar un modelo importado. Validado en laboratorio, pendiente de contraste en Aules.
+
+### Added
+
+- Laboratorio local Moodle 5.2 con Docker Compose, cursos sintéticos vacío y parcial, 20 alumnos ficticios por curso, notas de muestra en el curso parcial, administrador matriculado como docente y variante aislada de la extensión. No implementa creación curricular desde GradeFlow.
+
 ## [0.5.9] - 2026-12-05
 
 ### Added

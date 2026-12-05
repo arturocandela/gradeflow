@@ -64,6 +64,11 @@
       }
       return result;
     },
+    // Call only for a native categoryitem, never for a regular activity.
+    nativeCategoryTotalLabel(text) {
+      const label = core.parseLabel(text);
+      return label ? {...label, total:true} : null;
+    },
     // Only a native total with an exact code and structural containment qualifies.
     categoryTotals(categories, totals) {
       return categories.flatMap(category=>{

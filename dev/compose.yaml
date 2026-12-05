@@ -1,0 +1,38 @@
+name: gradeflow-lab
+services:
+  db:
+    image: postgres:16.9
+    environment:
+      POSTGRES_DB: gradeflow
+      POSTGRES_USER: gradeflow
+      POSTGRES_PASSWORD: local-only-gradeflow
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gradeflow -d gradeflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  web:
+    image: gradeflow-lab-web
+    build: .
+    ports:
+      - "127.0.0.1:8282:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - moodledata:/var/moodledata
+  regrader:
+    image: gradeflow-lab-web
+    user: www-data
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["while true; do php /var/www/html/admin/cli/adhoc_task.php --execute --classname='\\core_course\\task\\regrade_final_grades'; sleep 15; done"]
+    depends_on:
+      web:
+        condition: service_started
+    volumes:
+      - moodledata:/var/moodledata
+volumes:
+  db:
+  moodledata:

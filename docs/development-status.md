@@ -2,30 +2,19 @@
 
 Última actualización: 2026-12-05. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual
+## Estado actual — 0.5.10
 
-- Versión de extensión: **0.5.9**. Último commit funcional de referencia: `4e464b6ae9f9b396aeb59176e1a891e770d93be9`.
-- CI de ese commit: [Tests, ejecución 47495441503](https://github.com/arturocandela/gradeflow/actions/runs/47495441503), finalizada correctamente; 73 pruebas previstas. No se ha comprobado aquí el detalle del recuento en el log.
-- Validación real comunicada por el titular: en curso completo, inventario de 29 categorías con jerarquía reconocida; interfaz de tres apartados aceptada; adaptación 0.5.9 no propone nuevas categorías y distingue un instrumento existente sin vinculación.
-- Pendiente: restauración/guardado de vínculo y desaparición de avisos de extremo a extremo, identificación de IDs de totales en el inventario nativo (no confundirlos con IDs de categorías), agregaciones y pesos nativos, cursos vacíos/parciales, compatibilidad con jerarquías distintas. No se ha probado la creación de categorías curriculares porque todavía no existe.
-- El plan de adaptación es temporal, no se escribe ni se guarda en GF-CONFIG. Se invalida al refrescar inventario o cambiar el modelo relevante. El planificador avanzado aún es un diálogo separado; guardado de apariencia y otros asistentes no están plenamente unificados.
-
-## Siguiente tarea: 0.5.10 — laboratorio local
-
-Acuerdos del titular:
-- Conselleria utiliza Moodle **5.2** (dato proporcionado por el titular; subversión y personalizaciones sin confirmar).
-- Port local **8282**, URL http://localhost:8282, enlace de puerto previsto `127.0.0.1:8282:80`. No publicar el puerto de la base de datos.
-- Trabajar con ChatGPT Work, Claude Code u OpenCode según disponibilidad. Git y estos archivos son el mecanismo de continuidad.
-
-Propuesta técnica a verificar antes de implementar:
-- Directorio dev/ con Compose, .env.example sin secretos, .gitignore para datos/credenciales, README, scripts de instalación/seed/reset/build-dev y fixtures sintéticas.
-- Moodle 5.2 (MOODLE_502_STABLE o tag exacto compatible), PHP 8.3 como propuesta mínima, PostgreSQL 16, Apache, Boost. Verificar requisitos oficiales y herramientas reales de Moodle antes de fijar imágenes; fijar versiones reproducibles. Referencia: https://github.com/moodlehq/moodle-docker y https://moodledev.io/docs/5.2 .
-- Generar variante de desarrollo a directorio no distribuido con permisos únicamente para localhost:8282 y, si hace falta, Aules; no modificar los matches de producción para permitir localhost. Verificar que el ZIP de release no contiene configuración local, fixtures ni secretos.
-- Sembrar cursos y usuarios ficticios de forma reproducible, matricularlos y generar categorías/notas mediante mecanismos admitidos por Moodle. Escenarios: vacío, parcial, completo por SA, por RA, por evaluaciones, instrumentos compartidos. Empezar por vacío y parcial. Reset explícito solo del laboratorio, con protección frente a entornos reales.
-- Pruebas de integración Playwright como dependencia de desarrollo opcional; empezar por reconocimiento del DOM, persistencia GF-CONFIG, vínculos, inventario y plan. Confirmar diferencias con Aules antes de confiar en identificadores nativos.
-- Documentar comandos concretos para levantar, sembrar, cargar extensión y ejecutar pruebas. Validar disponibilidad de Docker y puerto; si falta capacidad de ejecución, declarar lo no probado. No inventar resultados.
-
-**Criterio de aceptación antes de 0.6.0:** laboratorio funcional verificable, extensión local separada, inventario y plan probados con cursos vacío y parcial, sin operaciones sobre Aules real.
+- Referencia de esta iteración: commit `feat: add local Moodle 5.2 development lab`; base anterior `bb72e9c`. Manifest, almacén y etiqueta activa: 0.5.10; revisión de configuración 1 sin cambios.
+- Añadidos laboratorio local Docker Compose, Moodle 5.2.0, PHP 8.3, PostgreSQL 16, scripts y variante local generada con guarda de origen. El seed prepara cursos sintéticos vacío y parcial; no forma parte de la extensión ni escribe en Aules.
+- Verificación ejecutada: `node --check` de la extensión y variante generada; `node --test tests/*.test.cjs`: 75/75. `docker compose config --quiet` correcto. ZIP local de `extension/` inspeccionado sin laboratorio ni fixtures. Docker 29.10.1 y Compose 5.8.1 disponibles.
+- Instalación real completada en Docker; HTTP final 200, web publicada solo en 127.0.0.1:8282 y PostgreSQL sin puerto publicado. Seed ejecutado dos veces: cursos creados sin duplicados, 20 alumnos sintéticos y el administrador con rol docente en cada uno, tres categorías nativas en el parcial (incluida raíz) y tres ítems manuales con 18 notas cada uno, incluyendo un cero y celdas vacías. El curso vacío sigue sin instrumentos. El laboratorio queda encendido. El seed se ha repetido para matricular al administrador en ambos cursos existentes y se ha verificado su rol sin duplicar matrículas.
+- La reimportación (aplazada por el titular), la revisión humana de inventario y plan y la comprobación de vínculos en Aules quedan pendientes; las unitarias no certifican el DOM real ni las escrituras. No comenzar 0.6.0 hasta completarla y contrastar diferencias con Aules.
+- Referencias facilitadas por el titular en `dev/local/`: Excel del módulo y PDF de programación. El lector real de la extensión, ejecutado en Chrome headless, reconoce 15 relaciones, 8 RA y 100% sin errores; la importación mediante interfaz se ha ejecutado con Playwright en ambos cursos: 15 relaciones, 8 RA y 100%, 23 decisiones y plan sin selecciones; inventario con 1 categoría en el vacío y 3 en el parcial. Se ha cargado únicamente el borrador temporal. GF-CONFIG se ha creado desde la interfaz tras preparar el contenedor interno GradeFlow con la API nativa en el curso parcial; una sesión nueva recuperó las 15 relaciones, 8 RA y los 15 vínculos vacíos. Las calificaciones originales conservan la misma huella tras el recálculo. En el curso parcial no hay vínculo porque los códigos no coinciden. En el curso sintético GF-VINCULOS, Playwright verificó guardar, recargar, desvincular y restaurar el vínculo AP-Q.1.2.x al total nativo ID 11 (categoría ID 7). Los nombres del curso parcial sintético no coinciden con los códigos de este Excel.
+- Añadido servicio local que ejecuta exclusivamente tareas adhoc de recálculo cada 15 segundos; una tarea sintética encolada se completó automáticamente. Corregido y comprobado en navegador el aviso de borrador obsoleto tras guardar. El contenedor GradeFlow y GF-CONFIG están visibles para alumnado ficticio; la ocultación y la exclusión de agregación deben verificarse por separado.
+- Corregida la identificación de totales Moodle 5.2 con «total» al final del título: se exige clase nativa de total de categoría, código, estructura e ID únicos. Incluye regresión unitaria y validación local; no se ha verificado en Aules.
+- Por indicación expresa del titular, realizar las pruebas únicamente en el Moodle local hasta nueva autorización; no probar en producción. `dev/check-local.cjs` carga la extensión regenerada en un perfil temporal de Chromium, restringe peticiones a localhost:8282 y comprueba activación, inventario, 20 alumnos y desvinculación/restauración en el curso sintético. Ejecución local satisfactoria; no se ha reimportado Excel.
+- Requisito indicado por el titular: contemplar las categorías fundamentales antes de la versión final. Su significado y tratamiento quedan por definir; no alterar el modelo ni los cálculos por ahora. El flujo previsto debe permitir importar Excel, trabajar sin él y revisar cambios al reimportarlo.
+- Pendientes adicionales: escenarios completos por SA, RA, evaluaciones e instrumentos compartidos, y ampliar las pruebas de navegador automatizadas; restauración/guardado de vínculos y total nativo en Aules siguen pendientes. No se han añadido escrituras de categorías curriculares desde GradeFlow.
 
 ## Hoja de ruta
 
@@ -36,4 +25,4 @@ Propuesta técnica a verificar antes de implementar:
 - README, PRIVACY y secciones históricas de curriculum.md contienen referencias antiguas a almacenamiento local y fases previas. No tratarlas como comportamiento vigente; contrastar código y ADR y corregir las descripciones actuales en una iteración acotada, preservando el historial.
 - Revisar workflows de publicación: beta-release.yml contiene referencias fijas a 0.3.0-beta.1; no lanzar sin inspección. Existen dos workflows de beta.
 - content.js concentra demasiadas responsabilidades; extraer módulos gradualmente con pruebas, no hacer una reescritura masiva.
-- No se ha creado ni ejecutado todavía el laboratorio. Esta actualización incorpora instrucciones y relevo, no cambia versión ni comportamiento de la extensión.
+- El seed conserva ítems y notas ya existentes al repetirse; si una creación se interrumpe durante las notas de un ítem, requiere revisión manual o reinicio explícito del laboratorio.
