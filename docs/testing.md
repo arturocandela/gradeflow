@@ -346,3 +346,9 @@ Comprobado con Chromium local: modelo sintético de dos instrumentos en curso va
 GF-VINCULOS mostró que, con agregación Natural y un control sintético calificado, la actividad 7 producía un total de curso 9. La categoría GradeFlow no garantiza exclusión. En Chromium se comprobó que la creación por lote de controles se mantiene desactivada hasta marcar la revisión y que sigue bloqueada si falta la escala. Verificar manualmente el mecanismo de exclusión aplicable en cada curso y comparar notas antes y después; ocultación y exclusión son independientes. No se modifican automáticamente los pesos.
 
 `dev/check-aggregation.cjs`, con las variables de Playwright documentadas arriba, comprueba los bloqueos en el curso parcial sin escala y el de vínculos con escala válida, sin crear controles.
+
+## Creación experimental local 0.5.14
+
+Ejecutada con Chromium y exclusivamente en cursos sintéticos: curso vacío, SA nueva y un instrumento; curso parcial, padre SA existente y un instrumento; cancelación de confirmación. Se verificaron los IDs y padres leyendo Moodle. Tests unitarios cubren inventario modificado, formulario ambiguo, fallo de red, redirección y duplicados. Falta validar permisos insuficientes, categorías y vínculos concurrentes, cancelación durante varios envíos e impacto de agregación en un curso con notas. Si un envío queda incierto, revisar Moodle antes de repetir. No se habilita fuera del laboratorio.
+
+Para repetir la prueba de escritura, preparar primero GF-VINCULOS con `./dev/seed-bindings.sh`. Con un sufijo numérico nuevo (p. ej. 3), ejecutar `GRADEFLOW_FIXTURE_SUFFIX=3 ./dev/seed-categories.sh` y luego `GRADEFLOW_FIXTURE_SUFFIX=3 NODE_PATH=/ruta/a/node_modules GRADEFLOW_CHROMIUM=/ruta/a/chromium node dev/check-categories.cjs`. La prueba **crea categorías** en dos cursos sintéticos dedicados y no elimina datos. No repetir con fixtures ya utilizadas.

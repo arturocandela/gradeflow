@@ -6,6 +6,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.14] - 2026-12-05
+
+### Added
+
+- Creación experimental de categorías exclusivamente en el laboratorio local tras revisar y confirmar el plan. Valida inventario y formularios, comprueba cada categoría tras crearla y se detiene ante resultados inciertos. No se habilita en Aules.
+
 ## [0.5.13] - 2026-12-05
 
 ### Changed

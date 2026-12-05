@@ -77,3 +77,8 @@ El plan temporal se valida contra el inventario suministrado: si aparece una cat
 
 
 0.5.13: en Moodle local con agregación Natural se ha observado que un control GF contribuye a la nota de curso. La creación por lote exige una revisión expresa de la agregación y advierte que Moodle puede recalcular notas; esa confirmación no certifica exclusión. No se alteran automáticamente agregación, pesos ni visibilidad.
+
+
+## Creación experimental de categorías 0.5.14
+
+Solo en `http://localhost:8282`, tras selección explícita y confirmación de plan con aviso de posible recálculo. Se coteja inventario con la vista, se revisa el formulario de categoría nativo y se vuelve a leer el inventario inmediatamente antes de cada envío; se verifica la nueva categoría y su padre después de cada escritura. Con un único padre raíz, Moodle 5.2 omite el selector y solo se admite ese caso si el inventario contiene exactamente la raíz. Ante una respuesta incierta se detiene sin reintentar. No se modifican intencionadamente pesos, agregaciones ni notas; Moodle puede recalcularlas. La función no se habilita en distribución para Aules.

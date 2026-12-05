@@ -1,0 +1,21 @@
+<?php
+define('CLI_SCRIPT', true); require('/var/www/html/config.php');
+require_once($CFG->dirroot.'/course/lib.php'); require_once($CFG->libdir.'/gradelib.php');
+if ($CFG->wwwroot !== 'http://localhost:8282' || $CFG->dbhost !== 'db' || $CFG->dbname !== 'gradeflow') throw new RuntimeException('Fuera del laboratorio');
+$admin=get_admin(); \core\session\manager::set_user($admin);
+$student=$DB->get_record('user',['username'=>'gfvinculosalumno'],'*',MUST_EXIST);
+$suffix=getenv('GRADEFLOW_FIXTURE_SUFFIX') ?: '';
+if(!preg_match('/^\d{0,3}$/', $suffix)) throw new RuntimeException('Sufijo de fixture no válido.');
+$label=$suffix ? ' '.$suffix : '';
+$fixtures=['GF-CREATE-EMPTY'.$suffix=>'GradeFlow creación vacío'.$label,'GF-CREATE-PARTIAL'.$suffix=>'GradeFlow creación parcial'.$label];
+foreach(array_keys($fixtures) as $short) if($DB->record_exists('course',['shortname'=>$short])) throw new RuntimeException('Ya existe '.$short.'; no se modifica ningún curso.');
+foreach($fixtures as $short=>$name){
+ $course=create_course((object)['fullname'=>$name,'shortname'=>$short,'category'=>1]);
+ $inst=$DB->get_record('enrol',['courseid'=>$course->id,'enrol'=>'manual'],'*',MUST_EXIST);
+ $teacher=$DB->get_record('role',['shortname'=>'editingteacher'],'*',MUST_EXIST);
+ $role=$DB->get_record('role',['shortname'=>'student'],'*',MUST_EXIST);
+ enrol_get_plugin('manual')->enrol_user($inst,$admin->id,$teacher->id);
+ enrol_get_plugin('manual')->enrol_user($inst,$student->id,$role->id);
+ if($short==='GF-CREATE-PARTIAL'.$suffix){$cat=new grade_category(['courseid'=>$course->id,'fullname'=>'SA1 - Ejemplo sintético'],false);$cat->insert();grade_regrade_final_grades($course->id);}
+ echo $short.' id '.$course->id."\n";
+}
