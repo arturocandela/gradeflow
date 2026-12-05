@@ -336,3 +336,7 @@ En Moodle local, abrir Evaluación → Control de evaluación: con escala ausent
 ### Vista RA con datos sintéticos
 
 En GF-VINCULOS se prepararon mediante la API de Moodle una escala de curso y un control de evaluación sintéticos. `dev/check-ra.cjs` ejecutado con Chromium aislado comprobó nota 7 orientativa, cero real, nota ausente con control finalizado y nota pendiente sin resultado de módulo. La creación y exclusión del control y la edición de estados mediante la interfaz nativa aún requieren pruebas adicionales.
+
+## Plan de categorías 0.5.12
+
+Comprobado con Chromium local: modelo sintético de dos instrumentos en curso vacío y parcial; al confirmar AP.1.2, el plan vacío muestra primero SA1 y después el instrumento, y el parcial propone usar la SA1 existente. No se guardaron modelos ni se creó estructura. Las unitarias rechazan categorías aparecidas, padres cambiados o desconocidos y decisiones obsoletas. Antes de implementar escritura faltan inventario fresco, permisos, confirmación, resultado incierto y verificación posterior.

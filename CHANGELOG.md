@@ -6,6 +6,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.12] - 2026-12-05
+
+### Added
+
+- Primera validación previa del plan temporal de categorías: rechaza propuestas que dejan de ser inequívocas o pierden su padre. No ejecuta escrituras; debe comprobarse de nuevo con inventario fresco antes de una futura aplicación.
+
 ## [0.5.11] - 2026-12-05
 
 ### Changed

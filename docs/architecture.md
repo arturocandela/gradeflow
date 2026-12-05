@@ -69,3 +69,8 @@ Moodle y PostgreSQL se ejecutan aislados en el proyecto Docker `gradeflow-lab`, 
 ## Comprobación de escala 0.5.11
 
 Antes de crear controles se consulta la lista nativa de escalas del curso y sus opciones, sin escribir. Debe haber una única escala llamada «No hecho / Hecho» con opciones «No hecho, Hecho» en ese orden. Ausencia, duplicados, contenido distinto, falta de permisos o una respuesta no reconocida bloquean la creación y orientan a revisarla en Moodle. La comprobación se repite antes de cada control; no se crea ni modifica automáticamente la escala. La consulta requiere validación adicional en Aules.
+
+
+## Preparación de creación 0.5.12
+
+El plan temporal se valida contra el inventario suministrado: si aparece una categoría coincidente, cambia la situación de la propuesta o deja de estar disponible el padre, se rechaza la selección. Esta validación es de solo lectura y no certifica que el inventario siga vigente. La implementación futura debe repetirla con una lectura fresca y comprobar permisos, presentar el plan y obtener confirmación antes de cualquier escritura, verificar cada resultado y detenerse ante incertidumbre. No deducir agregaciones ni pesos ni aplicar cambios de estructura automáticamente al guardar GF-CONFIG.

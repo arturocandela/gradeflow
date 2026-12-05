@@ -13,3 +13,19 @@ test("adaptation never proposes an existing category or a visible matching total
 test("adaptation does not propose replacements for unverifiable or duplicated bindings",()=>{const p=inventory.adaptationPlan(planRows,[root],[{id:"12",code:"OTHER"}],{"PO-Q.1.1.x":"12","AA-Q.1.2.x":"12"},core.parseLabel);assert.deepEqual(p.entries.map(r=>r.status),["review-binding","review-binding"]);});
 test("selected plan creates a proposed SA only once and before its instruments",()=>{const p=inventory.adaptationPlan(planRows,[root],[],{},core.parseLabel);const choices=Object.fromEntries(p.entries.map(r=>[r.code,{selected:true,parent:"new:SA1"}]));assert.deepEqual(inventory.selectedOperations(p,choices),[{kind:"category",name:"SA1",parent:"1"},{kind:"category",name:"PO-Q.1.1.x",parentName:"SA1"},{kind:"category",name:"AA-Q.1.2.x",parentName:"SA1"}]);assert.deepEqual(inventory.selectedOperations(p,{}),[]);});
 test("plan suggests unique SA parent and excludes GradeFlow descendants",()=>{const p=inventory.adaptationPlan(planRows,[root,{id:"2",parent:"1",title:"SA1"},{id:"3",parent:"1",title:"GradeFlow"},{id:"4",parent:"3",title:"Auxiliar"}],[],{},core.parseLabel);assert.equal(p.entries[0].defaultParent,"2");assert.deepEqual(p.parents.map(c=>c.id),["1","2"]);assert.deepEqual(inventory.selectedOperations(p,{"PO-Q.1.1.x":{selected:true,parent:"4"}}),[]);});
+
+test("preflight fails safely if a category appears or its parent changes",()=>{
+ const choices={"PO-Q.1.1.x":{selected:true,parent:"new:SA1"}};
+ const good=inventory.preflight(planRows,[root],[],{},choices,core.parseLabel);
+ assert.equal(good.ok,true);assert.equal(good.operations.length,2);
+ const appeared=inventory.preflight(planRows,[root,{id:"2",parent:"1",title:"PO-Q.1.1.x"}],[],{},choices,core.parseLabel);
+ assert.equal(appeared.ok,false);assert.deepEqual(appeared.operations,[]);
+ const parentAppeared=inventory.preflight(planRows,[root,{id:"3",parent:"1",title:"SA1"}],[],{},choices,core.parseLabel);
+ assert.equal(parentAppeared.ok,false);assert.deepEqual(parentAppeared.operations,[]);
+});
+test("preflight rejects unverified parent and stale selected decisions",()=>{
+ const choices={"PO-Q.1.1.x":{selected:true,parent:"999"}};
+ assert.equal(inventory.preflight(planRows,[root],[],{},choices,core.parseLabel).ok,false);
+ assert.equal(inventory.preflight(planRows,[root],[],{},{"EXTRA":{selected:true,parent:"1"}},core.parseLabel).ok,false);
+ assert.equal(inventory.preflight(planRows,[root],[{id:"2",code:"PO-Q.1.1.x"}],{},choices,core.parseLabel).ok,false);
+});

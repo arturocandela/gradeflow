@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.11";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.12";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -464,8 +464,9 @@
     }
     const summary=create("p","gf-binding-status"),preview=create("div","");
     function updatePreview(){
-      const operations=api.selectedOperations(plan,adaptationChoices);
-      summary.textContent=operations.length?operations.length+" categorías en el plan temporal.":"Ninguna categoría seleccionada para crear.";
+      const check=api.preflight(model.rows,nativeData.categories,candidates,draft,adaptationChoices,core.parseLabel);
+      const operations=check.operations;
+      summary.textContent=!check.ok?"El plan requiere revisión: "+check.errors.join(" "):operations.length?operations.length+" categorías en el plan temporal.":"Ninguna categoría seleccionada para crear.";
       preview.replaceChildren();
       for(const op of operations)preview.append(create("p","","Crear "+op.name+" dentro de "+(op.parentName||plan.parents.find(p=>p.id===op.parent)?.title||"categoría no verificada")));
     }

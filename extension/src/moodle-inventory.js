@@ -95,6 +95,19 @@ function selectedOperations(plan,choices){
  }
  return ops;
 }
-const api={parse,validate,hierarchy,compare,adaptationPlan,selectedOperations};
+// Prepare a reviewable proposal against a freshly supplied inventory; never writes.
+function preflight(rows,categories,candidates,bindings,choices,parseLabel){
+ const plan=adaptationPlan(rows,categories,candidates,bindings,parseLabel),errors=[];
+ const selected=Object.entries(choices||{}).filter(([,choice])=>choice?.selected);
+ for(const [code,choice] of selected){
+  const entry=plan.entries.find(e=>e.code===code);
+  if(!entry||entry.status!=="propose"){errors.push(code+": ya no es una propuesta inequívoca.");continue;}
+  if(!plan.parents.some(p=>p.id===choice.parent)&&!(entry.newParent&&choice.parent==="new:"+entry.newParent))errors.push(code+": categoría padre no verificable.");
+ }
+ const operations=errors.length?[]:selectedOperations(plan,choices);
+ if(!errors.length&&operations.filter(op=>plan.entries.some(e=>e.code===op.name)).length!==selected.length)errors.push("El plan no contiene todas las selecciones.");
+ return {ok:errors.length===0,errors,operations:errors.length?[]:operations};
+}
+const api={parse,validate,hierarchy,compare,adaptationPlan,selectedOperations,preflight};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowMoodleInventory=api;
 })(globalThis);
