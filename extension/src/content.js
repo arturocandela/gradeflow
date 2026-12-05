@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.10";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.11";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -989,7 +989,12 @@
         });
         refreshVisibility().catch(()=>{if(token===evaluationToken)visibility.textContent="No se ha podido confirmar la visibilidad. Revisa la categoría en Moodle.";});
       }
-      section("2. Escala No hecho / Hecho","Se reutilizará la escala existente, identificada por su nombre en el formulario. No se crean escalas nuevas.");
+      const scaleSection=section("2. Escala No hecho / Hecho","Comprobando las opciones reales de la escala en Moodle…");
+      const scaleStatus=scaleSection.querySelector("p");
+      const scaleLink=create("a","btn btn-outline-primary btn-sm","Abrir escalas de Moodle");
+      const scaleIndex=new URL(location.href);scaleIndex.pathname=scaleIndex.pathname.replace(/\/report\/grader\/index\.php$/, "/edit/scale/index.php");
+      scaleIndex.search="";scaleIndex.hash="";scaleIndex.searchParams.set("id",courseId);
+      scaleLink.href=scaleIndex.href;scaleLink.target="_blank";scaleLink.rel="noopener noreferrer";scaleSection.append(scaleLink);
       section("3. Exclusión de la nota del curso","Responsabilidad del docente: comprobar que GradeFlow no contribuye a la nota del curso. El asistente no modifica ponderaciones ni agregaciones. Una categoría contenedora por sí sola no garantiza la exclusión.");
       function nativeFormLink(kind,code,label){
         const url=new URL(location.href);
@@ -1069,6 +1074,23 @@
         if(!res.ok||actual.origin!==url.origin||actual.pathname!==url.pathname)throw Error("Página nativa no reconocida.");
         return new DOMParser().parseFromString(await res.text(),"text/html");
       }
+      async function inspectScale(){
+        const response=await fetch(scaleIndex.href,{credentials:"same-origin",cache:"no-store"});
+        const actual=new URL(response.url);
+        if(!response.ok||actual.origin!==scaleIndex.origin||actual.pathname!==scaleIndex.pathname||actual.searchParams.get("id")!==courseId)throw Error("Página de escalas no reconocida.");
+        return globalThis.GradeFlowScaleInventory.parse(new DOMParser().parseFromString(await response.text(),"text/html"));
+      }
+      let scaleState="checking";
+      function scaleMessage(status){
+        if(status==="valid")return "Escala No hecho / Hecho encontrada con las opciones correctas y en el orden esperado.";
+        if(status==="missing")return "No se encuentra la escala No hecho / Hecho. Abre las escalas de Moodle y crea una escala del curso con las opciones No hecho, Hecho, en ese orden.";
+        if(status==="ambiguous")return "Hay varias escalas llamadas No hecho / Hecho. Revisa las escalas en Moodle antes de crear controles.";
+        if(status==="incompatible")return "La escala No hecho / Hecho no tiene exactamente las opciones No hecho, Hecho en ese orden. Revísala en Moodle.";
+        return "No se ha podido comprobar la escala. Abre las escalas de Moodle y revisa permisos y opciones antes de crear controles.";
+      }
+      const scaleCheck=inspectScale().then(result=>result.status).catch(()=>"error").then(status=>{
+        scaleState=status;if(token===evaluationToken&&evaluationDialog.open)scaleStatus.textContent=scaleMessage(status);return status;
+      });
       const setupURL=new URL(itemURL.href);
       setupURL.pathname=setupURL.pathname.replace(/item\.php$/,"index.php");
       setupURL.search="";setupURL.searchParams.set("id",courseId);
@@ -1116,10 +1138,11 @@
         if(value("gradetype")!=="2")return fail("tipo Escala no confirmado");
         if(norm(value("itemname"))!==norm(item.title))return fail("nombre no coincide");
         const selected=scale?.selectedOptions?.[0];
-        if(!selected||norm(selected.textContent)!=="no hecho/hecho")return fail("escala No hecho / Hecho no confirmada");
+        if(!selected||norm(selected.textContent)!=="no hecho/hecho"||await scaleCheck!=="valid")return fail("escala No hecho / Hecho no confirmada");
         return {ok:true,parent:item.parent};
       }
       async function createControl(row){
+        if((await inspectScale()).status!=="valid")throw Error("Escala No hecho / Hecho no verificada; comprueba las escalas antes de continuar.");
         const doc=await getNative(itemURL);
         const forms=Array.from(doc.querySelectorAll("form.mform")).filter(f=>f.querySelector('input[name="courseid"]')?.value===courseId);
         if(forms.length!==1)throw Error("Formulario de ítem no reconocido.");
@@ -1148,7 +1171,8 @@
       }
       if(canPrepare&&!ambiguous){
         const progress=create("p","","");
-        const bulk=makeButton("Crear los "+pending.length+" ítems pendientes","btn btn-primary");bulk.disabled=!pending.length;bulk.hidden=!pending.length;
+        const bulk=makeButton("Crear los "+pending.length+" ítems pendientes","btn btn-primary");bulk.disabled=true;bulk.hidden=!pending.length;
+        scaleCheck.then(status=>{if(token===evaluationToken&&evaluationDialog.open)bulk.disabled=!pending.length||status!=="valid";});
         const verify=makeButton("Verificar escalas (opcional)");list.insertBefore(verify,list.children[2]||null);
         list.insertBefore(bulk,list.children[2]||null);bulk.after(progress);
         verify.addEventListener("click",async()=>{
@@ -1170,7 +1194,12 @@
           finally{verify.disabled=false;bulk.disabled=wasDisabled;evaluationRefresh.disabled=false;}
         });
         bulk.addEventListener("click",async()=>{
-          if(bulk.disabled||!active||!evaluationDialog.open)return;
+          if(bulk.disabled||!active||!evaluationDialog.open||scaleState!=="valid")return;
+          bulk.disabled=true;
+          try{scaleState=(await inspectScale()).status;}catch{scaleState="error";}
+          scaleStatus.textContent=scaleMessage(scaleState);
+          if(scaleState!=="valid"||!active||!evaluationDialog.open||token!==evaluationToken)return;
+          bulk.disabled=false;
           if(pending.length&&!confirm("Se crearán hasta "+pending.length+" ítems GF con la escala No hecho / Hecho. No se asignarán estados ni se modificarán ponderaciones. Comprueba que GradeFlow está excluida de la nota oficial. ¿Continuar?"))return;
           bulk.disabled=true;verify.disabled=true;evaluationRefresh.disabled=true;
           let created=0,foundCount=0;

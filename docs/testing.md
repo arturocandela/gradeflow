@@ -328,3 +328,7 @@ NODE_PATH=/ruta/a/node_modules GRADEFLOW_CHROMIUM=/ruta/a/chromium node dev/chec
 ```
 
 El perfil es temporal y la red se restringe a localhost:8282. Comprueba los cursos vacío y parcial y guarda, retira y restaura el vínculo del curso sintético. Requiere el estado de prueba documentado y no importa Excel. Si se interrumpe una escritura, verificar GF-CONFIG antes de repetir. No ejecutar pruebas en Aules de producción sin autorización expresa.
+
+## Comprobación de escala 0.5.11
+
+En Moodle local, abrir Evaluación → Control de evaluación: con escala ausente debe ofrecer abrir las escalas y desactivar la creación de controles; con la escala del curso llamada «No hecho / Hecho» y opciones literales «No hecho, Hecho» debe habilitarla. Comprobar orden invertido, escala duplicada, permisos insuficientes y cambio concurrente antes de crear. El nombre por sí solo no acredita los valores. La creación manual se realiza en Moodle; no se crea una escala automáticamente.

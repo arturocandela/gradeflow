@@ -6,6 +6,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.11] - 2026-12-05
+
+### Changed
+
+- Comprueba en Moodle las opciones reales de la escala No hecho / Hecho antes de habilitar la creación de controles; indica cómo crearla manualmente en el curso si falta. Bloquea escalas ambiguas, incompatibles o no verificables.
+
 ## [0.5.10] - 2026-12-05
 
 ### Fixed

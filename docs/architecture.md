@@ -64,3 +64,8 @@ La configuración parcial es normal durante el curso. No bloquear vistas ni alte
 ## Laboratorio local 0.5.10
 
 Moodle y PostgreSQL se ejecutan aislados en el proyecto Docker `gradeflow-lab`, con web ligada a 127.0.0.1:8282 y sin puerto de base de datos. El seed usa APIs de Moodle y datos sintéticos. La extensión de desarrollo se genera fuera de distribución, con matches localhost y guardas de origen exacto para código y estilos; la distribución conserva sus matches Aules. La creación de categorías del seed prepara exclusivamente el laboratorio y no implementa creación curricular en GradeFlow.
+
+
+## Comprobación de escala 0.5.11
+
+Antes de crear controles se consulta la lista nativa de escalas del curso y sus opciones, sin escribir. Debe haber una única escala llamada «No hecho / Hecho» con opciones «No hecho, Hecho» en ese orden. Ausencia, duplicados, contenido distinto, falta de permisos o una respuesta no reconocida bloquean la creación y orientan a revisarla en Moodle. La comprobación se repite antes de cada control; no se crea ni modifica automáticamente la escala. La consulta requiere validación adicional en Aules.
