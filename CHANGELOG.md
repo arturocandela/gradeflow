@@ -6,6 +6,17 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-12-05
+
+### Added
+
+- Plan temporal de adaptación basado en el inventario y el borrador RA. Propone únicamente instrumentos sin coincidencia ni vínculo previo; selección explícita tras verificar ausencia, elección de padre existente o propuesta de una SA nueva cuando corresponde. Dependencias ordenadas y deduplicadas. No se aplica ni persiste el plan.
+
+### Changed
+
+- Subpestañas Moodle fijas al desplazar, etiquetas simplificadas y planificación avanzada plegada.
+- 0.5.8: interfaz y 29 categorías comprobadas visualmente; persistencia y cursos parciales pendientes. Validación 0.5.9 pendiente.
+
 ## [0.5.8] - 2026-12-04
 
 ### Changed

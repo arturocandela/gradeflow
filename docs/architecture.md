@@ -57,3 +57,6 @@ La configuración parcial es normal durante el curso. No bloquear vistas ni alte
 
 
 0.5.8: separar revisión de vínculos, consulta de estructura y adaptación. La comparación por código orienta, no certifica identidad de totales ni autoriza escrituras. Una coincidencia visible única puede seleccionarse explícitamente en el borrador.
+
+
+0.5.9: plan de adaptación temporal y de solo lectura. Una ausencia de coincidencia por código no demuestra ausencia real: el docente debe confirmar antes de incluir una propuesta. Reutilizar padres existentes; SA nueva opcional solo cuando no hay coincidencia y el instrumento tiene una única SA. No crear bajo GradeFlow. No deducir agregaciones ni ponderaciones. El plan se invalida al actualizar inventario o cambiar el modelo relevante; no forma parte de GF-CONFIG.

@@ -61,6 +61,40 @@ function compare(rows,categories,candidates,bindings,parseLabel){
   return {code,ras:[...new Set(rows.filter(r=>r.instrument===code).map(r=>r.ra))],matches:matches.map(c=>c.id),suggested:visible.length===1?visible[0].id:null,status:bound?"linked":matches.length===1?"exists":matches.length>1?"ambiguous":"not-found"};
  });
 }
-const api={parse,validate,hierarchy,compare};
+// A plan is advisory: an absent code is not proof of an absent category.
+function adaptationPlan(rows,categories,candidates,bindings,parseLabel){
+ const tree=hierarchy(categories),root=tree.find(c=>!c.parent);
+ if(!root||tree.length!==categories.length)throw Error("Raíz del curso no verificable.");
+ const excluded=new Set();
+ for(const c of tree)if(c.title.trim().toLowerCase()==="gradeflow"||excluded.has(c.parent))excluded.add(c.id);
+ const parents=tree.filter(c=>!excluded.has(c.id)).map(c=>({id:c.id,title:c.title,depth:c.depth}));
+ const unique=[...new Set(rows.map(r=>r.instrument))];
+ const entries=unique.map(code=>{
+  const members=rows.filter(r=>r.instrument===code),sas=[...new Set(members.map(r=>r.sa))],ras=[...new Set(members.map(r=>r.ra))];
+  const matches=tree.filter(c=>c.parent&&parseLabel(c.title)?.code===code);
+  const visible=candidates.filter(c=>c.code===code),id=bindings?.[code];
+  const bound=id&&candidates.filter(c=>c.id===id).length===1&&unique.filter(k=>bindings?.[k]===id).length===1;
+  let status=bound?"linked":id?"review-binding":matches.length>1||visible.length>1?"ambiguous":matches.length||visible.length?"reuse":"propose";
+  const saMatches=sas.length===1?tree.filter(c=>!excluded.has(c.id)&&c.parent&&parseLabel(c.title)?.code===sas[0]):[];
+  const defaultParent=saMatches.length===1?saMatches[0].id:"";
+  const newParent=sas.length===1&&!saMatches.length&&!tree.some(c=>parseLabel(c.title)?.code===sas[0])?sas[0]:null;
+  return {code,sas,ras,status,matches:matches.map(c=>c.title),defaultParent,newParent};
+ });
+ return {root:root.id,parents,entries};
+}
+function selectedOperations(plan,choices){
+ const ops=[],newParents=new Set();
+ for(const r of plan.entries){
+  const choice=choices?.[r.code];if(r.status!=="propose"||!choice?.selected)continue;
+  const parent=choice.parent;
+  if(plan.parents.some(p=>p.id===parent))ops.push({kind:"category",name:r.code,parent});
+  else if(r.newParent&&parent==="new:"+r.newParent){
+   if(!newParents.has(r.newParent)){newParents.add(r.newParent);ops.push({kind:"category",name:r.newParent,parent:plan.root});}
+   ops.push({kind:"category",name:r.code,parentName:r.newParent});
+  }
+ }
+ return ops;
+}
+const api={parse,validate,hierarchy,compare,adaptationPlan,selectedOperations};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowMoodleInventory=api;
 })(globalThis);

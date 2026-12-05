@@ -284,3 +284,10 @@ Beta.12: comprobar instrucciones de inserción masiva con escala No hecho / Hech
 
 - Abrir Moodle con AP-Q.1.2.x sin vincular: debe aparecer primero; comprobar sugerencia, desplegar todos y volver a ocultar los correctos. No guardar hasta revisar.
 - Estructura: carga automática, 29 categorías, ramas plegables. Adaptación: distingue categoría existente sin vínculo de ausencia de coincidencia. No propone duplicados ni modifica Moodle.
+
+
+## Validación 0.5.9 (pendiente)
+
+- Curso completo: no hay propuestas de creación; un vínculo ausente con categoría existente se deriva a Vinculaciones.
+- Curso de prueba vacío/parcial: instrumentos sin coincidencia muestran selector de padre y confirmación de ausencia; ninguna propuesta marcada inicialmente. Seleccionar una SA nueva compartida y comprobar que aparece una sola vez antes de sus instrumentos. Cambiar ubicación desmarca la confirmación. Actualizar inventario reinicia el plan.
+- Verificar subpestañas fijas, conservación de borrador y ausencia de escrituras curriculares. Guardar modelo y vínculos no aplica el plan.
