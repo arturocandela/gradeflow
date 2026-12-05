@@ -340,3 +340,9 @@ En GF-VINCULOS se prepararon mediante la API de Moodle una escala de curso y un 
 ## Plan de categorías 0.5.12
 
 Comprobado con Chromium local: modelo sintético de dos instrumentos en curso vacío y parcial; al confirmar AP.1.2, el plan vacío muestra primero SA1 y después el instrumento, y el parcial propone usar la SA1 existente. No se guardaron modelos ni se creó estructura. Las unitarias rechazan categorías aparecidas, padres cambiados o desconocidos y decisiones obsoletas. Antes de implementar escritura faltan inventario fresco, permisos, confirmación, resultado incierto y verificación posterior.
+
+## Agregación de controles 0.5.13
+
+GF-VINCULOS mostró que, con agregación Natural y un control sintético calificado, la actividad 7 producía un total de curso 9. La categoría GradeFlow no garantiza exclusión. En Chromium se comprobó que la creación por lote de controles se mantiene desactivada hasta marcar la revisión y que sigue bloqueada si falta la escala. Verificar manualmente el mecanismo de exclusión aplicable en cada curso y comparar notas antes y después; ocultación y exclusión son independientes. No se modifican automáticamente los pesos.
+
+`dev/check-aggregation.cjs`, con las variables de Playwright documentadas arriba, comprueba los bloqueos en el curso parcial sin escala y el de vínculos con escala válida, sin crear controles.

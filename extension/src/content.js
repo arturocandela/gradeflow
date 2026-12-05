@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.12";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.13";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -996,7 +996,7 @@
       const scaleIndex=new URL(location.href);scaleIndex.pathname=scaleIndex.pathname.replace(/\/report\/grader\/index\.php$/, "/edit/scale/index.php");
       scaleIndex.search="";scaleIndex.hash="";scaleIndex.searchParams.set("id",courseId);
       scaleLink.href=scaleIndex.href;scaleLink.target="_blank";scaleLink.rel="noopener noreferrer";scaleSection.append(scaleLink);
-      section("3. Exclusión de la nota del curso","Responsabilidad del docente: comprobar que GradeFlow no contribuye a la nota del curso. El asistente no modifica ponderaciones ni agregaciones. Una categoría contenedora por sí sola no garantiza la exclusión.");
+      section("3. Exclusión de la nota del curso","Los controles pueden cambiar los pesos y las notas oficiales según la agregación de Moodle. Comprueba la exclusión antes y después de crearlos; una categoría contenedora o su ocultación no garantizan la exclusión.");
       function nativeFormLink(kind,code,label){
         const url=new URL(location.href);
         url.pathname=url.pathname.replace(/\/report\/grader\/index\.php$/,"/edit/tree/"+kind+".php");
@@ -1173,12 +1173,18 @@
       if(canPrepare&&!ambiguous){
         const progress=create("p","","");
         const bulk=makeButton("Crear los "+pending.length+" ítems pendientes","btn btn-primary");bulk.disabled=true;bulk.hidden=!pending.length;
-        scaleCheck.then(status=>{if(token===evaluationToken&&evaluationDialog.open)bulk.disabled=!pending.length||status!=="valid";});
+        const reviewAggregation=create("input");reviewAggregation.type="checkbox";reviewAggregation.setAttribute("aria-label","He revisado la agregación y comprobaré las notas oficiales después");
+        const reviewLabel=create("label","gf-plan-confirm");reviewLabel.append(reviewAggregation,document.createTextNode(" He revisado la agregación en Moodle y comprobaré las notas oficiales después de crear los controles."));
+        if(pending.length)list.append(reviewLabel);
+        let checkingControls=false;
+        function syncBulk(){bulk.disabled=checkingControls||!pending.length||scaleState!=="valid"||!reviewAggregation.checked;}
+        reviewAggregation.addEventListener("change",syncBulk);
+        scaleCheck.then(()=>{if(token===evaluationToken&&evaluationDialog.open)syncBulk();});
         const verify=makeButton("Verificar escalas (opcional)");list.insertBefore(verify,list.children[2]||null);
         list.insertBefore(bulk,list.children[2]||null);bulk.after(progress);
         verify.addEventListener("click",async()=>{
           if(verify.disabled||!active||!evaluationDialog.open)return;
-          verify.disabled=true;const wasDisabled=bulk.disabled;bulk.disabled=true;evaluationRefresh.disabled=true;
+          verify.disabled=true;checkingControls=true;syncBulk();evaluationRefresh.disabled=true;
           let count=0;
           try{
             for(const row of report.rows){
@@ -1192,16 +1198,15 @@
             progress.textContent=count+"/"+report.rows.length+" escalas verificadas.";
             if(count===report.rows.length){list.querySelector("p").textContent=report.rows.length+" de "+report.rows.length+" ítems encontrados. Todas las escalas verificadas.";nextStep("Configuración completada. Ya puedes cerrar el asistente. Consulta los estados individuales en Vista RA. La edición desde GradeFlow aún no está disponible.");}
           }catch(e){progress.textContent="Verificación detenida: "+String(e.message||"error");}
-          finally{verify.disabled=false;bulk.disabled=wasDisabled;evaluationRefresh.disabled=false;}
+          finally{verify.disabled=false;checkingControls=false;syncBulk();evaluationRefresh.disabled=false;}
         });
         bulk.addEventListener("click",async()=>{
-          if(bulk.disabled||!active||!evaluationDialog.open||scaleState!=="valid")return;
-          bulk.disabled=true;
+          if(bulk.disabled||!active||!evaluationDialog.open||scaleState!=="valid"||!reviewAggregation.checked)return;
+          checkingControls=true;syncBulk();
           try{scaleState=(await inspectScale()).status;}catch{scaleState="error";}
           scaleStatus.textContent=scaleMessage(scaleState);
-          if(scaleState!=="valid"||!active||!evaluationDialog.open||token!==evaluationToken)return;
-          bulk.disabled=false;
-          if(pending.length&&!confirm("Se crearán hasta "+pending.length+" ítems GF con la escala No hecho / Hecho. No se asignarán estados ni se modificarán ponderaciones. Comprueba que GradeFlow está excluida de la nota oficial. ¿Continuar?"))return;
+          if(scaleState!=="valid"||!active||!evaluationDialog.open||token!==evaluationToken||!reviewAggregation.checked){checkingControls=false;syncBulk();return;}
+          if(pending.length&&!confirm("Se crearán hasta "+pending.length+" ítems GF con la escala No hecho / Hecho. Moodle puede recalcular pesos y notas oficiales. Comprueba el resultado después. ¿Continuar?")){checkingControls=false;syncBulk();return;}
           bulk.disabled=true;verify.disabled=true;evaluationRefresh.disabled=true;
           let created=0,foundCount=0;
           try{

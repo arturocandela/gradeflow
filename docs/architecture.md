@@ -74,3 +74,6 @@ Antes de crear controles se consulta la lista nativa de escalas del curso y sus 
 ## Preparación de creación 0.5.12
 
 El plan temporal se valida contra el inventario suministrado: si aparece una categoría coincidente, cambia la situación de la propuesta o deja de estar disponible el padre, se rechaza la selección. Esta validación es de solo lectura y no certifica que el inventario siga vigente. La implementación futura debe repetirla con una lectura fresca y comprobar permisos, presentar el plan y obtener confirmación antes de cualquier escritura, verificar cada resultado y detenerse ante incertidumbre. No deducir agregaciones ni pesos ni aplicar cambios de estructura automáticamente al guardar GF-CONFIG.
+
+
+0.5.13: en Moodle local con agregación Natural se ha observado que un control GF contribuye a la nota de curso. La creación por lote exige una revisión expresa de la agregación y advierte que Moodle puede recalcular notas; esa confirmación no certifica exclusión. No se alteran automáticamente agregación, pesos ni visibilidad.

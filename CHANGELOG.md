@@ -6,6 +6,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.13] - 2026-12-05
+
+### Changed
+
+- La creación por lote de controles requiere reconocer la revisión de la agregación y avisa de posibles cambios en pesos y notas oficiales; no declara verificada la exclusión ni modifica la agregación.
+
 ## [0.5.12] - 2026-12-05
 
 ### Added
