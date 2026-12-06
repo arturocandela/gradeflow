@@ -46,6 +46,9 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
     ]) {
       const id=await getCourse(shortname,name);
       await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);
+      await page.locator('#user-grades').waitFor({timeout:45000});
+      const before=mode==='parcial'?await page.locator('#user-grades tr.userrow td.course .gradevalue').innerText():null;
+      if(mode==='parcial')assert.match(before.trim(),/^7[.,]00$/);
       await page.getByRole('button',{name:'Activar GradeFlow'}).click();
       await page.getByRole('button',{name:'Configuración de GradeFlow'}).click();
       await page.getByText('Curso sin modelo guardado').first().waitFor();
@@ -69,6 +72,13 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       await message.waitFor({timeout:30000});
       const result=await message.innerText();
       assert.match(result,mode==='vacío'?/2 categorías creadas y verificadas/:/1 categorías creadas y verificadas/);
+      if(mode==='parcial'){
+        await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);
+        await page.locator('#user-grades').waitFor({timeout:45000});
+        const after=await page.locator('#user-grades tr.userrow td.course .gradevalue').innerText();
+        assert.equal(after.trim(),before.trim(),'La nota del curso ha cambiado tras crear la categoría vacía.');
+        console.log(`${shortname}: total del curso sin cambios (${after.trim()}).`);
+      }
       console.log(`${shortname}: ${result}`);
     }
 

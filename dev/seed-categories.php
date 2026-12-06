@@ -1,6 +1,6 @@
 <?php
 define('CLI_SCRIPT', true); require('/var/www/html/config.php');
-require_once($CFG->dirroot.'/course/lib.php'); require_once($CFG->libdir.'/gradelib.php');
+require_once($CFG->dirroot.'/course/lib.php'); require_once($CFG->dirroot.'/user/lib.php'); require_once($CFG->libdir.'/gradelib.php');
 if ($CFG->wwwroot !== 'http://localhost:8282' || $CFG->dbhost !== 'db' || $CFG->dbname !== 'gradeflow') throw new RuntimeException('Fuera del laboratorio');
 $admin=get_admin(); \core\session\manager::set_user($admin);
 $student=$DB->get_record('user',['username'=>'gfvinculosalumno'],'*',MUST_EXIST);
@@ -16,6 +16,21 @@ foreach($fixtures as $short=>$name){
  $role=$DB->get_record('role',['shortname'=>'student'],'*',MUST_EXIST);
  enrol_get_plugin('manual')->enrol_user($inst,$admin->id,$teacher->id);
  enrol_get_plugin('manual')->enrol_user($inst,$student->id,$role->id);
- if($short==='GF-CREATE-PARTIAL'.$suffix){$cat=new grade_category(['courseid'=>$course->id,'fullname'=>'SA1 - Ejemplo sintético'],false);$cat->insert();grade_regrade_final_grades($course->id);}
+ if($short==='GF-CREATE-PARTIAL'.$suffix){
+  $cat=new grade_category(['courseid'=>$course->id,'fullname'=>'SA1 - Ejemplo sintético'],false);$cat->insert();
+  $item=new grade_item(['courseid'=>$course->id,'categoryid'=>$cat->id,'itemtype'=>'manual',
+   'itemname'=>'Actividad de referencia sintética','gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);
+  $item->insert('gradeflow-lab');$item->update_final_grade($student->id,7,'gradeflow-lab');
+  $readonly=$DB->get_record('user',['username'=>'gfdocentesinedicion']);
+  if($readonly && $readonly->email!=='gfdocentesinedicion@example.invalid')throw new RuntimeException('Usuario sintético ambiguo; no se reutilizará.');
+  if(!$readonly){
+   $userid=user_create_user((object)['username'=>'gfdocentesinedicion','password'=>'LocalGradeFlow!2026',
+    'firstname'=>'Docente','lastname'=>'Sintético','email'=>'gfdocentesinedicion@example.invalid','confirmed'=>1,'mnethostid'=>1]);
+   $readonly=$DB->get_record('user',['id'=>$userid],'*',MUST_EXIST);
+  }
+  $teacherrole=$DB->get_record('role',['shortname'=>'teacher'],'*',MUST_EXIST);
+  enrol_get_plugin('manual')->enrol_user($inst,$readonly->id,$teacherrole->id);
+  grade_regrade_final_grades($course->id);
+ }
  echo $short.' id '.$course->id."\n";
 }

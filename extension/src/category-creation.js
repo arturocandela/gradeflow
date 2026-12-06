@@ -18,8 +18,10 @@ function client(locationURL,course,inventory,core){
   const forms=Array.from(doc.querySelectorAll('form.mform')).filter(f=>f.querySelector('input[name="courseid"]')?.value===course&&f.querySelector('input[name="id"]')?.value==='0');
   if(forms.length!==1)throw Error('Formulario nuevo de categoría no reconocido.');
   const form=forms[0],field=name=>{const found=Array.from(form.elements).filter(e=>e.name===name);return found.length===1?found[0]:null;};
-  const action=new URL(form.getAttribute('action')||'',formURL.href),name=field('fullname'),submit=field('submitbutton'),selector=field('parentcategory');
-  if(action.origin!==formURL.origin||action.pathname!==formURL.pathname||form.method.toLowerCase()!=='post'||field('_qf__edit_category_form')?.value!=='1'||!field('sesskey')?.value||!name||name.disabled||name.value.trim()||!submit||submit.disabled)throw Error('Formulario de categoría no verificable.');
+  const parents=Array.from(form.elements).filter(e=>e.name==='parentcategory');
+  if(parents.length>1)throw Error('Selector de categoría padre ambiguo.');
+  const action=new URL(form.getAttribute('action')||'',formURL.href),name=field('fullname'),submit=field('submitbutton'),selector=parents[0]||null;
+  if(action.origin!==formURL.origin||action.pathname!==formURL.pathname||form.method.toLowerCase()!=='post'||field('id')?.value!=='0'||field('courseid')?.value!==course||field('_qf__edit_category_form')?.value!=='1'||!field('sesskey')?.value||!name||name.disabled||name.value.trim()||!submit||submit.disabled)throw Error('Formulario de categoría no verificable.');
   const root=categories.filter(c=>!c.parent);
   if(selector){
    if(selector.tagName!=='SELECT'||selector.disabled||Array.from(selector.options).filter(o=>o.value===parent&&!o.disabled).length!==1)throw Error('Categoría padre no disponible de forma única.');

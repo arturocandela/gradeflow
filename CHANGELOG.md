@@ -6,6 +6,16 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.15] - 2026-12-06
+
+### Fixed
+
+- La creación experimental rechaza formularios con identificadores de curso, categoría o padre duplicados.
+
+### Added
+
+- Pruebas locales de permisos insuficientes, cambio concurrente, interrupción parcial y efecto sobre una nota existente.
+
 ## [0.5.14] - 2026-12-05
 
 ### Added

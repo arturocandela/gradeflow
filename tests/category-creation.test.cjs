@@ -7,6 +7,9 @@ function harness(mode='success'){
  const old={fetch:global.fetch,DOMParser:global.DOMParser,FormData:global.FormData};
  const inputs=[{name:'courseid',value:'2'},{name:'id',value:'0'},{name:'_qf__edit_category_form',value:'1'},
   {name:'sesskey',value:'synthetic'},{name:'fullname',value:'',disabled:false},{name:'submitbutton',value:'Guardar',disabled:false}];
+ if(mode==='duplicateparent')inputs.push({name:'parentcategory'},{name:'parentcategory'});
+ if(mode==='duplicatecourse')inputs.push({name:'courseid',value:'2'});
+ if(mode==='duplicateid')inputs.push({name:'id',value:'0'});
  const form={elements:inputs,method:'post',getAttribute:()=>'/grade/edit/tree/category.php',
   querySelector:q=>q.includes('courseid')?inputs[0]:q.includes('name="id"')?inputs[1]:null};
  global.FormData=class extends URLSearchParams{constructor(){super();this.set('id','0');this.set('courseid','2');}};
@@ -20,7 +23,7 @@ function harness(mode='success'){
    categories=[...categories,{id:'2',parent:mode==='wrongparent'?'9':'1',title:'SA1'}];
    return {ok:true,url:'http://localhost:8282/grade/edit/tree/index.php?id=2'};
   }
-  if(u.pathname.endsWith('category.php'))return {ok:true,url:u.href,text:async()=> 'FORM'};
+  if(u.pathname.endsWith('category.php')){if(mode==='forbidden')return {ok:false,url:u.href};if(mode==='expired')return {ok:true,url:'http://localhost:8282/login/index.php'};return {ok:true,url:u.href,text:async()=> 'FORM'};}
   reads++;
   const value=mode==='changed'||(mode==='midchanged'&&reads>1)?[root,{id:'5',parent:'1',title:'Otra'}]:categories;
   return {ok:true,url:u.href,text:async()=>JSON.stringify({categories:value})};
@@ -42,4 +45,12 @@ test('last inventory check stops concurrent changes and cancellation before send
 });
 test('unexpected parent after a write is reported and never retried',async()=>{
  const h=harness('wrongparent');try{await assert.rejects(h.client.apply([op],[root]),/Resultado ambiguo/);assert.equal(h.posts(),1);}finally{h.restore();}
+});
+
+test('insufficient permissions, expired session and duplicate parent fields never submit',async()=>{
+ for(const mode of ['forbidden','expired','duplicateparent','duplicatecourse','duplicateid']){const h=harness(mode);try{await assert.rejects(h.client.apply([op],[root]));assert.equal(h.posts(),0);}finally{h.restore();}}
+});
+test('cancellation after one verified category stops before the next write',async()=>{
+ const h=harness();let checks=0;
+ try{await assert.rejects(h.client.apply([op,{kind:'category',name:'AP.1.1',parentName:'SA1'}],[root],()=>++checks<=2),/1 categorías verificadas/);assert.equal(h.posts(),1);}finally{h.restore();}
 });
