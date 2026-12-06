@@ -4,6 +4,8 @@ require_once($CFG->dirroot.'/course/lib.php'); require_once($CFG->dirroot.'/user
 if ($CFG->wwwroot !== 'http://localhost:8282' || $CFG->dbhost !== 'db' || $CFG->dbname !== 'gradeflow') throw new RuntimeException('Fuera del laboratorio');
 $admin=get_admin(); \core\session\manager::set_user($admin);
 $student=$DB->get_record('user',['username'=>'gfvinculosalumno'],'*',MUST_EXIST);
+$aggregation=getenv('GRADEFLOW_FIXTURE_AGGREGATION') ?: 'natural';
+if(!in_array($aggregation,['natural','mean-include-empty'],true))throw new RuntimeException('Agregación de fixture no válida.');
 $suffix=getenv('GRADEFLOW_FIXTURE_SUFFIX') ?: '';
 if(!preg_match('/^\d{0,3}$/', $suffix)) throw new RuntimeException('Sufijo de fixture no válido.');
 $label=$suffix ? ' '.$suffix : '';
@@ -17,7 +19,12 @@ foreach($fixtures as $short=>$name){
  enrol_get_plugin('manual')->enrol_user($inst,$admin->id,$teacher->id);
  enrol_get_plugin('manual')->enrol_user($inst,$student->id,$role->id);
  if($short==='GF-CREATE-PARTIAL'.$suffix){
-  $cat=new grade_category(['courseid'=>$course->id,'fullname'=>'SA1 - Ejemplo sintético'],false);$cat->insert();
+  if($aggregation==='mean-include-empty'){
+   $root=grade_category::fetch_course_category($course->id);$root->aggregation=GRADE_AGGREGATE_MEAN;$root->aggregateonlygraded=0;$root->update('gradeflow-lab');
+  }
+  $cat=new grade_category(['courseid'=>$course->id,'fullname'=>'SA1 - Ejemplo sintético'],false);
+  if($aggregation==='mean-include-empty'){$cat->aggregation=GRADE_AGGREGATE_MEAN;$cat->aggregateonlygraded=0;}
+  $cat->insert();
   $item=new grade_item(['courseid'=>$course->id,'categoryid'=>$cat->id,'itemtype'=>'manual',
    'itemname'=>'Actividad de referencia sintética','gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);
   $item->insert('gradeflow-lab');$item->update_final_grade($student->id,7,'gradeflow-lab');

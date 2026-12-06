@@ -48,7 +48,7 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);
       await page.locator('#user-grades').waitFor({timeout:45000});
       const before=mode==='parcial'?await page.locator('#user-grades tr.userrow td.course .gradevalue').innerText():null;
-      if(mode==='parcial')assert.match(before.trim(),/^7[.,]00$/);
+      if(mode==='parcial')assert.match(before.trim(),/^\d+[.,]\d+$/);
       await page.getByRole('button',{name:'Activar GradeFlow'}).click();
       await page.getByRole('button',{name:'Configuración de GradeFlow'}).click();
       await page.getByText('Curso sin modelo guardado').first().waitFor();
@@ -67,7 +67,14 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       const text=await page.locator('dialog[open]').innerText();
       assert.match(text,/Crear AP\.1\.2 dentro de/);
       if(mode==='vacío')assert.match(text,/Crear SA1 dentro de/);
-      await page.getByRole('button',{name:'Crear categorías seleccionadas (laboratorio)'}).click();
+      const createButton=page.getByRole('button',{name:'Crear categorías seleccionadas (laboratorio)'});
+      assert.equal(await createButton.isDisabled(),true);
+      const impact=page.getByLabel('He revisado el impacto y acepto que la nota oficial puede cambiar');
+      await impact.check();assert.equal(await createButton.isEnabled(),true);
+      const selection=page.getByLabel('Confirmo que falta AP.1.2');
+      await selection.uncheck();assert.equal(await impact.isChecked(),false);assert.equal(await createButton.isDisabled(),true);
+      await selection.check();await impact.check();
+      await createButton.click();
       const message=page.getByText(/categorías creadas y verificadas|Proceso detenido/);
       await message.waitFor({timeout:30000});
       const result=await message.innerText();
@@ -76,8 +83,12 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
         await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);
         await page.locator('#user-grades').waitFor({timeout:45000});
         const after=await page.locator('#user-grades tr.userrow td.course .gradevalue').innerText();
-        assert.equal(after.trim(),before.trim(),'La nota del curso ha cambiado tras crear la categoría vacía.');
-        console.log(`${shortname}: total del curso sin cambios (${after.trim()}).`);
+        if(process.env.GRADEFLOW_EXPECT_GRADE_CHANGE==='1'){
+          assert.notEqual(after.trim(),before.trim(),'Se esperaba observar un cambio en el total del curso.');
+        }else{
+          assert.equal(after.trim(),before.trim(),'La nota del curso ha cambiado tras crear la categoría vacía.');
+        }
+        console.log(`${shortname}: total del curso ${before.trim()} → ${after.trim()}.`);
       }
       console.log(`${shortname}: ${result}`);
     }

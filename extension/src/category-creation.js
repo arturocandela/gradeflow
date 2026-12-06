@@ -2,7 +2,8 @@
 (function(root){
 "use strict";
 const numeric=s=>/^[1-9]\d{0,14}$/.test(String(s||""));
-function fingerprint(categories){return JSON.stringify(categories.map(c=>[c.id,c.parent||"",c.title]).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})));}
+function identityFingerprint(categories){return JSON.stringify(categories.map(c=>[c.id,c.parent||"",c.title]).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})));}
+function fingerprint(categories){return JSON.stringify(categories.map(c=>[c.id,c.parent||"",c.title,c.guard||null]).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})));}
 function client(locationURL,course,inventory,core){
  const grader=new URL(locationURL);
  if(grader.origin!=="http://localhost:8282"||grader.pathname!=="/grade/report/grader/index.php"||grader.searchParams.get("id")!==course||!numeric(course))throw Error("La creación experimental solo está disponible en el laboratorio local.");
@@ -58,7 +59,7 @@ function client(locationURL,course,inventory,core){
     if(!response.ok||actual.origin!==tree.origin||actual.pathname!==tree.pathname||actual.searchParams.get('id')!==course)throw Error('Guardado no confirmado. Revisa Moodle antes de repetir.');
     let after;try{after=await read();}catch{throw Error('No se pudo verificar el resultado. Revisa Moodle antes de repetir.');}
     const oldIds=new Set(baseline.map(c=>c.id)),added=after.filter(c=>!oldIds.has(c.id));
-    if(added.length!==1||after.length!==baseline.length+1||fingerprint(after.filter(c=>oldIds.has(c.id)))!==fingerprint(baseline)||added[0].title.trim()!==op.name||added[0].parent!==parent)throw Error('Resultado ambiguo. Revisa Moodle antes de repetir.');
+    if(added.length!==1||after.length!==baseline.length+1||identityFingerprint(after.filter(c=>oldIds.has(c.id)))!==identityFingerprint(baseline)||added[0].title.trim()!==op.name||added[0].parent!==parent)throw Error('Resultado ambiguo. Revisa Moodle antes de repetir.');
     created.set(op.name,added[0].id);baseline=after;completed++;
    }
    return {completed,categories:baseline};

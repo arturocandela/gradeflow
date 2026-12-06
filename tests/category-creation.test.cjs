@@ -20,12 +20,13 @@ function harness(mode='success'){
    posts++;
    if(mode==='lost')throw Error('network');
    if(mode==='redirect')return {ok:true,url:'http://localhost:8282/login/index.php'};
+   if(mode==='metadataafter')categories=categories.map(c=>({...c,guard:{aggregation:'changed-by-recalculation'}}));
    categories=[...categories,{id:'2',parent:mode==='wrongparent'?'9':'1',title:'SA1'}];
    return {ok:true,url:'http://localhost:8282/grade/edit/tree/index.php?id=2'};
   }
   if(u.pathname.endsWith('category.php')){if(mode==='forbidden')return {ok:false,url:u.href};if(mode==='expired')return {ok:true,url:'http://localhost:8282/login/index.php'};return {ok:true,url:u.href,text:async()=> 'FORM'};}
   reads++;
-  const value=mode==='changed'||(mode==='midchanged'&&reads>1)?[root,{id:'5',parent:'1',title:'Otra'}]:categories;
+  const value=mode==='changed'||(mode==='midchanged'&&reads>1)?[root,{id:'5',parent:'1',title:'Otra'}]:mode==='aggregationchanged'&&reads>1?[{...root,guard:{aggregation:'changed'}}]:categories;
   return {ok:true,url:u.href,text:async()=>JSON.stringify({categories:value})};
  };
  return {client:writer.client('http://localhost:8282/grade/report/grader/index.php?id=2','2',{parse:x=>x},core),
@@ -53,4 +54,11 @@ test('insufficient permissions, expired session and duplicate parent fields neve
 test('cancellation after one verified category stops before the next write',async()=>{
  const h=harness();let checks=0;
  try{await assert.rejects(h.client.apply([op,{kind:'category',name:'AP.1.1',parentName:'SA1'}],[root],()=>++checks<=2),/1 categorías verificadas/);assert.equal(h.posts(),1);}finally{h.restore();}
+});
+
+test('aggregation metadata changed before the write stops the operation',async()=>{
+ const h=harness('aggregationchanged');try{await assert.rejects(h.client.apply([op],[root]));assert.equal(h.posts(),0);}finally{h.restore();}
+});
+test('expected Moodle metadata recalculation after creation does not masquerade as an identity change',async()=>{
+ const h=harness('metadataafter');try{const result=await h.client.apply([op],[root]);assert.equal(result.completed,1);assert.equal(h.posts(),1);}finally{h.restore();}
 });

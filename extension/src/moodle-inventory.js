@@ -27,7 +27,11 @@ function parse(doc){
   const raw=row.getAttribute("data-parent-category"),parent=categoryId(raw);
   if(raw&&raw!=="cg0"&&raw!=="0"&&!parent)throw Error("Categoría padre no reconocida.");
   const title=row.querySelector(".column-name .rowtitle")?.textContent.trim();
-  categories.push({id,parent,title});
+  // Opaque native metadata is retained only to notice changes, never to infer weights.
+  const guard={aggregation:row.getAttribute("data-aggregation"),gradeMax:row.getAttribute("data-grademax"),
+   coefficient:row.getAttribute("data-aggregationcoef"),hidden:row.getAttribute("data-hidden"),
+   total:row.getAttribute("data-itemid"),status:row.querySelector(".column-status")?.textContent.replace(/\s+/g," ").trim()||""};
+  categories.push({id,parent,title,guard});
  }
  if(!categories.length)throw Error("No se ha podido identificar la categoría raíz del curso.");
  validate(categories);

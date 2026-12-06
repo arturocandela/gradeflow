@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.15";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.16";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -464,6 +464,8 @@
     }
     const summary=create("p","gf-binding-status"),preview=create("div","");
     const applyLocal=location.origin==="http://localhost:8282"?makeButton("Crear categorías seleccionadas (laboratorio)","btn btn-primary"):null;
+    const impactAcknowledged=create("input");impactAcknowledged.type="checkbox";impactAcknowledged.setAttribute("aria-label","He revisado el impacto y acepto que la nota oficial puede cambiar");
+    const impactLabel=create("label","gf-plan-confirm");impactLabel.append(impactAcknowledged,document.createTextNode(" He revisado la agregación y acepto que la nota oficial puede cambiar, incluso si las categorías están vacías."));
     const applyStatus=create("p","");let applying=false,creationFailed=false;
     function updatePreview(){
       if(!nativeData){if(applyLocal)applyLocal.disabled=true;return;}
@@ -472,7 +474,7 @@
       summary.textContent=!check.ok?"El plan requiere revisión: "+check.errors.join(" "):operations.length?operations.length+" categorías en el plan temporal.":"Ninguna categoría seleccionada para crear.";
       preview.replaceChildren();
       for(const op of operations)preview.append(create("p","","Crear "+op.name+" dentro de "+(op.parentName||plan.parents.find(p=>p.id===op.parent)?.title||"categoría no verificada")));
-      if(applyLocal)applyLocal.disabled=applying||creationFailed||!check.ok||!operations.length;
+      if(applyLocal)applyLocal.disabled=applying||creationFailed||!check.ok||!operations.length||!impactAcknowledged.checked;
     }
     if(proposals.length){
       adaptationResult.append(create("p","","Marca solo las categorías cuya ausencia hayas comprobado. Puedes conservar tu organización actual."));
@@ -485,18 +487,19 @@
         select.value=choice.parent;select.setAttribute("aria-label","Categoría padre de "+key);
         check.checked=choice.selected;check.disabled=!select.value;check.setAttribute("aria-label","Confirmo que falta "+key);
         const confirmLine=create("label","gf-plan-confirm");confirmLine.append(check,document.createTextNode(" He comprobado que falta; incluir en el plan"));
-        select.addEventListener("change",()=>{choice.parent=select.value;choice.selected=false;check.checked=false;check.disabled=!select.value;updatePreview();});
-        check.addEventListener("change",()=>{choice.selected=check.checked;updatePreview();});
+        select.addEventListener("change",()=>{choice.parent=select.value;choice.selected=false;check.checked=false;impactAcknowledged.checked=false;check.disabled=!select.value;updatePreview();});
+        check.addEventListener("change",()=>{choice.selected=check.checked;impactAcknowledged.checked=false;updatePreview();});
         line.append(title,info,select,confirmLine);adaptationResult.append(line);
       }
       adaptationResult.append(summary,preview);
       if(applyLocal){
-        adaptationResult.append(applyLocal,applyStatus);
+        adaptationResult.append(impactLabel,applyLocal,applyStatus);
+        impactAcknowledged.addEventListener("change",updatePreview);
         applyLocal.addEventListener("click",async()=>{
           if(applyLocal.disabled||applying||!active||!curriculumDialog.open)return;
           applying=true;categoryCreationBusy=true;const wasSaveDisabled=curriculumSave.disabled;curriculumSave.disabled=true;updatePreview();inventoryRefresh.disabled=true;
           const token=inventoryToken,modelText=curriculum.serialize(model.rows),choicesText=JSON.stringify(adaptationChoices);
-          const continueSafe=()=>active&&curriculumDialog.open&&token===inventoryToken&&curriculum.serialize(curriculum.parse(curriculumInput.value).rows)===modelText&&JSON.stringify(adaptationChoices)===choicesText;
+          const continueSafe=()=>active&&curriculumDialog.open&&impactAcknowledged.checked&&token===inventoryToken&&curriculum.serialize(curriculum.parse(curriculumInput.value).rows)===modelText&&JSON.stringify(adaptationChoices)===choicesText;
           try{
             const client=globalThis.GradeFlowCategoryCreation.client(location.href,courseId,api,core);
             const fresh=await client.read();
@@ -504,7 +507,7 @@
             const choices=JSON.parse(choicesText),check=api.preflight(model.rows,fresh,candidates,draft,choices,core.parseLabel);
             if(!check.ok||!check.operations.length)throw Error("El plan ya no es válido. Actualiza el inventario.");
             const lines=check.operations.map(op=>"• "+op.name+" → "+(op.parentName||plan.parents.find(p=>p.id===op.parent)?.title||"padre no verificado")).join("\n");
-            if(!confirm("Se crearán estas categorías en el Moodle local:\n\n"+lines+"\n\nMoodle puede recalcular pesos y notas oficiales. Revisa el libro antes y después. ¿Continuar?"))return;
+            if(!confirm("Se crearán estas categorías en el Moodle local:\n\n"+lines+"\n\nMoodle puede cambiar pesos y notas oficiales incluso si las categorías están vacías. Revisa el libro antes y después. ¿Continuar?"))return;
             const result=await client.apply(check.operations,fresh,continueSafe,text=>{applyStatus.textContent=text;});
             applyStatus.textContent=result.completed+" categorías creadas y verificadas. Actualiza la estructura y revisa las notas en Moodle.";
             creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura para comprobar el resultado.";

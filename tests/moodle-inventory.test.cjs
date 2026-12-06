@@ -29,3 +29,9 @@ test("preflight rejects unverified parent and stale selected decisions",()=>{
  assert.equal(inventory.preflight(planRows,[root],[],{},{"EXTRA":{selected:true,parent:"1"}},core.parseLabel).ok,false);
  assert.equal(inventory.preflight(planRows,[root],[{id:"2",code:"PO-Q.1.1.x"}],{},choices,core.parseLabel).ok,false);
 });
+test('retains native category metadata only as an opaque change guard',()=>{
+ const attrs={'data-category':'cg1','data-aggregation':'13','data-grademax':'10.00000','data-aggregationcoef':'0','data-hidden':'false','data-itemid':'20'};
+ const category={getAttribute:n=>attrs[n]??null,querySelector:s=>s==='.column-status'?{textContent:'Natural  Exclude empty grades'}:{textContent:'Curso'}};
+ const result=inventory.parse(doc([category]));
+ assert.deepEqual(result.categories[0].guard,{aggregation:'13',gradeMax:'10.00000',coefficient:'0',hidden:'false',total:'20',status:'Natural Exclude empty grades'});
+});

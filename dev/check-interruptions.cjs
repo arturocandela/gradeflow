@@ -66,13 +66,16 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
     });
     await prepare('GF-CREATE-PARTIAL'+base,'GradeFlow creación parcial '+base,'parcial');
     page.once('dialog',async dialog=>{
-      const php=String.raw`define('CLI_SCRIPT',true); require '/var/www/html/config.php'; require_once $CFG->libdir.'/gradelib.php'; if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio'); $s=getenv('GRADEFLOW_FIXTURE_SUFFIX'); if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido'); $c=$DB->get_record('course',['shortname'=>'GF-CREATE-PARTIAL'.$s],'id',MUST_EXIST); if($DB->record_exists('grade_categories',['courseid'=>$c->id,'fullname'=>'SA9 - Cambio concurrente']))throw new Exception('Fixture ya utilizada'); $g=new grade_category(['courseid'=>$c->id,'fullname'=>'SA9 - Cambio concurrente'],false); $g->insert();`;
+      const php=process.env.GRADEFLOW_AGGREGATION_CHANGE==='1'
+        ? String.raw`define('CLI_SCRIPT',true); require '/var/www/html/config.php'; require_once $CFG->libdir.'/gradelib.php'; if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio'); $s=getenv('GRADEFLOW_FIXTURE_SUFFIX'); if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido'); $c=$DB->get_record('course',['shortname'=>'GF-CREATE-PARTIAL'.$s],'id',MUST_EXIST); $g=grade_category::fetch(['courseid'=>$c->id,'fullname'=>'SA1 - Ejemplo sintético']); if(!$g||$g->aggregation!=GRADE_AGGREGATE_SUM)throw new Exception('Fixture ya utilizada'); $g->aggregation=GRADE_AGGREGATE_MEAN; $g->update('gradeflow-lab');`
+        : String.raw`define('CLI_SCRIPT',true); require '/var/www/html/config.php'; require_once $CFG->libdir.'/gradelib.php'; if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio'); $s=getenv('GRADEFLOW_FIXTURE_SUFFIX'); if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido'); $c=$DB->get_record('course',['shortname'=>'GF-CREATE-PARTIAL'.$s],'id',MUST_EXIST); if($DB->record_exists('grade_categories',['courseid'=>$c->id,'fullname'=>'SA9 - Cambio concurrente']))throw new Exception('Fixture ya utilizada'); $g=new grade_category(['courseid'=>$c->id,'fullname'=>'SA9 - Cambio concurrente'],false); $g->insert();`;
       try{execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+base,'web','php','-r',php],{stdio:'pipe'});await dialog.accept();}
       catch(error){await dialog.dismiss();throw error;}
     });
+    await page.getByLabel('He revisado el impacto y acepto que la nota oficial puede cambiar').check();
     await page.getByRole('button',{name:'Crear categorías seleccionadas (laboratorio)'}).click();
     await page.getByText('La estructura ha cambiado.',{exact:false}).waitFor();assert.equal(posts,0);
-    console.log('Cambio concurrente: estructura modificada detectada antes del envío.');
+    console.log(process.env.GRADEFLOW_AGGREGATION_CHANGE==='1'?'Cambio concurrente de agregación detectado antes del envío.':'Cambio concurrente de estructura detectado antes del envío.');
     await page.unroute('**/grade/edit/tree/category.php*');
     let attempts=0;
     await page.route('**/grade/edit/tree/category.php*',route=>{
@@ -81,6 +84,7 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
     });
     await prepare('GF-CREATE-EMPTY'+next,'GradeFlow creación vacío '+next,'vacío');
     page.once('dialog',d=>d.accept());
+    await page.getByLabel('He revisado el impacto y acepto que la nota oficial puede cambiar').check();
     await page.getByRole('button',{name:'Crear categorías seleccionadas (laboratorio)'}).click();
     await page.getByText('1 categorías verificadas.',{exact:false}).waitFor();
     const error=await page.getByText('1 categorías verificadas.',{exact:false}).innerText();

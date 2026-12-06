@@ -6,6 +6,16 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.16] - 2026-12-06
+
+### Changed
+
+- La creación local exige reconocer explícitamente que una categoría vacía puede cambiar la nota oficial; modificar la selección obliga a revisar de nuevo. La comprobación previa detecta cambios en metadatos de agregación visibles en el inventario, sin inferir pesos.
+
+### Added
+
+- Pruebas locales de recuperación tras interrupción y de impacto de categorías vacías en agregaciones Natural y media con elementos sin calificar.
+
 ## [0.5.15] - 2026-12-06
 
 ### Fixed

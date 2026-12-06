@@ -82,3 +82,6 @@ El plan temporal se valida contra el inventario suministrado: si aparece una cat
 ## Creación experimental de categorías 0.5.14
 
 Solo en `http://localhost:8282`, tras selección explícita y confirmación de plan con aviso de posible recálculo. Se coteja inventario con la vista, se revisa el formulario de categoría nativo y se vuelve a leer el inventario inmediatamente antes de cada envío; se verifica la nueva categoría y su padre después de cada escritura. Con un único padre raíz, Moodle 5.2 omite el selector y solo se admite ese caso si el inventario contiene exactamente la raíz. Ante una respuesta incierta se detiene sin reintentar. No se modifican intencionadamente pesos, agregaciones ni notas; Moodle puede recalcularlas. La función no se habilita en distribución para Aules.
+
+
+0.5.16: una categoría vacía puede alterar la nota oficial: en la prueba local, la media que incluye elementos sin calificar pasó de 70 a 35 sobre 100. La aplicación experimental exige reconocer este riesgo y reinicia el reconocimiento si cambia la selección. Los metadatos nativos de categoría se comparan como valores opacos antes de cada envío; Moodle puede recalcularlos después de crear. No se consideran una comprobación completa de fórmulas, pesos o impacto, ni hacen atómica la lectura y escritura.
