@@ -37,6 +37,9 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       if (ids.length !== 1 || !/^\d+$/.test(ids[0])) throw Error('No se identifica un curso único: ' + shortname);
       return ids[0];
     }, {shortname, name});
+    let categoryPosts=0;
+    page.on('request',req=>{if(req.method()==='POST'&&new URL(req.url()).pathname==='/grade/edit/tree/category.php')categoryPosts++;});
+    const unavailable=process.env.GRADEFLOW_EXPECT_UNAVAILABLE==='1';
     const suffix=process.env.GRADEFLOW_FIXTURE_SUFFIX||'';
     if(!/^\d{0,3}$/.test(suffix))throw Error('Sufijo no válido.');
     const label=suffix?' '+suffix:'';
@@ -44,7 +47,7 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       ['GF-CREATE-EMPTY'+suffix,'GradeFlow creación vacío'+label,'vacío'],
       ['GF-CREATE-PARTIAL'+suffix,'GradeFlow creación parcial'+label,'parcial']
     ]) {
-      const id=await getCourse(shortname,name);
+      const id=await getCourse(shortname,name),beforePosts=categoryPosts;
       await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);
       await page.locator('#user-grades').waitFor({timeout:45000});
       const before=mode==='parcial'?await page.locator('#user-grades tr.userrow td.course .gradevalue').innerText():null;
@@ -78,7 +81,16 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       const message=page.getByText(/categorías creadas y verificadas|Proceso detenido/);
       await message.waitFor({timeout:30000});
       const result=await message.innerText();
+      if(unavailable){
+        assert.match(result,/media ponderada no está disponible/);assert.equal(categoryPosts,beforePosts);
+        await page.goto(`http://localhost:8282/grade/edit/tree/index.php?id=${id}`);
+        const names=await page.locator('tr.category .column-name .rowtitle').allTextContents();
+        assert.equal(names.filter(n=>n.trim()==='AP.1.2').length,0);
+        if(mode==='vacío')assert.equal(names.filter(n=>n.trim()==='SA1').length,0);
+        console.log(`${shortname}: media ponderada no disponible; ninguna categoría enviada.`);continue;
+      }
       assert.match(result,mode==='vacío'?/2 categorías creadas y verificadas/:/1 categorías creadas y verificadas/);
+      assert.match(result,/media ponderada, rango 0–10 y aprobado 5/);
       if(mode==='parcial'){
         await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);
         await page.locator('#user-grades').waitFor({timeout:45000});

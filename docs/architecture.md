@@ -90,3 +90,10 @@ Solo en `http://localhost:8282`, tras selección explícita y confirmación de p
 ## Recomendación de calificaciones 0.5.17
 
 Se recomienda media ponderada de calificaciones (Moodle 5.2: `GRADE_AGGREGATE_WEIGHTED_MEAN`, no la media ponderada simple), rango 0–10 y aprobado 5 en el total del curso y las categorías que agrupan instrumentos reconocidas. La lectura de formularios es de solo consulta; identidad de curso y categoría, datos ausentes, permisos, respuestas no reconocidas o metadatos incoherentes se tratan como no verificados. El punto amarillo indica ajustes diferentes o sin verificar; el rojo de incidencias existentes prevalece. La conformidad de esos campos no prueba que los pesos relativos de Moodle sean correctos ni permite deducirlos de pesos absolutos RA. No se modifican automáticamente notas, rangos, aprobados ni agregaciones. Véase [Grade aggregation de Moodle](https://docs.moodle.org/405/en/Category_aggregation).
+
+
+## Creación local con ajustes recomendados 0.5.18
+
+La creación experimental autorizada solo para localhost establece en cada categoría nueva del plan la media ponderada nativa de Moodle (valor 10), tipo numérico, mínimo 0, máximo 10 y aprobado 5. No deduce coeficientes o pesos de los pesos absolutos de RA. No envía cambios directos a categorías existentes. Si el formulario no ofrece los campos inequívocos y editables, incluida la opción ponderada, se bloquea antes del envío; tras cada creación se verifican identidad y ajustes y se comprueban de nuevo al terminar. Si falla la lectura posterior, detenerse y revisar Moodle antes de reintentar.
+
+La creación puede causar recálculos nativos en categorías existentes, incluso máximos, pesos y notas; el consentimiento lo advierte y el resultado informa de cambios visibles observados. La lectura posterior no garantiza detectar todos los efectos ni elimina la ventana de concurrencia. No se habilita esta escritura en Aules.

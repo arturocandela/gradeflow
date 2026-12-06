@@ -6,6 +6,17 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.18] - 2026-12-06
+
+### Changed
+
+- La creación experimental local configura cada categoría nueva con media ponderada, escala numérica 0–10 y aprobado 5, sin inferir pesos. Si Moodle no ofrece los ajustes, se detiene antes de escribir; verifica cada categoría creada y vuelve a comprobarlas al terminar.
+- La confirmación advierte de posibles recálculos de Moodle y el resultado muestra cambios observados en categorías existentes. El profesorado debe revisar máximos, pesos y notas oficiales.
+
+### Added
+
+- Pruebas locales con la agregación disponible y oculta, y de interrupción de la lectura posterior. La habilitación temporal para pruebas restaura la configuración del sitio cuando no ha cambiado concurrentemente.
+
 ## [0.5.17] - 2026-12-06
 
 ### Added

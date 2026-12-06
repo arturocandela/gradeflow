@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.17";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.18";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -471,7 +471,7 @@
     const summary=create("p","gf-binding-status"),preview=create("div","");
     const applyLocal=location.origin==="http://localhost:8282"?makeButton("Crear categorías seleccionadas (laboratorio)","btn btn-primary"):null;
     const impactAcknowledged=create("input");impactAcknowledged.type="checkbox";impactAcknowledged.setAttribute("aria-label","He revisado el impacto y acepto que la nota oficial puede cambiar");
-    const impactLabel=create("label","gf-plan-confirm");impactLabel.append(impactAcknowledged,document.createTextNode(" He revisado la agregación y acepto que la nota oficial puede cambiar, incluso si las categorías están vacías."));
+    const impactLabel=create("label","gf-plan-confirm");impactLabel.append(impactAcknowledged,document.createTextNode(" He revisado la agregación y acepto que Moodle puede recalcular máximos, pesos y notas oficiales, incluso si las categorías están vacías."));
     const applyStatus=create("p","");let applying=false,creationFailed=false;
     function updatePreview(){
       if(!nativeData){if(applyLocal)applyLocal.disabled=true;return;}
@@ -507,15 +507,18 @@
           const token=inventoryToken,modelText=curriculum.serialize(model.rows),choicesText=JSON.stringify(adaptationChoices);
           const continueSafe=()=>active&&curriculumDialog.open&&impactAcknowledged.checked&&token===inventoryToken&&curriculum.serialize(curriculum.parse(curriculumInput.value).rows)===modelText&&JSON.stringify(adaptationChoices)===choicesText;
           try{
-            const client=globalThis.GradeFlowCategoryCreation.client(location.href,courseId,api,core);
+            const client=globalThis.GradeFlowCategoryCreation.client(location.href,courseId,api,core,globalThis.GradeFlowGradebookRecommendations);
             const fresh=await client.read();
             if(globalThis.GradeFlowCategoryCreation.fingerprint(fresh)!==globalThis.GradeFlowCategoryCreation.fingerprint(nativeData.categories)||!continueSafe())throw Error("La estructura o el borrador han cambiado. Actualiza el inventario.");
             const choices=JSON.parse(choicesText),check=api.preflight(model.rows,fresh,candidates,draft,choices,core.parseLabel);
             if(!check.ok||!check.operations.length)throw Error("El plan ya no es válido. Actualiza el inventario.");
-            const lines=check.operations.map(op=>"• "+op.name+" → "+(op.parentName||plan.parents.find(p=>p.id===op.parent)?.title||"padre no verificado")).join("\n");
-            if(!confirm("Se crearán estas categorías en el Moodle local:\n\n"+lines+"\n\nMoodle puede cambiar pesos y notas oficiales incluso si las categorías están vacías. Revisa el libro antes y después. ¿Continuar?"))return;
-            const result=await client.apply(check.operations,fresh,continueSafe,text=>{applyStatus.textContent=text;});
-            applyStatus.textContent=result.completed+" categorías creadas y verificadas. Actualiza la estructura y revisa las notas en Moodle.";
+            const operations=check.operations;
+            await client.checkRecommendation(operations,fresh,continueSafe);
+            const lines=operations.map(op=>"• "+op.name+" → "+(op.parentName||plan.parents.find(p=>p.id===op.parent)?.title||"padre no verificado")).join("\n");
+            if(!confirm("Se crearán estas categorías en el Moodle local con media ponderada, rango 0–10 y aprobado 5:\n\n"+lines+"\n\nNo se asignan pesos a los elementos: revísalos en Moodle. Moodle puede recalcular máximos, pesos y notas oficiales de categorías existentes incluso si las nuevas están vacías. Revisa el libro antes y después. ¿Continuar?"))return;
+            const result=await client.apply(operations,fresh,continueSafe,text=>{applyStatus.textContent=text;});
+            const changes=result.changes.length?" Moodle ha cambiado datos de categorías existentes: "+result.changes.map(c=>c.title+" ("+c.field+": "+c.before+" → "+c.after+")").join("; ")+".":"";
+            applyStatus.textContent=result.completed+" categorías creadas y verificadas con media ponderada, rango 0–10 y aprobado 5."+changes+" Actualiza la estructura y revisa en Moodle los máximos, pesos relativos y notas oficiales; Moodle puede recalcularlos después.";
             creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura para comprobar el resultado.";
           }catch(e){creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura después de revisar Moodle.";applyStatus.textContent="Proceso detenido. "+String(e.message||"Error no reconocido")+" Revisa Moodle y actualiza la estructura antes de volver a intentarlo.";}
           finally{applying=false;categoryCreationBusy=false;curriculumSave.disabled=wasSaveDisabled;inventoryRefresh.disabled=false;updatePreview();}

@@ -2,7 +2,15 @@
 
 Última actualización: 2026-12-06. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.17
+## Estado actual — 0.5.18
+
+- Iteración `feat: configure new local grade categories`: manifest, almacén y etiqueta activa 0.5.18; revisión de configuración 1 sin cambios. Toda categoría curricular nueva del plan local, también las de instrumento, se configura con media ponderada, mínimo 0, máximo 10 y aprobado 5. No se asignan pesos a partir del modelo RA.
+- El formulario nativo debe ofrecer y permitir editar esos ajustes; si falta la agregación ponderada no se envía ninguna creación. Se relee y verifica cada categoría nueva y se vuelven a revisar todas al final. Ante un resultado incierto se detiene y debe revisarse Moodle antes de repetir. La creación sigue limitada a localhost y requiere confirmación explícita.
+- En pruebas sintéticas con Natural, Moodle recalculó máximos preexistentes de 10 a 20 al añadir una categoría vacía, aunque la nota de ejemplo permaneció en 7. No se enviaron cambios directos a categorías existentes. La interfaz advierte del riesgo y comunica cambios observados; revisar máximos, pesos y notas oficiales. La lectura y la escritura no son atómicas.
+- Verificado: 107 pruebas unitarias, sintaxis de la extensión y scripts modificados, `git diff --check` y configuración de Compose. Chromium local comprobó opción oculta sin POST, opción disponible con creación y verificación independiente en Moodle, cambio concurrente, interrupción y recuperación; una lectura posterior interrumpida dejó una categoría sin confirmar y no reintentó. El ajuste local del sitio se restauró a 13.
+- Siguiente tarea: revisar con el titular las consecuencias de estos recálculos y ampliar escenarios locales antes de habilitar escrituras fuera del laboratorio. La reimportación sigue aplazada; no se ha probado en Aules. La opción ponderada permanece oculta en el sitio local (valor 13), restaurado tras las pruebas con disponibilidad temporal.
+
+## Historial — 0.5.17
 
 - Referencias anteriores `badf4b1`, `b3bc3e4`, `61059c2`, `46df85f`, `8bdd24f` y `1f7f0e8`; referencias `23308b1`, `ae78ed5` y `b54f94c`; esta iteración: commit `feat: review gradebook recommendations`. Manifest, almacén y etiqueta activa: 0.5.17; revisión de configuración 1 sin cambios.
 - Añadidos laboratorio local Docker Compose, Moodle 5.2.0, PHP 8.3, PostgreSQL 16, scripts y variante local generada con guarda de origen. El seed prepara cursos sintéticos vacío y parcial; no forma parte de la extensión ni escribe en Aules.
