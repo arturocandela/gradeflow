@@ -6,6 +6,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.17] - 2026-12-06
+
+### Added
+
+- Recomendación de media ponderada, rango 0–10 y aprobado 5 para el curso y agrupaciones de instrumentos reconocidas. Un punto amarillo señala ajustes diferentes o no verificables. La lectura no verifica pesos ni modifica Moodle.
+
 ## [0.5.16] - 2026-12-06
 
 ### Changed

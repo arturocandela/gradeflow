@@ -27,3 +27,5 @@ Para crear cursos sintéticos dedicados a la prueba experimental de categorías,
 `dev/check-permissions.cjs` comprueba acceso denegado con el docente sintético sin edición de la fixture parcial. `dev/check-interruptions.cjs` utiliza dos pares de fixtures nuevas con sufijos consecutivos: crea una categoría concurrente e interrumpe deliberadamente un envío. Ver detalles y precauciones en `docs/testing.md`.
 
 La creación experimental requiere reconocer que incluso una categoría vacía puede alterar la nota oficial; cambiar el plan reinicia esa confirmación. Para ensayar la recuperación, `dev/check-recovery.cjs` usa el curso vacío dejado por `dev/check-interruptions.cjs`. Las opciones de fixtures para media y cambio concurrente se describen en `docs/testing.md`.
+
+Para comprobar la recomendación de agregación, `./dev/seed-recommendations.sh` prepara tres cursos sintéticos; `dev/check-recommendations.cjs` los revisa sin escribir y `dev/check-recommendation-refresh.cjs` modifica deliberadamente uno para comprobar la desaparición del aviso. Consultar requisitos y sufijos en `docs/testing.md`.

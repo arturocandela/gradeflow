@@ -1,7 +1,7 @@
 /* Course configuration transport. Only the dedicated non-numeric manual item is writable. */
 (function(root){
 "use strict";
-const VERSION="0.5.16", REVISION=1;
+const VERSION="0.5.17", REVISION=1;
 const NAME="GF-CONFIG", norm=x=>String(x??"").trim().toLowerCase(), numeric=x=>/^[1-9]\d{0,14}$/.test(String(x??""));
 function encode(model,scale,appearance,curriculum,core,rules){
  const valid=curriculum.validate(model?.rows);
@@ -28,7 +28,7 @@ function client(locationURL,course){
  async function get(u){
   const res=await fetch(u.href,{credentials:"same-origin",cache:"no-store"});
   const actual=new URL(res.url);
-  if(!res.ok||actual.origin!==u.origin||actual.pathname!==u.pathname)throw Error("Respuesta de Moodle no reconocida.");
+  if(!res.ok||actual.origin!==u.origin||actual.pathname!==u.pathname||(u.pathname===treeURL.pathname&&actual.searchParams.get("id")!==course))throw Error("Respuesta de Moodle no reconocida.");
   return new DOMParser().parseFromString(await res.text(),"text/html");
  }
  async function inventory(){
@@ -114,7 +114,14 @@ function client(locationURL,course){
   if(!(await visibility(expected)).hidden)throw Error("Moodle no confirma la ocultación.");
  }
  async function readCategories(){return root.GradeFlowMoodleInventory.parse(await get(treeURL));}
- return {read,create,update,visibility,hide,readCategories};
+ async function readCategoryRecommendation(category){
+  if(!numeric(category?.id))throw Error("Categoría no reconocida.");
+  const u=url("category",{courseid:course,id:category.id});
+  const response=await fetch(u.href,{credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(8000)}),actual=new URL(response.url);
+  if(!response.ok||actual.origin!==u.origin||actual.pathname!==u.pathname||actual.searchParams.get("courseid")!==course||actual.searchParams.get("id")!==category.id)throw Error("No se pudo verificar la categoría.");
+  return root.GradeFlowGradebookRecommendations.inspect(new DOMParser().parseFromString(await response.text(),"text/html"),course,category);
+ }
+ return {read,create,update,visibility,hide,readCategories,readCategoryRecommendation};
 }
 // Portable backups never include student records or session data.
 function exportBackup(raw,source,curriculum,core){

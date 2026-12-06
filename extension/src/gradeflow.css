@@ -520,3 +520,7 @@ table#user-grades.gf-active th.category .gf-eval-dot{margin-inline:2px;}
 .gf-moodle-tabs{margin-top:0}.gf-inventory-branch{padding-inline-start:1rem}.gf-inventory-tree p{margin:.25rem 0}.gf-inventory-tree details{margin:.25rem 0}.gf-binding-line[hidden]{display:none!important}.gf-binding-suggestion{grid-column:2;justify-self:start}
 
 .gf-moodle-tabs{position:sticky;top:0;z-index:2;background:var(--bs-body-bg,Canvas);padding-top:.25rem}.gf-plan-item{border:1px solid var(--bs-border-color,#aaa);border-radius:.35rem;padding:.65rem;margin:.5rem 0}.gf-plan-item p{margin:.25rem 0}.gf-plan-confirm{display:block;margin-top:.5rem}.gf-plan-confirm input{margin-inline-end:.3rem}
+
+/* Recommendation warning is distinct from the existing red intervention indicator. */
+.gf-settings-dot-warning{background:#d39a00}
+.gf-tab-warning:not(.gf-tab-attention)::after{content:'';margin-left:.35rem;vertical-align:middle;width:8px;height:8px;border-radius:50%;background:#d39a00;display:inline-block}

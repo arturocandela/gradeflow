@@ -85,3 +85,8 @@ Solo en `http://localhost:8282`, tras selección explícita y confirmación de p
 
 
 0.5.16: una categoría vacía puede alterar la nota oficial: en la prueba local, la media que incluye elementos sin calificar pasó de 70 a 35 sobre 100. La aplicación experimental exige reconocer este riesgo y reinicia el reconocimiento si cambia la selección. Los metadatos nativos de categoría se comparan como valores opacos antes de cada envío; Moodle puede recalcularlos después de crear. No se consideran una comprobación completa de fórmulas, pesos o impacto, ni hacen atómica la lectura y escritura.
+
+
+## Recomendación de calificaciones 0.5.17
+
+Se recomienda media ponderada de calificaciones (Moodle 5.2: `GRADE_AGGREGATE_WEIGHTED_MEAN`, no la media ponderada simple), rango 0–10 y aprobado 5 en el total del curso y las categorías que agrupan instrumentos reconocidas. La lectura de formularios es de solo consulta; identidad de curso y categoría, datos ausentes, permisos, respuestas no reconocidas o metadatos incoherentes se tratan como no verificados. El punto amarillo indica ajustes diferentes o sin verificar; el rojo de incidencias existentes prevalece. La conformidad de esos campos no prueba que los pesos relativos de Moodle sean correctos ni permite deducirlos de pesos absolutos RA. No se modifican automáticamente notas, rangos, aprobados ni agregaciones. Véase [Grade aggregation de Moodle](https://docs.moodle.org/405/en/Category_aggregation).

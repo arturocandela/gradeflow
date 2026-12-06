@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.16";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.17";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -433,7 +433,13 @@
   const inventoryStatus=create("p","","Consulta la estructura nativa del libro, incluidas las categorías que no aparecen en el calificador.");
   const inventoryRefresh=makeButton("Actualizar estructura");
   const inventoryResults=create("div","");
-  nativeInventory.append(inventoryStatus,inventoryRefresh,inventoryResults);
+  const recommendationPanel=create("section","gf-binding-panel"),recommendationStatus=create("p","","La recomendación se comprobará al consultar la estructura."),recommendationResults=create("div","");
+  const recommendationLink=create("a","btn btn-outline-primary btn-sm","Abrir configuración del libro de calificaciones");
+  const recommendationURL=new URL(location.href);recommendationURL.pathname=recommendationURL.pathname.replace(/\/report\/grader\/index\.php$/, "/edit/tree/index.php");recommendationURL.search="";recommendationURL.hash="";recommendationURL.searchParams.set("id",courseId);
+  recommendationLink.href=recommendationURL.href;recommendationLink.target="_blank";recommendationLink.rel="noopener noreferrer";
+  recommendationStatus.setAttribute("role","status");
+  recommendationPanel.append(create("h3","","Recomendación de calificaciones"),recommendationStatus,recommendationResults,recommendationLink);
+  nativeInventory.append(inventoryStatus,inventoryRefresh,inventoryResults,recommendationPanel);
   const adaptationPanel=create("section","gf-binding-panel"),adaptationResult=create("div","");
   adaptationPanel.append(create("h3","","Adaptación de la estructura"),adaptationResult);
   const moodleTabs=create("div","gf-config-tabs gf-moodle-tabs"),moodleViews=new Map([["Vinculaciones",bindingPanel],["Estructura",nativeInventory],["Adaptación",adaptationPanel]]),moodleButtons=new Map();
@@ -519,6 +525,32 @@
     adaptationResult.append(create("p","",applyLocal?"Plan temporal. La creación experimental solo está disponible en el laboratorio; guardar el modelo no aplica el plan.":"Plan de solo lectura y temporal. Guardar modelo y vínculos no aplica ni guarda estas propuestas. No se modifican categorías, ponderaciones ni calificaciones."));
     updatePreview();
   }
+  function showRecommendationAttention(required){
+    tabs.get("Moodle")?.classList.toggle("gf-tab-warning",required);
+    moodleButtons.get("Estructura")?.classList.toggle("gf-tab-warning",required);
+    setRecommendationAttention(required);
+  }
+  async function checkGradebookRecommendation(data,token){
+    const api=globalThis.GradeFlowGradebookRecommendations,targets=api.targets(data.categories,core.parseLabel);
+    const client=globalThis.GradeFlowConfigStore.client(location.href,courseId),limit=30,results=[];let failures=0;
+    recommendationStatus.textContent="Comprobando las categorías de evaluación reconocidas…";recommendationResults.replaceChildren();
+    for(const category of targets.slice(0,limit)){
+      if(token!==inventoryToken||!curriculumDialog.open)return;
+      try{results.push({category,...await client.readCategoryRecommendation(category)});}
+      catch{results.push({category,status:"unknown",reasons:["No se pudo leer la configuración nativa"]});if(++failures>=3)break;}
+    }
+    if(token!==inventoryToken||!curriculumDialog.open)return;
+    const fresh=await client.readCategories();
+    if(token!==inventoryToken||!curriculumDialog.open)return;
+    if(globalThis.GradeFlowCategoryCreation.fingerprint(fresh.categories)!==globalThis.GradeFlowCategoryCreation.fingerprint(data.categories))throw Error("La estructura ha cambiado durante la comprobación.");
+    const issues=results.filter(r=>r.status!=="ok"),remaining=Math.max(0,targets.length-results.length),attention=issues.length>0||remaining>0;
+    showRecommendationAttention(attention);
+    recommendationStatus.textContent=attention?"Hay ajustes diferentes de la recomendación o sin verificar. La ponderación oficial puede no coincidir con el modelo; revisa Moodle.":"Los ajustes reconocidos coinciden con la recomendación. Las ponderaciones concretas no se han verificado.";
+    recommendationResults.replaceChildren();
+    for(const r of issues)recommendationResults.append(create("p","",r.category.title+": "+r.reasons.join("; ")+"."));
+    if(remaining)recommendationResults.append(create("p","",remaining+" categorías no comprobadas; revisa la configuración nativa."));
+    recommendationResults.append(create("p","","Recomendación: media ponderada de calificaciones, mínimo 0, máximo 10 y aprobado 5 en el curso y las categorías que agrupan instrumentos. Revisa también pesos, fórmulas, exclusiones y categorías no reconocidas; no se modifican automáticamente."));
+  }
   async function loadNativeInventory(){
     const token=++inventoryToken;nativeData=null;adaptationChoices=Object.create(null);adaptationSignature="";inventoryRefresh.disabled=true;inventoryResults.replaceChildren();renderAdaptation(curriculum.parse(curriculumInput.value));inventoryStatus.textContent="Leyendo configuración del libro de calificaciones…";
     try{
@@ -533,8 +565,9 @@
       for(const c of hierarchy){
         const tr=create("tr");tr.append(create("td","",c.title),create("td","","Categoría "+c.id),create("td","",c.totalId?"Total "+c.totalId:"Total no verificado"));technical.append(tr);
       }
-      details.append(technical,create("p","","Los totales nativos, agregaciones y pesos aún no están verificados."));inventoryResults.append(list,details);renderAdaptation(curriculum.parse(curriculumInput.value));
-    }catch(e){if(token===inventoryToken){inventoryStatus.textContent="No se ha podido verificar el inventario: "+String(e.message||"respuesta no reconocida")+". Abre la configuración nativa de Moodle para revisar la estructura.";renderAdaptation(curriculum.parse(curriculumInput.value));}}
+      details.append(technical,create("p","","Los totales nativos y pesos aún no están verificados."));inventoryResults.append(list,details);renderAdaptation(curriculum.parse(curriculumInput.value));
+      checkGradebookRecommendation(data,token).catch(()=>{if(token===inventoryToken&&curriculumDialog.open){recommendationStatus.textContent="No se ha podido comprobar la recomendación. Revisa la configuración nativa.";showRecommendationAttention(true);}});
+    }catch(e){if(token===inventoryToken){inventoryStatus.textContent="No se ha podido verificar el inventario: "+String(e.message||"respuesta no reconocida")+". Abre la configuración nativa de Moodle para revisar la estructura.";recommendationStatus.textContent="No se ha podido comprobar la recomendación. Revisa la configuración nativa.";recommendationResults.replaceChildren();showRecommendationAttention(true);renderAdaptation(curriculum.parse(curriculumInput.value));}}
     finally{if(token===inventoryToken)inventoryRefresh.disabled=false;}
   }
   inventoryRefresh.addEventListener("click",loadNativeInventory);
@@ -596,6 +629,7 @@
       // Refresh the operational snapshot on entry; writes still use optimistic verification.
       configSnapshotPromise=null;
       setEditorMode(true);renderBindings();selectConfigTab(activeConfigTab);showCurriculum();
+      if(!nativeData&&!inventoryRefresh.disabled)loadNativeInventory();
     }catch(e){if(token===modelOpenToken){modelState.textContent="No se ha podido leer la configuración de Moodle. Cierra y vuelve a abrir.";curriculumSave.disabled=true;}}
   }
   curriculumButton.addEventListener("click",()=>openCurriculum());
@@ -1368,12 +1402,15 @@
   const configIndicator=makeButton("⚙","btn btn-outline-secondary gf-settings-button");
   const configDot=create("span","gf-settings-dot");configDot.hidden=true;configDot.setAttribute("aria-hidden","true");configIndicator.append(configDot);
   configIndicator.title="Configuración de GradeFlow";configIndicator.setAttribute("aria-label",configIndicator.title);
-  let settingsAttention=false;
-  function setSettingsAttention(required){
-    settingsAttention=required;configDot.hidden=!required;
-    configIndicator.title="Configuración de GradeFlow"+(required?" — requiere revisión":"");
+  let settingsAttention=false,recommendationAttention=false;
+  function refreshSettingsIndicator(){
+    configDot.hidden=!settingsAttention&&!recommendationAttention;
+    configDot.classList.toggle("gf-settings-dot-warning",!settingsAttention&&recommendationAttention);
+    configIndicator.title="Configuración de GradeFlow"+(settingsAttention?" — requiere revisión":recommendationAttention?" — recomendación por revisar":"");
     configIndicator.setAttribute("aria-label",configIndicator.title);
   }
+  function setSettingsAttention(required){settingsAttention=required;refreshSettingsIndicator();}
+  function setRecommendationAttention(required){recommendationAttention=required;refreshSettingsIndicator();}
   function finalizedVisibleCodes(model){
     const grid=raLogicalGrid(),done=new Set();if(!grid)return done;
     const controls=evaluationColumns(grid,model.rows);
@@ -1444,7 +1481,7 @@
     finally{configBusy=false;configCheck.disabled=false;}
   }
   function openConfig(){if(!active||!curriculumKey||configDialog.open)return;appearance.open=false;configDialog.showModal();checkConfig();}
-  configButton.addEventListener("click",openConfig);configIndicator.addEventListener("click",()=>{appearance.open=false;openCurriculum(settingsAttention?"Moodle":"General");});
+  configButton.addEventListener("click",openConfig);configIndicator.addEventListener("click",()=>{appearance.open=false;openCurriculum(settingsAttention||recommendationAttention?"Moodle":"General");});
   configCheck.addEventListener("click",()=>checkConfig());
   configUpgrade.addEventListener("click",()=>checkConfig("upgrade"));
   const backupButton=makeButton("Copias JSON");
