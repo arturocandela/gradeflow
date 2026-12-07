@@ -18,7 +18,7 @@ function compare(rows,saved){
  for(const [k,r] of incoming){
   const old=current.get(k);
   if(!old)changes.push({kind:"added",incoming:r,current:null});
-  else if(old.sa!==r.sa||old.weight!==r.weight)changes.push({kind:"changed",incoming:r,current:old});
+  else if(old.sa!==r.sa||old.weight!==r.weight||!!old.fundamental!==!!r.fundamental)changes.push({kind:"changed",incoming:r,current:old});
  }
  for(const [k,r] of current)if(!incoming.has(k))changes.push({kind:"removed",incoming:null,current:r});
  return {configured:!!saved,changes,equal:!!saved&&changes.length===0};

@@ -55,16 +55,20 @@ function extract(matrix,merges,validate){
   const rows=[],categories=new Map(),notes=[];
   const max=Math.max(1,...Array.from(matrix.keys(),k=>Number(k.split(":")[1])));
   for(let c=2;c<=max;c++){
-    const merged=merges.find(m=>m.start<=c&&c<=m.end);
+    const merged=merges.find(m=>(m.row||1)===1&&m.start<=c&&c<=m.end);
     const title=at(1,merged?merged.start:c),sa=/^SA\s*(\d+)(?=$|[\s.:-])/i.exec(title);
     if(sa)categories.set("SA"+Number(sa[1]),title);
-    const instrument=at(3,c).trim(), ra=at(4,c).trim(), weight=at(5,c).trim();
-    if(!instrument&&!ra&&!weight)continue;
+    const itemMerge=merges.find(m=>m.row===3&&m.start<=c&&c<=m.end);
+    const fundamentalMerge=merges.find(m=>m.row===7&&m.start<=c&&c<=m.end);
+    const instrument=at(3,itemMerge?itemMerge.start:c).trim(), ra=at(4,c).trim(), weight=at(5,c).trim();
+    const fundamental=at(7,fundamentalMerge?fundamentalMerge.start:c).trim().toUpperCase();
+    if(fundamental&&!/^(SI|SÍ|NO)$/.test(fundamental))fail("Columna "+c+": marca fundamental no reconocida.");
+    if(!instrument&&!ra&&!weight){if(fundamental)fail("Columna "+c+": marca fundamental sin relación.");continue;}
     if(!sa||!instrument||! /^(?:RA\s*)?[1-9]\d{0,2}$/i.test(ra)||! /^\d+(?:\.\d+)?$/.test(weight))fail("Columna "+c+": relación o peso no inequívoco.");
     const value=Number(weight)*10000;
     if(Math.abs(value-Math.round(value))>1e-6)fail("Columna "+c+": precisión de peso no admitida.");
-    if(value===0){notes.push("Columna "+c+": peso cero excluido del modelo numérico.");continue;}
-    rows.push({sa:"SA"+Number(sa[1]),ra:"RA"+Number(ra.replace(/^RA\s*/i,"")),instrument,weight:Math.round(value)});
+    if(value===0)notes.push("Columna "+c+": relación de peso cero conservada.");
+    rows.push({sa:"SA"+Number(sa[1]),ra:"RA"+Number(ra.replace(/^RA\s*/i,"")),instrument,weight:Math.round(value),...(fundamental==="SI"||fundamental==="SÍ"?{fundamental:true}:{})});
   }
   const checked=validate(rows);
   return {rows:checked.rows,errors:checked.errors,categories:[...categories].map(([code,title])=>({code,title})),notes};
@@ -82,7 +86,7 @@ async function read(buffer,validate){
   const sharedText=await get("xl/sharedStrings.xml"),shared=sharedText?all(xml(sharedText),"si"):[];
   const matrix=new Map(),merges=[];
   for(const row of all(sheet,"row")){
-    const r=Number(row.getAttribute("r"));if(![1,3,4,5].includes(r))continue;
+    const r=Number(row.getAttribute("r"));if(![1,3,4,5,7].includes(r))continue;
     for(const cell of all(row,"c")){
       const m=/^([A-Z]{1,3})(\d+)$/.exec(cell.getAttribute("r")||"");if(!m||Number(m[2])!==r)fail("Referencia de celda inválida.");
       const c=col(m[1]);if(c>512)fail("Demasiadas columnas.");
@@ -95,8 +99,8 @@ async function read(buffer,validate){
     }
   }
   for(const m of all(sheet,"mergeCell")){
-    const a=/^([A-Z]{1,3})1:([A-Z]{1,3})1$/.exec(m.getAttribute("ref")||"");
-    if(a)merges.push({start:col(a[1]),end:col(a[2])});
+    const a=/^([A-Z]{1,3})(1|3|7):([A-Z]{1,3})\2$/.exec(m.getAttribute("ref")||"");
+    if(a)merges.push({row:Number(a[2]),start:col(a[1]),end:col(a[3])});
   }
   return extract(matrix,merges,validate);
 }

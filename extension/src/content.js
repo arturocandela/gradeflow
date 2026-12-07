@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.18";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.19";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -130,18 +130,18 @@
   curriculumButton.disabled=!curriculumKey;
   const curriculumDialog=create("dialog","gf-curriculum-dialog");
   const curriculumTitle=create("h2","","Configuración de GradeFlow");
-  const curriculumHelp=create("p","","Modelo curricular del curso. Cada relación asigna un peso absoluto de un instrumento a un RA. La suma debe ser 100%.");
+  const curriculumHelp=create("p","","Modelo curricular del curso. Cada relación asigna un peso absoluto de un instrumento a un RA. La suma debe ser 100%. Marca las relaciones fundamentales; se admite peso cero.");
   const curriculumInput=create("textarea","form-control");
   curriculumInput.rows=12;curriculumInput.maxLength=16000;
   curriculumInput.setAttribute("aria-label","Relaciones SA, RA, instrumento y peso");
-  curriculumInput.placeholder="SA1;RA2;PO-Q.1.1.x;60\nSA1;RA2;AA-Q.1.2.x;40";
+  curriculumInput.placeholder="SA1;RA2;PO-Q.1.1.x;60;SI\nSA1;RA2;AA-Q.1.2.x;40;NO";
   const editorToolbar=create("div","gf-editor-toolbar");
   const addInstrument=makeButton("Añadir instrumento");
   const textMode=makeButton("Edición avanzada de texto");
   const editorTable=create("table","gf-editor-table");
   const editorHead=create("thead"), editorBody=create("tbody");
   const editorHeader=create("tr");
-  for(const name of ["SA","RA","Instrumento","Peso (%)",""]) {
+  for(const name of ["SA","RA","Instrumento","Peso (%)","Fundamental",""]) {
     const th=create("th","",name);th.scope="col";editorHeader.append(th);
   }
   editorHead.append(editorHeader);editorTable.append(editorHead,editorBody);
@@ -185,6 +185,9 @@
       importReview.replaceChildren(create("h3","","Resultado de la importación"),create("p","",data.rows.length+" relaciones · "+new Set(data.rows.map(r=>r.ra)).size+" RA · "+total+"% del módulo."));
       importReview.append(create("p","","Solo se importa el modelo curricular. Moodle permanece intacto."),modelComparison(data.rows,current));
       for(const error of data.errors)importReview.append(create("p","gf-import-error",error));
+      const fundamentals=data.rows.filter(r=>r.fundamental).length;
+      if(fundamentals)importReview.append(create("p","",fundamentals+" relaciones fundamentales importadas; revísalas en el modelo."));
+      for(const note of data.notes)importReview.append(create("p","",note));
       const proposals=create("div","gf-import-proposals");
       const progress=create("p","gf-import-progress");progress.setAttribute("role","status");
       const native=Array.from(table.querySelectorAll("th.category")).map(cell=>({cell,title:headerLabel(cell)}));
@@ -273,7 +276,7 @@
   });
   editorToolbar.append(importButton,addInstrument,textMode,importFile);
   let graphical=true;
-  const editorRows=()=>Array.from(editorBody.rows).filter(row=>!row.classList.contains("gf-model-group")).map(row=>Array.from(row.querySelectorAll("input")).map(input=>input.value));
+  const editorRows=()=>Array.from(editorBody.rows).filter(row=>!row.classList.contains("gf-model-group")).map(row=>Array.from(row.querySelectorAll("input")).map(input=>input.type==="checkbox"?(input.checked?"SI":"NO"):input.value));
   function syncEditorText(){curriculumInput.value=editorRows().map(r=>r.join(";")).join("\n");}
   function editorChanged(){syncEditorText();showCurriculum();}
   function appendEditorRow(values=["","","",""]){
@@ -287,6 +290,7 @@
       input.addEventListener("input",editorChanged);
       td.append(input);row.append(td);
     });
+    const fundamentalCell=create("td"),fundamental=create("input");fundamental.type="checkbox";fundamental.checked=values[4]==="SI";fundamental.setAttribute("aria-label","Fundamental");fundamental.addEventListener("change",editorChanged);fundamentalCell.append(fundamental);row.append(fundamentalCell);
     const td=create("td"), remove=makeButton("×","gf-remove-instrument");
     remove.setAttribute("aria-label","Eliminar instrumento");
     remove.addEventListener("click",()=>{row.remove();editorChanged();groupEditor();});
@@ -296,13 +300,13 @@
   function loadEditorText(){
     editorBody.replaceChildren();
     const lines=curriculumInput.value.trim().split(/\r?\n/).filter(l=>l.trim());
-    if(lines.length>200 || lines.some(l=>l.split(";").length!==4))return false;
+    if(lines.length>200 || lines.some(l=>![4,5].includes(l.split(";").length)))return false;
     for(const line of lines)appendEditorRow(line.split(";").map(v=>v.trim()));
     if(!lines.length)appendEditorRow();
     return true;
   }
   function setEditorMode(graph){
-    if(graph&&!loadEditorText()){curriculumSummary.textContent="Revisa el formato: cuatro campos por línea y un máximo de 200 filas.";return;}
+    if(graph&&!loadEditorText()){curriculumSummary.textContent="Revisa el formato: cuatro campos y un indicador fundamental opcional por línea y un máximo de 200 filas.";return;}
     if(!graph&&graphical)syncEditorText();
     graphical=graph;editorWrap.hidden=!graph;addInstrument.hidden=!graph;
     curriculumInput.hidden=graph;textMode.textContent=graph?"Edición de texto":"Editor gráfico";
@@ -415,7 +419,7 @@
     const index={ra:1,sa:0,instrument:2}[mode],groups=new Map();
     for(const row of rows){const inputs=[...row.querySelectorAll("input")],key=inputs[index]?.value.trim()||"Sin asignar";if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
     for(const [key,members] of [...groups].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true}))){
-      const head=create("tr","gf-model-group"),cell=create("td");cell.colSpan=5;
+      const head=create("tr","gf-model-group"),cell=create("td");cell.colSpan=6;
       const weight=members.reduce((n,r)=>{const v=Number(r.querySelectorAll("input")[3]?.value.replace(",","."));return n+(Number.isFinite(v)?v:0);},0);
       const id=mode+"|"+key,expanded=openedGroups.has(id)||key==="Sin asignar";
       const toggle=makeButton((expanded?"− ":"+ ")+key+" · "+members.length+" relaciones · "+Number(weight.toFixed(2))+"%","gf-model-toggle");
@@ -648,7 +652,7 @@
     try{
       const current=await readCurrentModel();
       if((current?curriculum.serialize(current.rows):"")!==savedModelText||canonicalBindings(current?.bindings)!==savedBindingText)throw Error("El modelo de Moodle ha cambiado. Cierra y vuelve a abrir antes de guardar.");
-      await courseConfigSet({[curriculumKey]:{version:3,rows:result.rows,bindings:next}});
+      await courseConfigSet({[curriculumKey]:{version:4,rows:result.rows,bindings:next}});
       pendingImportBindings=null;storedModel=result;savedBindings=next;savedModelText=curriculum.serialize(result.rows);savedBindingText=canonicalBindings(next);
       if(!importReview.hidden&&importReview.textContent.startsWith("Borrador importado."))importReview.replaceChildren(create("p","","Modelo y vínculos guardados en Moodle."));
       renderBindings();if(!raDialog.hidden)renderRA();
@@ -792,7 +796,7 @@
       const grid=raLogicalGrid();
       if(!grid){raNotice.textContent="La estructura de este informe no permite alinear las columnas con seguridad.";return;}
       const candidates=gradeItemCandidates().filter(c=>nativeReadable(c.cell));
-      const links=curriculum.bindings(model.rows,candidates,saved?.version===3?saved.bindings:{});
+      const links=curriculum.bindings(model.rows,candidates,[3,4].includes(saved?.version)?saved.bindings:{});
       const linked=new Map();
       for(const b of links){
         if(!b.available||links.filter(x=>x.id===b.id).length!==1)continue;
@@ -846,10 +850,11 @@
           const td=create("td","gf-ra-cell"+(raExpanded.has(ra.ra)?" gf-ra-expanded":""));paint(td,ra.ra);
           const raRows=model.rows.filter(r=>r.ra===ra.ra);
           const assessed=globalThis.GradeFlowEvaluation.assessedSummary(raRows,states,values);
+          const fundamentalState=globalThis.GradeFlowEvaluation.fundamentalStatus(raRows,states,values);
           // Display available RA grades for consultation, independently of finalization.
           const visibleMark=ra.estimate!==null?ra.estimate:ra.known?ra.weighted/ra.known:null;
           if(visibleMark!==null){
-            const mark=create("strong","gf-ra-estimate "+(visibleMark<5?"gf-ra-fail":"gf-ra-pass"),visibleMark.toFixed(2).replace(".",","));
+            const mark=create("strong","gf-ra-estimate "+(visibleMark<5||fundamentalState==="failed"?"gf-ra-fail":"gf-ra-pass"),visibleMark.toFixed(2).replace(".",","));
             mark.title="Media de las notas disponibles; solo los instrumentos finalizados cuentan para la nota del módulo."+ (ra.known<ra.weight?" RA con calificaciones incompletas.":"");
             td.append(mark);
           }else td.append(create("strong","gf-ra-estimate gf-ra-unknown","—"));
@@ -857,8 +862,8 @@
           const raTotal=raProgress.done+raProgress.pending+raProgress.unknown;
           const state=raProgress.done===raTotal&&raTotal>0?"done":raProgress.unknown===raTotal?"unknown":"pending";
           const raIssues=issues.filter(i=>i.ras.includes(ra.ra));
-          const stateLabel=raIssues.length?"Revisar configuración":assessed.missing?"Sin nota comparable":state==="done"?"Evaluado":state==="pending"?"Evaluación pendiente":"Sin estado registrado";
-          const stateNode=create("small","gf-ra-eval gf-ra-eval-"+(assessed.missing||raIssues.length?"pending":state),stateLabel);
+          const stateLabel=raIssues.length?"Revisar configuración":fundamentalState==="failed"?"Suspenso por fundamental":fundamentalState==="missing"||assessed.missing?"Sin nota comparable":fundamentalState==="pending"?"Fundamental pendiente":state==="done"?(visibleMark===null?"Sin nota comparable":visibleMark<5?"Suspenso":"Aprobado"):state==="pending"?"Evaluación pendiente":"Sin estado registrado";
+          const stateNode=create("small","gf-ra-eval gf-ra-eval-"+(fundamentalState==="failed"?"failed":assessed.missing||raIssues.length?"pending":state),stateLabel);
           stateNode.title="Peso evaluado en este RA: "+(raProgress.done/100)+"% del módulo; pendiente "+(raProgress.pending/100)+"%; sin estado "+(raProgress.unknown/100)+"%.";
           if(raIssues.length){stateNode.replaceChildren(reviewConfigLink());stateNode.title="Las notas visibles son parciales.";}
           td.append(stateNode);
@@ -892,7 +897,7 @@
         const raw=mark.raw,rounded=mark.rounded;
         const provisional=create("td","gf-ra-provisional");
         const number=create("strong",rounded===null?"gf-ra-unknown":rounded<5?"gf-ra-fail":"gf-ra-pass",rounded===null?"—":String(rounded));
-        const final=segments.assessed===10000&&rounded!==null;
+        const final=segments.assessed===10000&&rounded!==null&&model.rows.every(r=>states[r.instrument]==="done")&&globalThis.GradeFlowEvaluation.fundamentalStatus(model.rows,states,values)!=="missing";
         provisional.append(number,create("small","gf-ra-eval gf-ra-eval-unknown",final?"Final calculada":rounded===null?"No calculable":"Orientativa"));
         provisional.title=assessedTotal.missing?"Hay instrumentos finalizados sin nota comparable ("+pct(assessedTotal.missing)+").":raw===null?"No hay instrumentos finalizados con nota comparable.":"Media ponderada de instrumentos finalizados: "+raw.toFixed(4).replace(".",",")+"; peso "+pct(assessedTotal.weight)+". Entre 4 y menos de 5 se trunca; en los demás casos se redondea. No es una nota oficial de Moodle.";
         if(blockingLinks.length&&rounded===null){provisional.lastElementChild.replaceChildren(reviewConfigLink());provisional.title="No se puede calcular la nota con los instrumentos finalizados.";}

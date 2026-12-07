@@ -6,6 +6,18 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.5.19] - 2026-12-07
+
+### Added
+
+- Las relaciones instrumento–RA admiten una marca fundamental y peso cero; el editor, la importación Excel y la vista RA conservan y muestran ambas decisiones. Una fundamental evaluada y suspensa muestra «Suspenso por fundamental» sin sustituir la media; si falta su nota se indica, y si está pendiente no se bloquea por suspenso.
+- Migración explícita de GF-CONFIG a revisión 2 y modelo curricular 4 para proteger los nuevos datos frente a versiones anteriores. Se siguen leyendo configuraciones anteriores sin alterar Moodle hasta guardar o actualizar.
+
+### Fixed
+
+- El importador reconoce instrumentos combinados en varias columnas y conserva relaciones con RA de peso cero; rechaza marcas fundamentales no reconocidas.
+
+
 ### Added
 
 - Investigación local de fórmulas nativas y plantillas con instrumentos fundamentales y compartidos entre RA, con pruebas sintéticas de notas ausentes y cero. No modifica la extensión.

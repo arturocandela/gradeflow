@@ -1,0 +1,19 @@
+<?php
+// Fresh lab-only RA fixture. The course was just prepared by seed-categories.sh.
+define('CLI_SCRIPT',true);require('/var/www/html/config.php');require_once($CFG->libdir.'/gradelib.php');
+if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new RuntimeException('Fuera del laboratorio');
+$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new RuntimeException('Sufijo inválido');$course=$DB->get_record('course',['shortname'=>'GF-CREATE-EMPTY'.$s],'*',MUST_EXIST);if($DB->record_exists('grade_categories',['courseid'=>$course->id,'fullname'=>'GradeFlow']))throw new RuntimeException('Fixture utilizada');
+$admin=get_admin();\core\session\manager::set_user($admin);
+$category=new grade_category(['courseid'=>$course->id,'fullname'=>'AP-Q.1.2.x - Prueba'],false);$category->insert();$total=$category->get_grade_item();
+$activity=new grade_item(['courseid'=>$course->id,'categoryid'=>$category->id,'itemtype'=>'manual','itemname'=>'Actividad sintética','gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);$activity->insert('gradeflow-lab');
+$category2=new grade_category(['courseid'=>$course->id,'fullname'=>'AA-Q.1.1.x - Prueba'],false);$category2->insert();$total2=$category2->get_grade_item();
+$activity2=new grade_item(['courseid'=>$course->id,'categoryid'=>$category2->id,'itemtype'=>'manual','itemname'=>'Actividad segunda sintética','gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);$activity2->insert('gradeflow-lab');
+$container=new grade_category(['courseid'=>$course->id,'fullname'=>'GradeFlow'],false);$container->insert();
+$scale=new grade_scale(['courseid'=>$course->id,'userid'=>$admin->id,'name'=>'No hecho / Hecho','scale'=>'No hecho,Hecho','description'=>'Escala sintética','descriptionformat'=>1],false);$scale->insert();
+$control=new grade_item(['courseid'=>$course->id,'categoryid'=>$container->id,'itemtype'=>'manual','itemname'=>'GF-AP-Q.1.2.x','gradetype'=>GRADE_TYPE_SCALE,'scaleid'=>$scale->id],false);$control->insert('gradeflow-lab');
+$control2=new grade_item(['courseid'=>$course->id,'categoryid'=>$container->id,'itemtype'=>'manual','itemname'=>'GF-AA-Q.1.1.x','gradetype'=>GRADE_TYPE_SCALE,'scaleid'=>$scale->id],false);$control2->insert('gradeflow-lab');
+$cfg=['schema'=>1,'curriculum'=>['version'=>4,'rows'=>[['sa'=>'SA1','ra'=>'RA1','instrument'=>'AP-Q.1.2.x','weight'=>5000,'fundamental'=>true],['sa'=>'SA1','ra'=>'RA1','instrument'=>'AA-Q.1.1.x','weight'=>5000]],'bindings'=>['AP-Q.1.2.x'=>(string)$total->id,'AA-Q.1.1.x'=>(string)$total2->id]],'evaluation'=>['assumeScale010'=>true,'capFailedRA'=>false],'appearance'=>[],'metadata'=>['revision'=>2,'createdWith'=>'0.5.19','updatedWith'=>'0.5.19','updatedAt'=>'2026-12-07T00:00:00.000Z']];
+$config=new grade_item(['courseid'=>$course->id,'categoryid'=>$container->id,'itemtype'=>'manual','itemname'=>'GF-CONFIG','gradetype'=>GRADE_TYPE_TEXT,'iteminfo'=>json_encode($cfg)],false);$config->insert('gradeflow-lab');
+$instance=$DB->get_record('enrol',['courseid'=>$course->id,'enrol'=>'manual'],'*',MUST_EXIST);$role=$DB->get_record('role',['shortname'=>'student'],'*',MUST_EXIST);
+foreach([['gfraceroficticio',0,2],['gfravacioficticio',null,2],['gfrapendienteficticio',5,1],['gfvinculosalumno',7,2],['gfvacioalumno02',4,2]] as [$username,$mark,$state]){$u=$DB->get_record('user',['username'=>$username],'*',MUST_EXIST);if(!is_enrolled(context_course::instance($course->id),$u->id))enrol_get_plugin('manual')->enrol_user($instance,$u->id,$role->id);if($mark!==null)$activity->update_final_grade($u->id,$mark,'gradeflow-lab');$control->update_final_grade($u->id,$state,'gradeflow-lab');$activity2->update_final_grade($u->id,8,'gradeflow-lab');$control2->update_final_grade($u->id,2,'gradeflow-lab');}
+grade_regrade_final_grades($course->id);echo "Fixture de fundamentales preparada.\n";

@@ -1,0 +1,20 @@
+// Imports curricular metadata into an unsaved draft in a dedicated local course.
+const {chromium}=require('playwright');const assert=require('node:assert/strict');const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
+if(!process.env.GRADEFLOW_CHROMIUM)throw Error('Indica GRADEFLOW_CHROMIUM.');const suffix=process.env.GRADEFLOW_FIXTURE_SUFFIX||'';if(!/^[1-9]\d{0,2}$/.test(suffix))throw Error('Sufijo inválido.');
+(async()=>{const profile=fs.mkdtempSync(path.join(os.tmpdir(),'gradeflow-import-'));let context;try{
+ const ext=path.join(__dirname,'build','extension');context=await chromium.launchPersistentContext(profile,{executablePath:process.env.GRADEFLOW_CHROMIUM,headless:true,serviceWorkers:'block',args:[`--disable-extensions-except=${ext}`,`--load-extension=${ext}`,'--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']});
+ await context.route('**/*',r=>{const u=new URL(r.request().url());return u.origin==='http://localhost:8282'||['data:','blob:','chrome-extension:'].includes(u.protocol)?r.continue():r.abort('blockedbyclient');});
+ const page=await context.newPage();page.setDefaultTimeout(20000);page.on('dialog',d=>d.accept());await page.goto('http://localhost:8282/login/index.php');await page.locator('#username').fill('gfeditpartial'+suffix);await page.locator('#password').fill('LocalGradeFlow!2026');await page.locator('#loginbtn').click();
+ const id=await page.evaluate(async s=>{const r=await fetch('/course/search.php?search=GF-CREATE-PARTIAL'+s),d=new DOMParser().parseFromString(await r.text(),'text/html');const ids=[...new Set([...d.querySelectorAll('a[href*="/course/view.php?id="]')].filter(a=>a.textContent.includes('GradeFlow creación parcial '+s)).map(a=>new URL(a.href).searchParams.get('id')))];if(ids.length!==1)throw Error('Curso no único');return ids[0];},suffix);
+ for(const [book,expected,count,zeros] of [['quadern_professor_106_Sistemes_de_gesti_empresarial.xlsx','16 relaciones · 5 RA · 100%',6,0],['quadern_professor_327_Programaci.xlsx','36 relaciones · 9 RA · 100%',0,3]]){
+  const file=path.join(__dirname,'local',book);if(!fs.existsSync(file))throw Error('Falta el libro de referencia.');
+  await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);const skip=page.getByRole('button',{name:'Skip tour'});try{await skip.waitFor({state:'visible',timeout:4000});await skip.click();}catch(e){if(!String(e).includes('Timeout'))throw e;}
+  await page.getByRole('button',{name:'Activar GradeFlow'}).click();await page.getByRole('button',{name:'Configuración de GradeFlow'}).click();await page.getByRole('tab',{name:'Modelo RA'}).click();await page.locator('dialog[open] input[type=file][accept=".xlsx"]').setInputFiles(file);
+  const review=page.locator('.gf-import-review');await review.getByText('Resultado de la importación').waitFor();assert.ok((await review.innerText()).includes(expected));if(count)assert.ok((await review.innerText()).includes('6 relaciones fundamentales importadas'));
+  const choices=review.locator('.gf-import-proposals select');for(let i=0;i<await choices.count();i++)await choices.nth(i).selectOption('keep');await review.getByRole('button',{name:'Cargar modelo curricular'}).click();await page.getByText('Borrador importado.',{exact:false}).waitFor();
+  assert.equal(await page.locator('.gf-editor-table input[aria-label="Fundamental"]:checked').count(),count);
+  const zeroCount=await page.locator('.gf-editor-table input[aria-label="Peso porcentual"]').evaluateAll(es=>es.filter(e=>Number(e.value.replace(',','.'))===0).length);assert.equal(zeroCount,zeros);
+  await page.getByRole('button',{name:'Edición de texto'}).click();await page.getByRole('button',{name:'Editor gráfico'}).click();assert.equal(await page.locator('.gf-editor-table input[aria-label="Fundamental"]:checked').count(),count);
+  console.log(book+': borrador revisado; fundamentales '+count+', relaciones con peso cero '+zeros+'.');
+ }
+}finally{if(context)await context.close();fs.rmSync(profile,{recursive:true,force:true});}})().catch(e=>{console.error(e.message);process.exitCode=1;});

@@ -405,3 +405,10 @@ Con el laboratorio activo, el Excel de referencia en `dev/local/`, Playwright di
 ## Fórmulas nativas y auditoría de plantillas
 
 `dev/audit-workbook-import.cjs` lee solo metadatos curriculares con el importador de la extensión y omite libros ausentes. Para fórmulas, copiar `dev/check-native-formulas.php` al contenedor del laboratorio como hacen los scripts de seed y ejecutarlo con `GRADEFLOW_FIXTURE_SUFFIX=N` bajo `www-data`. Crea un curso sintético nuevo `GF-FORMULA-N`, ítems, escala y notas de prueba; no repetir sufijo. La prueba valida casos de fundamental, estados, cero/ausencia y división por cero; no usa interfaz docente ni cubre todas las reglas. Véase `docs/native-formula-research.md`. No utilizar en producción.
+
+
+## Fundamentales y relaciones compartidas 0.5.19
+
+Pruebas unitarias: marcas válidas e inválidas, SI por relación, instrumento combinado, peso cero, migración de GF-CONFIG 3/revisión 1 a 4/revisión 2, cero real, ausencia, fundamental aprobada, suspensa y pendiente, media aprobada con fundamental suspensa y media suspensa con fundamental aprobada. Para navegador local, preparar `GRADEFLOW_FIXTURE_SUFFIX=N ./dev/seed-categories.sh`, copiar `dev/seed-fundamental.php` al contenedor web y ejecutarlo como `www-data` con el mismo sufijo; crea en el curso vacío nuevo categorías, configuración, escala, controles y notas sintéticas. Ejecutar `GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-fundamental-ra.cjs` y `dev/check-fundamental-save.cjs` con `NODE_PATH` y `GRADEFLOW_CHROMIUM`. El segundo modifica y restaura la marca en la fixture; no repetir simultáneamente con otras pruebas sobre ese curso.
+
+`dev/check-fundamental-import.cjs` con un curso parcial sintético docente y las dos plantillas locales comprueba seis marcas en Sistemas y tres relaciones de peso cero en Programación en borrador, sin guardar. En esta iteración ambos controles y la vista RA pasaron en Chromium local; una prueba antigua sobre GF-VINCULOS no era aplicable al modelo existente de ese curso. No se han probado escrituras o fórmulas en Aules ni se ha implementado reimportación.

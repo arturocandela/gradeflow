@@ -102,3 +102,10 @@ La creación puede causar recálculos nativos en categorías existentes, incluso
 ## Experimento local de traducción de pesos
 
 Por petición expresa se ha comprobado en cursos sintéticos nuevos una traducción por SA: sumar por instrumento sus pesos de RA de una misma SA, usar esa suma como coeficiente de su total y sumar los instrumentos para obtener el coeficiente de SA. Con todas las notas del modelo de referencia la media ponderada Moodle coincidió con GradeFlow; al faltar solo una parte de una SA no coincide necesariamente por la normalización jerárquica. La configuración de estados de GradeFlow tampoco altera por sí sola el cálculo de Moodle. Véase [informe](weight-translation-lab.md). Es una investigación acotada, no autorización general ni implementación para inferir o escribir pesos en cursos; el invariante vigente de no deducirlos automáticamente sigue aplicándose a la extensión.
+
+
+## Fundamentales y relaciones con peso cero 0.5.19
+
+Una relación explícita instrumento–RA puede marcarse fundamental, independientemente de su peso; las relaciones de peso cero no aportan a medias ni se eliminan por ello. Las marcas son editables y se importan de la fila 7 cuando la etiqueta es inequívoca. Las celdas combinadas de instrumento en la fila 3 representan el mismo código en sus columnas; cada RA y peso se lee explícitamente. No se infiere que una fundamental de un RA también lo sea de otro.
+
+Si la fundamental está finalizada y tiene nota 0–10 inferior a 5, el RA se muestra suspenso por fundamental manteniendo la media numérica. Si está pendiente, se señala pendiente; finalizada sin nota comparable exige revisión. Una fundamental aprobada no altera la media. La regla opcional de límite al módulo por RA suspenso incluye un RA completamente evaluado con fundamental suspensa. Estas estimaciones no modifican el total oficial Moodle. Modelo curricular 4 y revisión GF-CONFIG 2 protegen los nuevos datos; se leen las versiones anteriores y se actualizan únicamente mediante guardado o actualización explícitos.

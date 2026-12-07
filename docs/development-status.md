@@ -2,7 +2,15 @@
 
 Última actualización: 2026-12-07. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.18
+## Estado actual — 0.5.19
+
+- Iteración `feat: support fundamental assessment relations`: fundamental es una propiedad explícita de cada relación instrumento–RA; el peso cero conserva una relación sin contribuir a la media. El editor gráfico y de texto permiten revisarlas y modificarlas sin Excel. La fila 7 de la plantilla se importa y las celdas combinadas de nombres de instrumentos se resuelven por su rango; etiquetas de fundamental no reconocidas se rechazan.
+- Vista RA: fundamental finalizada con nota inferior a 5 produce «Suspenso por fundamental» conservando la media; 5 aprueba la fundamental; una media inferior a 5 sigue siendo suspenso; fundamental pendiente se indica sin suspenderla por ese motivo y fundamental finalizada sin nota comparable se marca como tal. La regla opcional de limitar el módulo por RA suspenso contempla una fundamental suspensa solo si el RA está completamente evaluado. El cálculo oficial de Moodle no cambia.
+- Compatibilidad: GF-CONFIG se lee desde modelo curricular 3/revisión 1 y se normaliza al modelo 4; al guardar explícitamente se escribe revisión 2 para impedir que extensiones antiguas borren los metadatos. No se modifican automáticamente configuraciones anteriores. La reimportación de cambios al modelo guardado sigue aplazada.
+- Verificación: 116 unitarias y sintaxis JS/PHP; Chromium local con un docente de un solo curso comprobó cero suspenso, media 6 con fundamental 4, aprobado, pendiente y ausencia. Guardó, recargó y restauró una marca en GF-CONFIG de una fixture sintética. Con las plantillas suministradas se revisaron sin guardar seis fundamentales en Sistemas y tres relaciones de peso cero en Programación, incluso al alternar editores. No se probó en Aules. Los nuevos archivos de referencia permanecen sin seguimiento.
+- Próxima tarea: estudiar fórmula nativa y la diferencia entre cero y nota ausente, y validar efectos, permisos y agregación antes de plantear sincronización de nota oficial. No se ha implementado escritura de notas ni de fórmulas.
+
+## Historial — 0.5.18
 
 - Iteración `test: investigate native grade formulas`: parada técnica sobre fundamentales, nuevas plantillas y fórmulas nativas; ver [informe](native-formula-research.md). Sistemas incluye seis instrumentos fundamentales en la fila 7; el importador actual los ignora. Programación no incluye fundamentales y su importación falla en la columna 24 por nombre de instrumento combinado y RA de peso cero. Los archivos nuevos proporcionados por el titular permanecen sin seguimiento y no se han añadido al commit.
 - El titular aclara que un RA no puede aprobarse si un instrumento fundamental relacionado no está aprobado. El detalle de la nota que se muestra y de las fundamentales pendientes sigue por decidir. En el libro inspeccionado hay formato condicional que señala fundamentales evaluadas suspensas; la fórmula de media inspeccionada no usa la fila 7.

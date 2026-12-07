@@ -1,7 +1,7 @@
 /* Course configuration transport. Only the dedicated non-numeric manual item is writable. */
 (function(root){
 "use strict";
-const VERSION="0.5.18", REVISION=1;
+const VERSION="0.5.19", REVISION=2;
 const NAME="GF-CONFIG", norm=x=>String(x??"").trim().toLowerCase(), numeric=x=>/^[1-9]\d{0,14}$/.test(String(x??""));
 function encode(model,scale,appearance,curriculum,core,rules){
  const valid=curriculum.validate(model?.rows);
@@ -11,12 +11,12 @@ function encode(model,scale,appearance,curriculum,core,rules){
   if(id!==undefined)bindings[code]=String(id);
  }
  const ids=Object.values(bindings).filter(Boolean);if(new Set(ids).size!==ids.length)throw Error("Vínculos duplicados.");
- return JSON.stringify({schema:1,curriculum:{version:3,rows:valid.rows,bindings},evaluation:{assumeScale010:scale!==false,capFailedRA:rules?.capFailedRA===true},appearance:core.visualPrefs(appearance)});
+ return JSON.stringify({schema:1,curriculum:{version:4,rows:valid.rows,bindings},evaluation:{assumeScale010:scale!==false,capFailedRA:rules?.capFailedRA===true},appearance:core.visualPrefs(appearance)});
 }
 function decode(raw,curriculum,core){
  let parsed;try{parsed=JSON.parse(raw);}catch{throw Error("GF-CONFIG no contiene JSON válido.");}
  if(parsed?.metadata?.revision>REVISION)throw Error("Configuración más reciente que esta extensión. Actualiza GradeFlow.");
- if(parsed?.schema!==1||parsed.curriculum?.version!==3||typeof parsed.evaluation?.assumeScale010!=="boolean")throw Error("Versión de configuración no compatible.");
+ if(parsed?.schema!==1||![3,4].includes(parsed.curriculum?.version)||typeof parsed.evaluation?.assumeScale010!=="boolean")throw Error("Versión de configuración no compatible.");
  if(parsed.evaluation.capFailedRA!==undefined&&typeof parsed.evaluation.capFailedRA!=="boolean")throw Error("Regla de evaluación no válida.");
  return JSON.parse(encode(parsed.curriculum,parsed.evaluation.assumeScale010,parsed.appearance,curriculum,core,parsed.evaluation));
 }
@@ -153,7 +153,7 @@ function inspectConfig(raw,local,curriculum,core){
  const decoded=decode(raw,curriculum,core),parsed=JSON.parse(raw),meta=parsed.metadata;
  if(meta!==undefined&&(!meta||!Number.isInteger(meta.revision)||meta.revision<1||typeof meta.updatedWith!=="string"||typeof meta.updatedAt!=="string"||!Number.isFinite(Date.parse(meta.updatedAt))))throw Error("Metadatos de configuración no válidos.");
  if(meta?.revision>REVISION)throw Error("Configuración creada con una revisión más reciente. Actualiza GradeFlow.");
- const needsUpdate=!meta||meta.revision<REVISION||typeof parsed.evaluation.capFailedRA!=="boolean";
+ const needsUpdate=!meta||meta.revision<REVISION||parsed.curriculum.version<4||typeof parsed.evaluation.capFailedRA!=="boolean";
  let comparison="absent",differences=[];
  if(local?.model!==undefined){
    try{

@@ -53,6 +53,18 @@ function progressSegments(rows,states,values){
  }
  return {assessed,gradedOnly,missing};
 }
+// Fundamental status is per RA relation, independent of its contribution weight.
+function fundamentalStatus(rows,states,values){
+ let failed=false,missing=false,pending=false;
+ for(const r of rows.filter(r=>r.fundamental===true)){
+  if(states[r.instrument]!=="done"){pending=true;continue;}
+  const v=values[r.instrument]||{},text=String(v.text??"").trim();
+  const n=/^\d{1,6}(?:[.,]\d{1,8})?$/.test(text)?Number(text.replace(",",".")):NaN;
+  if(v.min!==0||v.max!==10||!Number.isFinite(n)||n<0||n>10)missing=true;
+  else if(n<5)failed=true;
+ }
+ return failed?"failed":missing?"missing":pending?"pending":"ok";
+}
 // An incomplete or unreadable RA cannot trigger the failed-RA rule.
 function moduleMark(rows,states,values,roundFinal,rules){
  const summary=assessedSummary(rows,states,values),rounded=roundFinal(summary.estimate);
@@ -60,8 +72,8 @@ function moduleMark(rows,states,values,roundFinal,rules){
  for(const ra of new Set(rows.map(r=>r.ra))){
    const members=rows.filter(r=>r.ra===ra);
    if(!members.every(r=>states[r.instrument]==="done"))continue;
-   const result=assessedSummary(members,states,values);
-   if(result.estimate!==null&&result.estimate<5)failed.push(ra);
+   const result=assessedSummary(members,states,values),fundamental=fundamentalStatus(members,states,values);
+   if(fundamental!=="missing"&&result.estimate!==null&&(result.estimate<5||fundamental==="failed"))failed.push(ra);
  }
  const capped=rules?.capFailedRA===true&&rounded!==null&&rounded>4&&failed.length>0;
  return {raw:summary.estimate,rounded:capped?4:rounded,capped,failed};
@@ -77,6 +89,6 @@ function linkIssues(rows,bindings,available){
 function needsLinkAttention(issues,finalized){
  return issues.some(i=>finalized.has(i.code));
 }
-const api=Object.freeze({inspect,readState,progress,assessedSummary,progressSegments,moduleMark,linkIssues,needsLinkAttention});
+const api=Object.freeze({inspect,readState,progress,assessedSummary,progressSegments,fundamentalStatus,moduleMark,linkIssues,needsLinkAttention});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowEvaluation=api;
 })(globalThis);
