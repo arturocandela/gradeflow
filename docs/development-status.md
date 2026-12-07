@@ -1,8 +1,10 @@
 # Estado de desarrollo y relevo entre agentes
 
-Última actualización: 2026-12-06. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
+Última actualización: 2026-12-07. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
 ## Estado actual — 0.5.18
+
+- Plan de continuidad `docs: plan local automatic category creation`: el titular autoriza habilitar la media ponderada en el sitio local y completar el flujo de creación automática. Trabajo pendiente hasta después de la copia de seguridad; no se ha cambiado Moodle en esta iteración. Ver [plan](local-automatic-creation-plan.md).
 
 - Iteración `feat: configure new local grade categories`: manifest, almacén y etiqueta activa 0.5.18; revisión de configuración 1 sin cambios. Toda categoría curricular nueva del plan local, también las de instrumento, se configura con media ponderada, mínimo 0, máximo 10 y aprobado 5. No se asignan pesos a partir del modelo RA.
 - El formulario nativo debe ofrecer y permitir editar esos ajustes; si falta la agregación ponderada no se envía ninguna creación. Se relee y verifica cada categoría nueva y se vuelven a revisar todas al final. Ante un resultado incierto se detiene y debe revisarse Moodle antes de repetir. La creación sigue limitada a localhost y requiere confirmación explícita.
