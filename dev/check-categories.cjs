@@ -25,7 +25,11 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
     page.setDefaultTimeout(20000);
     page.on('dialog', dialog => dialog.accept());
     await page.goto('http://localhost:8282/login/index.php');
-    await page.locator('#username').fill('admin');
+    const teacherMode=process.env.GRADEFLOW_TEACHER_MODE||'';
+    if(teacherMode&&!['vacío','parcial'].includes(teacherMode))throw Error('Modo docente no válido.');
+    const fixtureSuffix=process.env.GRADEFLOW_FIXTURE_SUFFIX||'';
+    if(teacherMode&&!/^[1-9]\d{0,2}$/.test(fixtureSuffix))throw Error('Se requiere un sufijo de docente válido.');
+    await page.locator('#username').fill(teacherMode ? 'gfedit'+(teacherMode==='vacío'?'empty':'partial')+fixtureSuffix : 'admin');
     await page.locator('#password').fill('LocalGradeFlow!2026');
     await page.locator('#loginbtn').click();
     const getCourse = async (shortname, name) => page.evaluate(async ({shortname, name}) => {
@@ -47,34 +51,62 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       ['GF-CREATE-EMPTY'+suffix,'GradeFlow creación vacío'+label,'vacío'],
       ['GF-CREATE-PARTIAL'+suffix,'GradeFlow creación parcial'+label,'parcial']
     ]) {
+      if(teacherMode&&teacherMode!==mode)continue;
       const id=await getCourse(shortname,name),beforePosts=categoryPosts;
+      if(teacherMode){
+        const limits=await page.evaluate(async () => {
+          const admin=await fetch('/admin/search.php',{credentials:'same-origin',redirect:'follow'});
+          return {url:admin.url,status:admin.status,body:(await admin.text()).includes('Administración del sitio')};
+        });
+        assert.ok(!limits.body || !limits.url.includes('/admin/search.php') || limits.status>=400,'El docente ha accedido a administración del sitio.');
+      }
       await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);
       await page.locator('#user-grades').waitFor({timeout:45000});
+      if(teacherMode){
+        const skip=page.getByRole('button',{name:'Skip tour'});
+        try{await skip.waitFor({state:'visible',timeout:4000});await skip.click();}catch(e){if(!String(e).includes('Timeout'))throw e;}
+      }
       const before=mode==='parcial'?await page.locator('#user-grades tr.userrow td.course .gradevalue').innerText():null;
       if(mode==='parcial')assert.match(before.trim(),/^\d+[.,]\d+$/);
       await page.getByRole('button',{name:'Activar GradeFlow'}).click();
       await page.getByRole('button',{name:'Configuración de GradeFlow'}).click();
       await page.getByText('Curso sin modelo guardado').first().waitFor();
       await page.getByRole('tab',{name:'Modelo RA'}).click();
-      await page.getByRole('button',{name:'Edición de texto'}).click();
-      await page.getByRole('textbox',{name:'Relaciones SA, RA, instrumento y peso'}).fill('SA1;RA1;AP.1.1;50\nSA1;RA1;AP.1.2;50');
+      const excel=process.env.GRADEFLOW_TEST_EXCEL==='1';
+      if(excel){
+        if(mode!=='vacío')throw Error('La prueba Excel requiere curso vacío.');
+        await page.locator('dialog[open] input[type=file][accept=".xlsx"]').setInputFiles(path.join(__dirname,'local','quadern_professor_60_Servicis_en_xarxa.xlsx'));
+        const review=page.locator('.gf-import-review');await review.getByText('Resultado de la importación').waitFor();
+        assert.match(await review.innerText(),/15 relaciones · 8 RA · 100%/);
+        const decisions=review.locator('.gf-import-proposals select');for(let i=0;i<await decisions.count();i++)await decisions.nth(i).selectOption('keep');
+        await review.getByRole('button',{name:'Cargar modelo curricular'}).click();await page.getByText('Borrador importado.',{exact:false}).waitFor();
+      }else{
+        await page.getByRole('button',{name:'Edición de texto'}).click();
+        await page.getByRole('textbox',{name:'Relaciones SA, RA, instrumento y peso'}).fill('SA1;RA1;AP.1.1;50\nSA1;RA1;AP.1.2;50');
+      }
       await page.getByRole('tab',{name:'Moodle',exact:true}).click();
       await page.getByRole('tab',{name:'Estructura',exact:true}).click();
       await page.getByText(/categorías encontradas/).waitFor();
       await page.getByRole('tab',{name:'Adaptación',exact:true}).click();
-      const picker=page.getByLabel('Categoría padre de AP.1.2');
+      let code='AP.1.2',picker=page.getByLabel('Categoría padre de AP.1.2');
+      if(excel){
+        const picks=page.locator('select[aria-label^="Categoría padre de "]');
+        let found=false;for(let i=0;i<await picks.count();i++){const p=picks.nth(i);if(await p.locator('option[value^="new:"]').count()){picker=p;code=(await p.getAttribute('aria-label')).replace('Categoría padre de ','');found=true;break;}}
+        if(!found)throw Error('No hay instrumento del Excel con SA nueva verificable.');
+      }
       const options=await picker.locator('option').evaluateAll(ns=>ns.map(n=>({value:n.value,text:n.textContent})));
-      const choice=mode==='vacío'?options.find(o=>o.value==='new:SA1'):options.find(o=>o.text.includes('SA1 - Ejemplo sintético'));
+      const choice=mode==='vacío'?options.find(o=>excel?o.value.startsWith('new:'):o.value==='new:SA1'):options.find(o=>o.text.includes('SA1 - Ejemplo sintético'));
       if(!choice)throw Error('No se encuentra el padre esperado para '+mode);
-      await picker.selectOption(choice.value);await page.getByLabel('Confirmo que falta AP.1.2').check();
+      await picker.selectOption(choice.value);await page.getByLabel('Confirmo que falta '+code).check();
       const text=await page.locator('dialog[open]').innerText();
-      assert.match(text,/Crear AP\.1\.2 dentro de/);
-      if(mode==='vacío')assert.match(text,/Crear SA1 dentro de/);
+      assert.ok(text.includes('Crear '+code+' dentro de'));
+      if(mode==='vacío')assert.ok(text.includes('Crear '+choice.value.slice(4)+' dentro de'));
       const createButton=page.getByRole('button',{name:'Crear categorías seleccionadas (laboratorio)'});
+      if(await createButton.count()===0)throw Error('No aparece el botón: '+(await page.locator('dialog[open]').innerText()));
       assert.equal(await createButton.isDisabled(),true);
       const impact=page.getByLabel('He revisado el impacto y acepto que la nota oficial puede cambiar');
       await impact.check();assert.equal(await createButton.isEnabled(),true);
-      const selection=page.getByLabel('Confirmo que falta AP.1.2');
+      const selection=page.getByLabel('Confirmo que falta '+code);
       await selection.uncheck();assert.equal(await impact.isChecked(),false);assert.equal(await createButton.isDisabled(),true);
       await selection.check();await impact.check();
       await createButton.click();

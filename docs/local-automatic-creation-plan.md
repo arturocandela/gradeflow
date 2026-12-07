@@ -1,6 +1,6 @@
 # Plan de creación automática en el laboratorio local
 
-Fecha: 2026-12-07. Estado: pendiente de ejecución tras la copia de seguridad. Referencia funcional inicial: 0.5.18, commit `c5bc016`. Este documento no supone que las tareas estén implementadas ni probadas.
+Fecha: 2026-12-07. Estado: ejecución parcial; consultar el estado actualizado en `development-status.md`. Referencia funcional inicial: 0.5.18, commit `c5bc016`. Este documento no supone que las tareas estén implementadas ni probadas.
 
 ## Objetivo y alcance
 

@@ -6,6 +6,10 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+### Added
+
+- Pruebas locales de importación y creación de categorías con docentes sintéticos de un solo curso, sin privilegios de administración. La preparación del laboratorio ofrece la agregación ponderada a nivel de sitio; el docente debe solicitarla si no está disponible.
+
 ## [0.5.18] - 2026-12-06
 
 ### Changed
