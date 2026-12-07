@@ -25,7 +25,10 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
     page.setDefaultTimeout(20000);
     page.on('dialog', dialog => dialog.accept());
     await page.goto('http://localhost:8282/login/index.php');
-    await page.locator('#username').fill('admin');
+    const teacher=process.env.GRADEFLOW_TEACHER_MODE==='vacío';
+    const teacherSuffix=process.env.GRADEFLOW_FIXTURE_SUFFIX||'';
+    if(teacher&&!/^[1-9]\d{0,2}$/.test(teacherSuffix))throw Error('Sufijo docente inválido.');
+    await page.locator('#username').fill(teacher?'gfeditempty'+teacherSuffix:'admin');
     await page.locator('#password').fill('LocalGradeFlow!2026');
     await page.locator('#loginbtn').click();
     const getCourse = async (shortname, name) => page.evaluate(async ({shortname, name}) => {
@@ -47,6 +50,7 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
     assert.equal(before.filter(x=>x.trim()==='SA1').length,1);
     assert.equal(before.filter(x=>x.trim()==='AP.1.2').length,0);
     await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);
+    if(teacher){const skip=page.getByRole('button',{name:'Skip tour'});try{await skip.waitFor({state:'visible',timeout:4000});await skip.click();}catch(e){if(!String(e).includes('Timeout'))throw e;}}
     await page.getByRole('button',{name:'Activar GradeFlow'}).click();
     await page.getByRole('button',{name:'Configuración de GradeFlow'}).click();
     await page.getByText('Curso sin modelo guardado').first().waitFor();

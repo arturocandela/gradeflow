@@ -12,7 +12,7 @@ if(!/^\d{0,3}$/.test(suffix))throw Error('Sufijo no válido.');
   const page=await browser.newPage({serviceWorkers:'block'});
   await page.route('**/*',route=>new URL(route.request().url()).origin==='http://localhost:8282'?route.continue():route.abort('blockedbyclient'));
   await page.goto('http://localhost:8282/login/index.php');
-  await page.locator('#username').fill('gfdocentesinedicion');await page.locator('#password').fill('LocalGradeFlow!2026');await page.locator('#loginbtn').click();
+  await page.locator('#username').fill(suffix?'gfviewpartial'+suffix:'gfdocentesinedicion');await page.locator('#password').fill('LocalGradeFlow!2026');await page.locator('#loginbtn').click();
   const name='GradeFlow creación parcial'+(suffix?' '+suffix:'');
   await page.goto('http://localhost:8282/course/search.php?search='+encodeURIComponent('GF-CREATE-PARTIAL'+suffix));
   const ids=await page.locator('a[href*="/course/view.php?id="]').evaluateAll((nodes,name)=>[...new Set(nodes.filter(n=>n.textContent.includes(name)).map(n=>new URL(n.href).searchParams.get('id')))],name);

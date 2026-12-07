@@ -5,6 +5,7 @@ if ($CFG->wwwroot !== 'http://localhost:8282' || $CFG->dbhost !== 'db' || $CFG->
 $admin=get_admin(); \core\session\manager::set_user($admin);
 $student=$DB->get_record('user',['username'=>'gfvinculosalumno'],'*',MUST_EXIST);
 $aggregation=getenv('GRADEFLOW_FIXTURE_AGGREGATION') ?: 'natural';
+$realistic=getenv('GRADEFLOW_REALISTIC') === '1';
 if(!in_array($aggregation,['natural','mean-include-empty'],true))throw new RuntimeException('Agregación de fixture no válida.');
 $suffix=getenv('GRADEFLOW_FIXTURE_SUFFIX') ?: '';
 if(!preg_match('/^\d{0,3}$/', $suffix)) throw new RuntimeException('Sufijo de fixture no válido.');
@@ -12,6 +13,7 @@ $label=$suffix ? ' '.$suffix : '';
 $fixtures=['GF-CREATE-EMPTY'.$suffix=>'GradeFlow creación vacío'.$label,'GF-CREATE-PARTIAL'.$suffix=>'GradeFlow creación parcial'.$label];
 foreach(array_keys($fixtures) as $short) if($DB->record_exists('course',['shortname'=>$short])) throw new RuntimeException('Ya existe '.$short.'; no se modifica ningún curso.');
 if($suffix!=='')foreach(['empty','partial'] as $kind)if($DB->record_exists('user',['username'=>'gfedit'.$kind.$suffix]))throw new RuntimeException('Ya existe un docente sintético; no se modifica ningún curso.');
+if($suffix!=='' && $DB->record_exists('user',['username'=>'gfviewpartial'.$suffix]))throw new RuntimeException('Ya existe el docente sin edición; no se modifica ningún curso.');
 foreach($fixtures as $short=>$name){
  $course=create_course((object)['fullname'=>$name,'shortname'=>$short,'category'=>1]);
  $inst=$DB->get_record('enrol',['courseid'=>$course->id,'enrol'=>'manual'],'*',MUST_EXIST);
@@ -28,6 +30,7 @@ foreach($fixtures as $short=>$name){
   enrol_get_plugin('manual')->enrol_user($inst,$userid,$teacher->id);
  }
 
+ if($realistic && $short==='GF-CREATE-PARTIAL'.$suffix)$student=$DB->get_record('user',['username'=>'gfvacioalumno'],'*',MUST_EXIST);
  enrol_get_plugin('manual')->enrol_user($inst,$student->id,$role->id);
  if($short==='GF-CREATE-PARTIAL'.$suffix){
   if($aggregation==='mean-include-empty'){
@@ -39,15 +42,29 @@ foreach($fixtures as $short=>$name){
   $item=new grade_item(['courseid'=>$course->id,'categoryid'=>$cat->id,'itemtype'=>'manual',
    'itemname'=>'Actividad de referencia sintética','gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);
   $item->insert('gradeflow-lab');$item->update_final_grade($student->id,7,'gradeflow-lab');
-  $readonly=$DB->get_record('user',['username'=>'gfdocentesinedicion']);
-  if($readonly && $readonly->email!=='gfdocentesinedicion@example.invalid')throw new RuntimeException('Usuario sintético ambiguo; no se reutilizará.');
+  $readonlyname=$suffix!==''?'gfviewpartial'.$suffix:'gfdocentesinedicion';
+  $readonly=$DB->get_record('user',['username'=>$readonlyname]);
+  if($readonly && $readonly->email!==$readonlyname.'@example.invalid')throw new RuntimeException('Usuario sintético ambiguo; no se reutilizará.');
   if(!$readonly){
-   $userid=user_create_user((object)['username'=>'gfdocentesinedicion','password'=>'LocalGradeFlow!2026',
-    'firstname'=>'Docente','lastname'=>'Sintético','email'=>'gfdocentesinedicion@example.invalid','confirmed'=>1,'mnethostid'=>1]);
+   $userid=user_create_user((object)['username'=>$readonlyname,'password'=>'LocalGradeFlow!2026',
+    'firstname'=>'Docente','lastname'=>'Sintético','email'=>$readonlyname.'@example.invalid','confirmed'=>1,'mnethostid'=>1]);
    $readonly=$DB->get_record('user',['id'=>$userid],'*',MUST_EXIST);
   }
   $teacherrole=$DB->get_record('role',['shortname'=>'teacher'],'*',MUST_EXIST);
   enrol_get_plugin('manual')->enrol_user($inst,$readonly->id,$teacherrole->id);
+  if($realistic){
+   $sa=new grade_category(['courseid'=>$course->id,'fullname'=>'SA2 - Situación sintética'],false);$sa->insert();
+   $instrument=new grade_category(['courseid'=>$course->id,'fullname'=>'PO-Q.2.1.x - Instrumento sintético','parent'=>$sa->id],false);$instrument->insert();
+   $users=[];for($i=1;$i<=20;$i++){
+    $username='gfvacioalumno'.($i===1?'':sprintf('%02d',$i));
+    $user=$DB->get_record('user',['username'=>$username],'*',MUST_EXIST);
+    if(!is_enrolled(context_course::instance($course->id),$user->id))enrol_get_plugin('manual')->enrol_user($inst,$user->id,$role->id);$users[]=$user;
+   }
+   foreach(['Prueba','Actividad','Trabajo'] as $index=>$name){
+    $gi=new grade_item(['courseid'=>$course->id,'categoryid'=>$instrument->id,'itemtype'=>'manual','itemname'=>$name.' sintética','idnumber'=>'GF-REAL-'.$index,'gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);$gi->insert('gradeflow-lab');
+    foreach($users as $n=>$user){if(($n+$index*2)%9===8)continue;$gi->update_final_grade($user->id,(($n*13+$index*17)%101)/10,'gradeflow-lab');}
+   }
+  }
   grade_regrade_final_grades($course->id);
  }
  echo $short.' id '.$course->id."\n";

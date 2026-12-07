@@ -35,3 +35,6 @@ Desde 0.5.18, la creación local requiere que el sitio ofrezca media ponderada. 
 
 
 El sitio local mantiene habilitadas Natural y media ponderada (`grade_aggregations_visible=13,10`, antes `13`); el cambio es de administración del laboratorio, no una operación que pueda realizar un docente de curso. `seed-categories.sh` con sufijo nuevo prepara además dos docentes sintéticos separados con acceso de edición a un solo curso cada uno. Ver comandos y precauciones en `docs/testing.md`.
+
+
+`GRADEFLOW_REALISTIC=1` prepara en el curso parcial nuevo 20 alumnos sintéticos, notas y estructura parcialmente coincidente con el Excel. `dev/check-realistic.cjs` ejecuta la prueba docente y compara todas las notas y metadatos del libro; puede observar recálculos aunque no aparezcan detallados en la interfaz. Ver comandos completos en `docs/testing.md`.

@@ -66,7 +66,7 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
         const skip=page.getByRole('button',{name:'Skip tour'});
         try{await skip.waitFor({state:'visible',timeout:4000});await skip.click();}catch(e){if(!String(e).includes('Timeout'))throw e;}
       }
-      const before=mode==='parcial'?await page.locator('#user-grades tr.userrow td.course .gradevalue').innerText():null;
+      const before=mode==='parcial'?await page.locator('#user-grades tr.userrow td.course .gradevalue').first().innerText():null;
       if(mode==='parcial')assert.match(before.trim(),/^\d+[.,]\d+$/);
       await page.getByRole('button',{name:'Activar GradeFlow'}).click();
       await page.getByRole('button',{name:'Configuración de GradeFlow'}).click();
@@ -74,7 +74,6 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       await page.getByRole('tab',{name:'Modelo RA'}).click();
       const excel=process.env.GRADEFLOW_TEST_EXCEL==='1';
       if(excel){
-        if(mode!=='vacío')throw Error('La prueba Excel requiere curso vacío.');
         await page.locator('dialog[open] input[type=file][accept=".xlsx"]').setInputFiles(path.join(__dirname,'local','quadern_professor_60_Servicis_en_xarxa.xlsx'));
         const review=page.locator('.gf-import-review');await review.getByText('Resultado de la importación').waitFor();
         assert.match(await review.innerText(),/15 relaciones · 8 RA · 100%/);
@@ -91,11 +90,11 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       let code='AP.1.2',picker=page.getByLabel('Categoría padre de AP.1.2');
       if(excel){
         const picks=page.locator('select[aria-label^="Categoría padre de "]');
-        let found=false;for(let i=0;i<await picks.count();i++){const p=picks.nth(i);if(await p.locator('option[value^="new:"]').count()){picker=p;code=(await p.getAttribute('aria-label')).replace('Categoría padre de ','');found=true;break;}}
+        let found=false;for(let i=0;i<await picks.count();i++){const p=picks.nth(i);const candidates=mode==='vacío'?p.locator('option[value^="new:"]'):p.locator('option').filter({hasText:'SA2 - Situación sintética'});if(await candidates.count()){picker=p;code=(await p.getAttribute('aria-label')).replace('Categoría padre de ','');found=true;break;}}
         if(!found)throw Error('No hay instrumento del Excel con SA nueva verificable.');
       }
       const options=await picker.locator('option').evaluateAll(ns=>ns.map(n=>({value:n.value,text:n.textContent})));
-      const choice=mode==='vacío'?options.find(o=>excel?o.value.startsWith('new:'):o.value==='new:SA1'):options.find(o=>o.text.includes('SA1 - Ejemplo sintético'));
+      const choice=mode==='vacío'?options.find(o=>excel?o.value.startsWith('new:'):o.value==='new:SA1'):options.find(o=>o.text.includes(excel?'SA2 - Situación sintética':'SA1 - Ejemplo sintético'));
       if(!choice)throw Error('No se encuentra el padre esperado para '+mode);
       await picker.selectOption(choice.value);await page.getByLabel('Confirmo que falta '+code).check();
       const text=await page.locator('dialog[open]').innerText();
@@ -126,8 +125,10 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       if(mode==='parcial'){
         await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);
         await page.locator('#user-grades').waitFor({timeout:45000});
-        const after=await page.locator('#user-grades tr.userrow td.course .gradevalue').innerText();
-        if(process.env.GRADEFLOW_EXPECT_GRADE_CHANGE==='1'){
+        const after=await page.locator('#user-grades tr.userrow td.course .gradevalue').first().innerText();
+        if(process.env.GRADEFLOW_ALLOW_GRADE_CHANGE==='1'){
+          console.log('Impacto permitido: revisar también la comparación completa del libro.');
+        }else if(process.env.GRADEFLOW_EXPECT_GRADE_CHANGE==='1'){
           assert.notEqual(after.trim(),before.trim(),'Se esperaba observar un cambio en el total del curso.');
         }else{
           assert.equal(after.trim(),before.trim(),'La nota del curso ha cambiado tras crear la categoría vacía.');

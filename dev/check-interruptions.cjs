@@ -24,8 +24,13 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
     });
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
+    const scenario=process.env.GRADEFLOW_TEACHER_SCENARIO||'';
+    const base=process.env.GRADEFLOW_FIXTURE_BASE||'5';
+    if(!/^[1-9]\d{0,2}$/.test(base)||Number(base)>=999)throw Error('Sufijo base no válido.');
+    const next=String(Number(base)+1);
+    if(scenario&&!['concurrent','interrupted'].includes(scenario))throw Error('Escenario docente inválido.');
     await page.goto('http://localhost:8282/login/index.php');
-    await page.locator('#username').fill('admin');
+    await page.locator('#username').fill(scenario?(scenario==='concurrent'?'gfeditpartial'+base:'gfeditempty'+next):'admin');
     await page.locator('#password').fill('LocalGradeFlow!2026');
     await page.locator('#loginbtn').click();
     const getCourse = async (shortname, name) => page.evaluate(async ({shortname, name}) => {
@@ -37,12 +42,10 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       if (ids.length !== 1 || !/^\d+$/.test(ids[0])) throw Error('No se identifica un curso único: ' + shortname);
       return ids[0];
     }, {shortname, name});
-    const base=process.env.GRADEFLOW_FIXTURE_BASE||'5';
-    if(!/^[1-9]\d{0,2}$/.test(base)||Number(base)>=999)throw Error('Sufijo base no válido.');
-    const next=String(Number(base)+1);
     async function prepare(shortname,name,mode){
       const id=await getCourse(shortname,name);
       await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);
+      if(scenario){const skip=page.getByRole('button',{name:'Skip tour'});try{await skip.waitFor({state:'visible',timeout:4000});await skip.click();}catch(e){if(!String(e).includes('Timeout'))throw e;}}
       await page.getByRole('button',{name:'Activar GradeFlow'}).click();
       await page.getByRole('button',{name:'Configuración de GradeFlow'}).click();
       await page.getByText('Curso sin modelo guardado').first().waitFor();
@@ -64,6 +67,7 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       if(route.request().method()==='POST')posts++;
       return route.continue();
     });
+    if(scenario!=='interrupted'){
     await prepare('GF-CREATE-PARTIAL'+base,'GradeFlow creación parcial '+base,'parcial');
     page.once('dialog',async dialog=>{
       const php=process.env.GRADEFLOW_AGGREGATION_CHANGE==='1'
@@ -76,7 +80,9 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
     await page.getByRole('button',{name:'Crear categorías seleccionadas (laboratorio)'}).click();
     await page.getByText('La estructura ha cambiado.',{exact:false}).waitFor();assert.equal(posts,0);
     console.log(process.env.GRADEFLOW_AGGREGATION_CHANGE==='1'?'Cambio concurrente de agregación detectado antes del envío.':'Cambio concurrente de estructura detectado antes del envío.');
+    }
     await page.unroute('**/grade/edit/tree/category.php*');
+    if(scenario!=='concurrent'){
     let attempts=0;
     await page.route('**/grade/edit/tree/category.php*',route=>{
       if(route.request().method()==='POST'&&++attempts===2)return route.abort('failed');
@@ -91,6 +97,7 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
     assert.match(error,/Resultado incierto/);assert.match(error,/Revisa Moodle antes de repetir/);assert.equal(attempts,2);
     await page.waitForTimeout(1000);assert.equal(attempts,2);
     console.log('Interrupción parcial: una categoría verificada, fallo reportado y ningún reintento.');
+    }
 
   } finally {
     if (context) await context.close();
