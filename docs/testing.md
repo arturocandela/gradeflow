@@ -400,3 +400,8 @@ Para ensayar como docentes de un solo curso, preparar dos pares nuevos de fixtur
 ## Traducción experimental de pesos del Excel
 
 Con el laboratorio activo, el Excel de referencia en `dev/local/`, Playwright disponible en `NODE_PATH`, `GRADEFLOW_CHROMIUM` y un sufijo numérico nuevo: `GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-weight-translation.cjs`. La prueba **crea dos cursos sintéticos y asigna notas y pesos** usando la API del Moodle local, valida que no existan y no debe repetirse con el mismo sufijo. Incluye modelo del Excel y modelo sintético con instrumento compartido entre RA. Compara Moodle con GradeFlow alumno a alumno en situaciones completas y parciales; no usa interfaz docente, controles GF ni Aules. Los resultados y diferencias están en `docs/weight-translation-lab.md`.
+
+
+## Fórmulas nativas y auditoría de plantillas
+
+`dev/audit-workbook-import.cjs` lee solo metadatos curriculares con el importador de la extensión y omite libros ausentes. Para fórmulas, copiar `dev/check-native-formulas.php` al contenedor del laboratorio como hacen los scripts de seed y ejecutarlo con `GRADEFLOW_FIXTURE_SUFFIX=N` bajo `www-data`. Crea un curso sintético nuevo `GF-FORMULA-N`, ítems, escala y notas de prueba; no repetir sufijo. La prueba valida casos de fundamental, estados, cero/ausencia y división por cero; no usa interfaz docente ni cubre todas las reglas. Véase `docs/native-formula-research.md`. No utilizar en producción.

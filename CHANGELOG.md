@@ -8,6 +8,7 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- Investigación local de fórmulas nativas y plantillas con instrumentos fundamentales y compartidos entre RA, con pruebas sintéticas de notas ausentes y cero. No modifica la extensión.
 - Experimento local reproducible que compara los pesos del Excel y un instrumento compartido con los cálculos de Moodle y GradeFlow, incluyendo casos pendientes. No modifica la extensión.
 - Pruebas locales con 20 alumnos sintéticos y Excel, comparación de notas y metadatos y escenarios de concurrencia, permisos y recuperación con docentes sin administración.
 - Pruebas locales de importación y creación de categorías con docentes sintéticos de un solo curso, sin privilegios de administración. La preparación del laboratorio ofrece la agregación ponderada a nivel de sitio; el docente debe solicitarla si no está disponible.
