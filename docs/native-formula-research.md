@@ -1,5 +1,7 @@
 # Parada técnica: RA, fundamentales y fórmulas Moodle
 
+**Nota histórica:** los apartados de importación describen el estado anterior a 0.5.19. La investigación posterior de indicadores auxiliares está en [el experimento de presencia](native-presence-experiment.md).
+
 Fecha: 2026-12-07. Investigación local; no es una especificación definitiva ni una implementación de cambios en la nota oficial. Los libros nuevos facilitados por el titular permanecen en `dev/local/` sin añadirlos al repositorio; no se han inspeccionado ni exportado datos de alumnado. No probar en Aules de producción.
 
 ## Evidencia de las plantillas

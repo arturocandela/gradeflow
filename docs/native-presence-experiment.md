@@ -1,0 +1,22 @@
+# Experimento local: presencia de nota en fórmulas Moodle
+
+Fecha: 2026-12-08. Investigación sobre Moodle 5.2 en cursos nuevos sintéticos, no implementación de GradeFlow ni propuesta lista para uso oficial. No ejecutar en Aules de producción. Complementa el [análisis anterior](native-formula-research.md), cuyos apartados sobre el importador describen el estado anterior a 0.5.19.
+
+## Mecanismo ensayado
+
+Un ítem calculado auxiliar que depende **exclusivamente** del total numérico de un instrumento usa `=1+0*[[instrumento]]`. En los escenarios locales Moodle devolvió 1 cuando el total tenía nota, incluso 0, y lo dejó vacío cuando esa única dependencia estaba vacía. Otra fórmula puede recibir ese auxiliar como 0 si está vacío y como 1 si existe. El auxiliar detecta presencia del **total de categoría vinculado**, no la presencia de todas las actividades internas que lo forman; el total depende de la configuración nativa de la categoría.
+
+Se combinó esa señal con controles de escala literal «No hecho, Hecho», una media de dos instrumentos de pesos 40/60, un indicador de validez y un indicador de fundamental suspensa. El índice numérico de la escala se usó únicamente en esta fixture, cuya lista y orden son conocidos; en un curso real hay que comprobar ambos antes de usarla. Se compararon 16 casos alumno a alumno con `GradeFlowEvaluation.assessedSummary` y `fundamentalStatus`, incluyendo 0, 5, 10, notas ausentes, estados pendientes y desconocidos, y cambios de una nota de ausente a cero y de vuelta a ausente. El experimento pasó con un ítem numérico y con el total de una categoría que excluye ítems sin calificar. La recálificación de prueba se invocó explícitamente por API local; no demuestra la puntualidad del recálculo automático.
+
+**El resultado numérico solo es válido si el indicador separado lo confirma.** Para evitar división por cero se usó un denominador mínimo de 1. Si una nota finalizada falta, ese cálculo puede devolver un número aunque el indicador diga que es inválido. Por tanto no se puede usar directamente como nota oficial ni presentar ese número como nota válida. No se ha demostrado una fórmula nativa que devuelva una calificación vacía para todos los casos no calculables sin efectos secundarios.
+
+## Efectos y riesgos comprobados
+
+- Un intento de forzar una nota vacía mediante división por cero dejó dos ítems pendientes de recálculo, incluido el total del curso, en una fixture. No se propone usar ese mecanismo.
+- Al marcar manualmente como sobrescrito un auxiliar de presencia y después borrar la nota origen, el auxiliar y el indicador siguieron indicando erróneamente que la nota existía. Un docente pudo ver una celda con marca nativa de sobrescritura en el calificador local, pero no se ha implementado detección completa para todas las páginas, alumnos, bloqueos o estados. La ocultación de un ítem no es protección contra una sobrescritura.
+- En el caso local con media ponderada, exclusión de no calificados y coeficiente 0 en **cada** control y auxiliar, el total del curso coincidió con la media ponderada de las dos notas de origen en los 16 casos. Esto muestra exclusión en esa configuración concreta; no demuestra que la categoría contenedora excluya ítems ni garantiza exclusión en otras agregaciones, fórmulas o cursos. Ese total seguía siendo el cálculo nativo de Moodle y no se convirtió en la nota de GradeFlow.
+- Un docente sintético con edición, matriculado en un solo curso y sin administración, pudo abrir el libro y el formulario de cálculo y guardar y releer la fórmula existente en la fixture. La creación inicial de ítems, asignación de ID y fórmulas se hizo con API administrativa del laboratorio, no con la interfaz docente. No se han probado creación masiva, permisos reales de Aules, cambios concurrentes ni visibilidad al alumnado.
+
+## Continuidad
+
+Antes de ofrecerlo como configuración real hay que resolver cómo representar una nota no calculable sin dejar un número que pueda confundirse con una nota oficial; cómo detectar y comunicar auxiliares o notas bloqueados, sobrescritos o desactualizados; cómo verificar sus dependencias, escala, exclusión y recálculo; y cómo mostrar la media real de un RA separadamente del suspenso por fundamental. También hay que ensayar más de dos instrumentos, RA compartidos y pesos cero, estados de recuperación, cambios de modelo y fórmulas, permisos docentes y diferentes agregaciones. Cualquier escritura futura necesita plan revisado, comprobaciones frescas, confirmación y lectura posterior. La reimportación de Excel sigue aplazada.

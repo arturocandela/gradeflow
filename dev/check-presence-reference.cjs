@@ -1,0 +1,9 @@
+// Run fresh local fixture, comparing each Moodle result with GradeFlow's actual evaluator.
+const {execFileSync}=require('node:child_process');const path=require('node:path');const assert=require('node:assert/strict');const e=require('../extension/src/evaluation.js');
+const suffix=process.env.GRADEFLOW_FIXTURE_SUFFIX||'';if(!/^[1-9]\d{0,2}$/.test(suffix))throw Error('Indica sufijo nuevo.');
+const compose=['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml')],container=execFileSync('docker',[...compose,'ps','-q','web'],{encoding:'utf8'}).trim();if(!container)throw Error('Inicia el laboratorio.');
+execFileSync('docker',['cp',path.join(__dirname,'check-presence-formula.php'),container+':/tmp/gradeflow-check-presence.php']);
+const out=execFileSync('docker',[...compose,'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'-e','GRADEFLOW_INPUT_TYPE=category','-e','GRADEFLOW_JSON_RESULTS=1','web','php','/tmp/gradeflow-check-presence.php'],{encoding:'utf8'});
+const cases=JSON.parse(out),rows=[{instrument:'A',ra:'RA1',weight:4000,fundamental:true},{instrument:'B',ra:'RA1',weight:6000}];assert.equal(cases.length,16);
+for(const c of cases){const states={A:c.sa===2?'done':c.sa===1?'pending':'unknown',B:c.sb===2?'done':c.sb===1?'pending':'unknown'},values={A:{text:c.a===null?'':String(c.a),min:0,max:10},B:{text:c.b===null?'':String(c.b),min:0,max:10}};const gf=e.assessedSummary(rows,states,values),fundamental=e.fundamentalStatus(rows,states,values);if(gf.estimate===null)assert.notEqual(c.ready,1,'Indicador válido pese a ausencia');else {assert.equal(c.ready,1);assert.ok(Math.abs(gf.estimate-c.estimate)<0.00002);}if(fundamental==='failed')assert.equal(c.fundamental,1);else assert.notEqual(c.fundamental,1);}
+console.log('16 casos de Moodle comparados con el evaluador real de GradeFlow; indicador de validez y fundamental coinciden.');

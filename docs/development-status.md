@@ -1,8 +1,15 @@
 # Estado de desarrollo y relevo entre agentes
 
-Última actualización: 2026-12-07. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
+Última actualización: 2026-12-08. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
 ## Estado actual — 0.5.19
+
+- Iteración `test: explore native grade presence indicators`: se ensayó un auxiliar calculado con una sola dependencia (`=1+0*[[instrumento]]`), que distingue total de categoría sin nota y con cero en las fixtures locales. Con auxiliares, controles de escala conocida e indicador separado de validez, 16 casos coincidieron con el evaluador real de GradeFlow, incluyendo fundamentales y recálculo explícito. Véase [informe](native-presence-experiment.md).
+- La media numérica nativa puede existir aunque el indicador señale invalidez: no usarla como nota oficial sin resolver ese caso. Una división por cero intencionada dejó dos ítems pendientes de recálculo. Una sobrescritura manual de un auxiliar produjo una falsa validez tras borrar la nota; es necesario detectar excepciones, bloqueos y resultados obsoletos. En el caso de media ponderada ensayado, coeficientes cero en los auxiliares excluyeron su contribución del total; no se generaliza a otros cursos.
+- Validación de esta iteración: 116 unitarias, sintaxis JS/PHP, configuración de Compose, `git diff --check`, comparación de 16 casos con el evaluador real y escenarios locales de sobrescritura, recálculo y permisos docentes. Manifest 0.5.19 y revisión 2 sin cambios.
+- Un docente sintético sin administración, con un único curso, abrió el formulario nativo y guardó/releyó la fórmula existente; también se observó en el calificador una marca nativa de sobrescritura. La estructura inicial se creó por API local. No se han probado escrituras en Aules ni cambiado la extensión o configuración de cursos existentes. Próxima tarea: estudiar cómo representar ausencia sin un número engañoso, detectar anomalías y validar más RA, pesos cero y permisos; no activar escritura de nota oficial. La reimportación sigue aplazada.
+
+## Iteraciones anteriores — 0.5.19
 
 - Iteración `feat: support fundamental assessment relations`: fundamental es una propiedad explícita de cada relación instrumento–RA; el peso cero conserva una relación sin contribuir a la media. El editor gráfico y de texto permiten revisarlas y modificarlas sin Excel. La fila 7 de la plantilla se importa y las celdas combinadas de nombres de instrumentos se resuelven por su rango; etiquetas de fundamental no reconocidas se rechazan.
 - Vista RA: fundamental finalizada con nota inferior a 5 produce «Suspenso por fundamental» conservando la media; 5 aprueba la fundamental; una media inferior a 5 sigue siendo suspenso; fundamental pendiente se indica sin suspenderla por ese motivo y fundamental finalizada sin nota comparable se marca como tal. La regla opcional de limitar el módulo por RA suspenso contempla una fundamental suspensa solo si el RA está completamente evaluado. El cálculo oficial de Moodle no cambia.
