@@ -119,3 +119,8 @@ Un auxiliar calculado de dependencia única permitió observar presencia de tota
 ## Investigación local con varios RA
 
 En Moodle 5.2 local se comparó un modelo sintético de tres RA, instrumento compartido y fundamentales de peso cero con los cálculos reales de GradeFlow; las 20 combinaciones ensayadas concordaron cuando se aplicó un indicador de validez separado. Esto no resuelve la representación de una nota oficial no calculable ni la integridad de auxiliares sobrescritos o bloqueados. No se ha autorizado ni implementado escritura de fórmulas o notas en la extensión. Ver [informe](multira-formula-experiment.md).
+
+
+## Integridad de fórmulas: investigación local
+
+Una inspección experimental en servidor, contra un plan esperado de una fixture sintética, detectó cambios de identidad, fórmula, dependencias, escala, rango, ubicación, agregación, coeficientes, recálculo y excepciones. El navegador docente mostró indicadores nativos de bloqueo y sobrescritura en el caso local. No es una comprobación implementada en la extensión, ni un resultado limpio garantiza integridad: acceso a todas las páginas, referencia fiable, permisos, concurrencia y estado no calculable siguen sin resolver. Véase [informe](formula-integrity-lab.md).

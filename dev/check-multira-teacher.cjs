@@ -13,5 +13,14 @@ if(process.env.GRADEFLOW_TEST_SAVE==='1'){
 }
 console.log('Docente: libro y formulario de fórmula accesibles sin privilegios de administración.');
 const result=await page.evaluate(async()=>{const r=await fetch('/admin/search.php');return {url:r.url,status:r.status,body:(await r.text()).includes('Site administration')};});assert.ok(!result.body||!result.url.includes('/admin/search.php')||result.status>=400,'Acceso inesperado a administración');
+if(process.env.GRADEFLOW_EXPECT_EXCEPTIONS==='1'){
+ await page.goto(`http://localhost:8282/grade/edit/tree/index.php?id=${id}`);
+ async function itemId(name){const row=page.locator('#grade_edit_tree_table tr.item').filter({hasText:'Sintético '+name});assert.equal(await row.count(),1);const value=await row.getAttribute('data-itemid');assert.match(value||'',/^[1-9]\d*$/);return value;}
+ const pa=await itemId('PA'),pb=await itemId('PB');await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);await page.locator('#user-grades').waitFor();
+ assert.ok(await page.locator('#user-grades td.i'+pa+'.overridden').count()>0,'No se observa la sobrescritura del auxiliar correcto');
+ const lock=await page.locator('#user-grades td.i'+pb).evaluateAll(cells=>cells.some(cell=>[...cell.querySelectorAll('[title],[aria-label],[alt]')].some(n=>['title','aria-label','alt'].some(a=>/lock|bloquead/i.test(n.getAttribute(a)||'')))));
+ console.log('Docente: sobrescritura del auxiliar identificada; señal de bloqueo visible:',lock?'sí':'no');
+}
+
 
 }finally{await browser.close();}})().catch(e=>{console.error(e.message);process.exitCode=1;});

@@ -424,3 +424,10 @@ Con Docker activo y un sufijo libre, `GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-
 ## Fórmulas locales multi-RA
 
 Con el laboratorio activo y un sufijo libre, `GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-multira-reference.cjs` crea un curso sintético nuevo y compara 20 casos de fórmulas Moodle con las funciones reales de GradeFlow, con tres RA, instrumentos compartidos y fundamentales de peso cero. Se generan ítems y notas mediante la API local; no repetir sufijo ni ejecutar en producción. `GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-multira-teacher.cjs` comprueba acceso al formulario de una fórmula; con `GRADEFLOW_TEST_SAVE=1` guarda y relee la fórmula existente en esa fixture. Requiere `NODE_PATH` y `GRADEFLOW_CHROMIUM`. Para resultados, límites y qué no se ha certificado, consultar `docs/multira-formula-experiment.md`.
+
+
+## Claridad de fundamentales e integridad experimental 0.5.20
+
+`dev/check-fundamental-ra.cjs` comprueba en Chromium que al desplegar RA1 se identifica la relación fundamental y al desplegar RA2 no se atribuye esa marca al mismo instrumento compartido sin ser fundamental en ese RA. Requiere preparar una fixture nueva con la versión actual de `dev/seed-fundamental.php`; no usar una fixture antigua que no tenga RA2.
+
+Para investigar integridad, crear primero un curso sintético nuevo con `GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-multira-reference.cjs`. Copiar `dev/formula-integrity.php` y `dev/check-formula-integrity.php` al contenedor web como `/tmp/gradeflow-formula-integrity.php` y `/tmp/gradeflow-check-formula-integrity.php`, y ejecutar el segundo como `www-data` con el mismo sufijo. La prueba **modifica y restaura** fórmulas y metadatos, crea y elimina un duplicado temporal, y cambia una nota sintética que permanece modificada. Con `GRADEFLOW_LEAVE_EXCEPTIONS=1` deja una sobrescritura y bloqueo para que `GRADEFLOW_EXPECT_EXCEPTIONS=1 node dev/check-multira-teacher.cjs` los compruebe en Chromium. Usar exclusivamente fixtures nuevas, no repetir sobre un curso no revisado y nunca ejecutar en producción. La inspección PHP es experimental y no está integrada en la extensión; el informe detalla sus limitaciones.

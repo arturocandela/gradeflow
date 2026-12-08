@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.19";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.20";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -869,8 +869,8 @@
           td.append(stateNode);
           const details=create("div","gf-ra-details");
           for(const item of ra.items){
-            const line=create("div","gf-ra-item");
-            line.append(create("span","",item.instrument),create("span","gf-ra-value"+(item.status==="pass"?" gf-ra-pass":item.status==="fail"?" gf-ra-fail":""),item.text));
+            const line=create("div","gf-ra-item"),fundamental=raRows.some(r=>r.instrument===item.instrument&&r.fundamental===true);
+            line.append(create("span","",item.instrument+(fundamental?" · Fundamental":"")),create("span","gf-ra-value"+(item.status==="pass"?" gf-ra-pass":item.status==="fail"?" gf-ra-fail":""),item.text));
             const state=states[item.instrument]||"unknown";
             line.append(create("span","gf-ra-eval gf-ra-eval-"+state,state==="done"?"Hecho":state==="pending"?"No hecho":"—"));
             const issue=issueByCode.get(item.instrument);

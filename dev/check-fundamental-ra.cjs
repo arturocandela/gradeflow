@@ -32,6 +32,10 @@ if(!process.env.GRADEFLOW_CHROMIUM)throw Error('Indica GRADEFLOW_CHROMIUM.');
   assert.match(pending,/6,50/);assert.match(pending,/Fundamental pendiente/);
   assert.match(normal,/7,50/);assert.match(normal,/Aprobado/);assert.match(normal,/Final calculada/);
   assert.match(higher,/6,00/);assert.match(higher,/Suspenso por fundamental/);
-  console.log('Docente: fundamental suspensa con cero, aprobada, pendiente y ausencia verificadas.');
+  await view.getByRole('button',{name:'Mostrar u ocultar las categorías de RA1'}).click();
+  const sample=view.locator('tr').filter({hasText:'Ficticio 02'}),ra1=sample.locator('td[data-ra="RA1"]'),fundamental=ra1.locator('.gf-ra-item').filter({hasText:'AP-Q.1.2.x'}),ordinary=ra1.locator('.gf-ra-item').filter({hasText:'AA-Q.1.1.x'});
+  assert.match(await fundamental.innerText(),/Fundamental/);assert.doesNotMatch(await ordinary.innerText(),/Fundamental/);
+  await view.getByRole('button',{name:'Mostrar u ocultar las categorías de RA2'}).click();const shared=sample.locator('td[data-ra="RA2"] .gf-ra-item').filter({hasText:'AP-Q.1.2.x'});assert.doesNotMatch(await shared.innerText(),/Fundamental/);
+  console.log('Docente: fundamental identificada por relación; suspensa, aprobada, pendiente y ausencia verificadas.');
  }finally{if(context)await context.close();fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(error=>{console.error(error.message);process.exitCode=1;});

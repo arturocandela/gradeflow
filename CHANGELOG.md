@@ -10,9 +10,17 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - Experimento local con tres RA, instrumentos compartidos y fundamentales de peso cero, comparado con los cálculos de GradeFlow y el formulario docente de Moodle. No modifica la extensión ni habilita notas oficiales.
 
+- Experimentos locales reproducibles de fórmulas con indicadores de presencia y validez, comparación con GradeFlow, permisos docentes y efectos de sobrescrituras y recálculo. No modifican la extensión ni habilitan notas oficiales.
+
+## [0.5.20] - 2026-12-08
+
+### Changed
+
+- La vista RA desplegada identifica las relaciones fundamentales de cada RA, también cuando el instrumento se comparte. No modifica los cálculos.
+
 ### Added
 
-- Experimentos locales reproducibles de fórmulas con indicadores de presencia y validez, comparación con GradeFlow, permisos docentes y efectos de sobrescrituras y recálculo. No modifican la extensión ni habilitan notas oficiales.
+- Pruebas locales experimentales de integridad de fórmulas, excepciones y metadatos, sin habilitar escrituras oficiales ni diagnóstico automático en la extensión.
 
 ## [0.5.19] - 2026-12-07
 

@@ -2,7 +2,14 @@
 
 Última actualización: 2026-12-08. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.19
+## Estado actual — 0.5.20
+
+- Iteración `feat: clarify fundamental instruments and audit formulas`: en la vista RA desplegada se identifica cada instrumento fundamental para ese RA, sin cambiar cálculos, notas ni fórmulas. Chromium local verificó un instrumento compartido marcado en RA1 y no en RA2, además de suspenso, aprobado, pendiente y ausencia. Manifest, almacén y etiqueta activa 0.5.20; revisión de configuración 2 sin cambios.
+- Una inspección experimental de solo lectura en servidor local detectó en fixtures alteraciones de fórmula, dependencias, identidad, escala, rango, agregación, ubicación, coeficientes, recálculo y excepciones de auxiliares. Para seguir siendo de solo lectura evita accesores nativos que crean raíz o total ausentes y se probó con una raíz inexistente. El plan era una referencia en memoria de una fixture recién creada; no es un diagnóstico implementado en la extensión ni una garantía para cursos reales. [Informe](formula-integrity-lab.md).
+- Se comprobaron sobrescritura y señal de bloqueo en columnas del calificador local con docente sin administración. Las pruebas PHP pueden inspeccionar todo el curso; el navegador docente puede estar limitado por páginas y permisos. Siguen pendientes un plan de referencia fiable, la representación segura de resultados no calculables, excepciones, visibilidad, permisos y agregación antes de cualquier escritura oficial. No se ha probado en Aules. Los archivos de referencia nuevos permanecen sin seguimiento y la reimportación sigue aplazada.
+- Validación: 116 unitarias, sintaxis JS/PHP, configuración de Compose, `git diff --check`, 20 casos de fórmulas locales, mutaciones sintéticas de integridad y verificación Chromium docente.
+
+## Investigación anterior — 0.5.19
 
 - Iteración `test: validate multi-RA native calculations`: en un curso sintético nuevo se compararon 20 casos de fórmulas Moodle con el evaluador real de GradeFlow: tres RA, A compartido por tres RA, dos fundamentales de peso cero, medias visibles, estado fundamental, provisional, redondeo y límite opcional. Coincidieron 16 casos calculables y se identificaron 4 no calculables mediante indicador separado. [Informe](multira-formula-experiment.md).
 - Se verificó por separado una fundamental de peso cero suspensa con media RA 10 y límite opcional a 4, y una fundamental de peso cero sin nota que requiere revisión sin activar ese límite. Un docente sin administración abrió, guardó y releyó una fórmula existente. La estructura se preparó por API local; no se probó creación de fórmulas desde GradeFlow ni se validó un total oficial de curso equivalente.
