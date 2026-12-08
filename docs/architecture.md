@@ -114,3 +114,8 @@ Si la fundamental está finalizada y tiene nota 0–10 inferior a 5, el RA se mu
 ## Investigación local de presencia en cálculos
 
 Un auxiliar calculado de dependencia única permitió observar presencia de total de categoría y distinguir un cero de ausencia en Moodle 5.2 local. Los controles de escala verificada y un indicador de validez reprodujeron el cálculo orientativo de dos instrumentos en fixtures sintéticas. La media numérica puede seguir presente cuando el indicador es inválido; sobrescrituras pueden volver obsoleta la señal, y forzar un vacío con división por cero bloqueó el recálculo. La exclusión mediante coeficiente cero se comprobó solo en una agregación ponderada concreta. No es una decisión de producto ni autorización para crear o cambiar fórmulas/notas: ver [experimento](native-presence-experiment.md).
+
+
+## Investigación local con varios RA
+
+En Moodle 5.2 local se comparó un modelo sintético de tres RA, instrumento compartido y fundamentales de peso cero con los cálculos reales de GradeFlow; las 20 combinaciones ensayadas concordaron cuando se aplicó un indicador de validez separado. Esto no resuelve la representación de una nota oficial no calculable ni la integridad de auxiliares sobrescritos o bloqueados. No se ha autorizado ni implementado escritura de fórmulas o notas en la extensión. Ver [informe](multira-formula-experiment.md).
