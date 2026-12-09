@@ -4,9 +4,10 @@
 
 ## Estado actual — 0.5.21
 
+- Iteración `test: verify simultaneous fundamentals in local Moodle`: una fixture sintética con docente de un único curso verificó en Chromium que una fundamental suspensa y otra finalizada sin nota (peso cero) muestran ambas incidencias y una nota orientativa 6 sin límite; tras introducir un cero real en la segunda, se muestra nota final calculada 4 con límite por RA. La preparación y el cambio de nota se hicieron por API en el laboratorio; el docente solo consultó. Los scripts son reproducibles y no modifican la extensión.
 - Iteración `fix: preserve missing fundamental grade checks`: se comprueba cada fundamental finalizada por separado. Una fundamental suspensa no oculta otra sin nota comparable, incluso con peso cero o en otro RA; la vista indica ambas incidencias y no presenta el módulo como final. El límite opcional no se aplica por un RA con alguna fundamental finalizada sin nota comparable; otros RA se consideran independientemente. No cambia la nota oficial ni el esquema GF-CONFIG (revisión 2).
-- Validación: sintaxis de todos los JS y 118 pruebas unitarias aprobadas, incluidas fundamentales simultáneas, cero y pendiente. Extensión local reconstruida y Chromium con docente de un solo curso comprobó los escenarios existentes de fundamental suspensa, aprobada, pendiente y ausencia en una fixture nueva. El caso simultáneo nuevo se verificó con unitarias, no todavía en navegador. Sin pruebas en Aules.
-- Siguiente tarea: reproducir el caso simultáneo en el calificador local y continuar la investigación de ausencia de nota oficial, integridad de auxiliares y permisos docentes antes de proponer escrituras oficiales. La reimportación sigue aplazada; las referencias locales nuevas permanecen sin seguimiento.
+- Validación: sintaxis de todos los JS y 118 pruebas unitarias aprobadas, incluidas fundamentales simultáneas, cero y pendiente. Extensión local reconstruida y Chromium con docente de un solo curso comprobó los escenarios existentes y el caso simultáneo indicado arriba. Sin pruebas en Aules.
+- Siguiente tarea: continuar la investigación de ausencia de nota oficial, integridad de auxiliares y permisos docentes antes de proponer escrituras oficiales. La reimportación sigue aplazada; las referencias locales nuevas permanecen sin seguimiento.
 
 ## Iteración anterior — 0.5.20
 
