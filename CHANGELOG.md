@@ -8,6 +8,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- Comparación local del límite de un RA aislado cuando coinciden una fundamental suspensa y otra sin nota.
+
 - Contraste local de cobertura docente con ajustes de grupos idénticos y permisos efectivos diferentes; la cobertura desconocida se documenta como condición para un diagnóstico futuro.
 
 - Prueba local con grupos separados y permisos docentes restringidos que muestra el alcance parcial de las incidencias visibles en el calificador.
@@ -19,6 +21,10 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 - Experimento local con tres RA, instrumentos compartidos y fundamentales de peso cero, comparado con los cálculos de GradeFlow y el formulario docente de Moodle. No modifica la extensión ni habilita notas oficiales.
 
 - Experimentos locales reproducibles de fórmulas con indicadores de presencia y validez, comparación con GradeFlow, permisos docentes y efectos de sobrescrituras y recálculo. No modifican la extensión ni habilitan notas oficiales.
+
+### Fixed
+
+- La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
 ## [0.5.21] - 2026-12-09
 

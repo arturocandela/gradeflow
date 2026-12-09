@@ -425,6 +425,8 @@ Con Docker activo y un sufijo libre, `GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-
 
 Con el laboratorio activo y un sufijo libre, `GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-multira-reference.cjs` crea un curso sintético nuevo y compara 20 casos de fórmulas Moodle con las funciones reales de GradeFlow, con tres RA, instrumentos compartidos y fundamentales de peso cero. Se generan ítems y notas mediante la API local; no repetir sufijo ni ejecutar en producción. `GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-multira-teacher.cjs` comprueba acceso al formulario de una fórmula; con `GRADEFLOW_TEST_SAVE=1` guarda y relee la fórmula existente en esa fixture. Requiere `NODE_PATH` y `GRADEFLOW_CHROMIUM`. Para resultados, límites y qué no se ha certificado, consultar `docs/multira-formula-experiment.md`.
 
+La fixture incluye dos fundamentales simultáneas en RA2, una suspensa y otra finalizada sin nota, y comprueba el límite de ese RA por separado para que otros RA no oculten una discrepancia. Las fórmulas siguen siendo experimentales y el indicador de validez separado sigue siendo imprescindible.
+
 
 ## Claridad de fundamentales e integridad experimental 0.5.20
 

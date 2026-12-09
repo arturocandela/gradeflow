@@ -35,16 +35,19 @@ $raw=mi($course->id,'module');$raw->set_calculation('='.$num.'/max(1,'.$den.')')
 $ready=mi($course->id,'ready',1);$ready->set_calculation('=if(or('.$den.'==0,'.$miss.'>0),0,1)');
 $rounded=mi($course->id,'rounded');$r=ref('module');$rounded->set_calculation('=if(and('.$r.'>=4,'.$r.'<5),floor('.$r.'),floor('.$r.'+0.5))');
 // Optional fully evaluated RA cap, using per-RA fundamental failure and missing markers.
-$failedRA=[];foreach($groups as $ra=>$rows){$complete=[];$positiveMissing=[];foreach($rows as [$n,$w,$f]){$complete[]='('.ref('S'.$n).'==2)';if($w>0)$positiveMissing[]='('.ref('P'.$n).'==0)';}$failedRA[]='and('.implode(',',$complete).','.sumx($positiveMissing).'==0,'.'or('.ref($ra.'-fmissing').'==0,'.ref($ra.'-fault').'==1),or('.ref($ra.'-value').'<5,'.ref($ra.'-fault').'==1))';}
+$failedRA=[];foreach($groups as $ra=>$rows){$complete=[];$positiveMissing=[];foreach($rows as [$n,$w,$f]){$complete[]='('.ref('S'.$n).'==2)';if($w>0)$positiveMissing[]='('.ref('P'.$n).'==0)';}$failedRA[$ra]='and('.implode(',',$complete).','.sumx($positiveMissing).'==0,'.ref($ra.'-fmissing').'==0,or('.ref($ra.'-value').'<5,'.ref($ra.'-fault').'==1))';}
 $cap=mi($course->id,'capped');$cap->set_calculation('=if(and('.ref('rounded').'>4,or('.implode(',',$failedRA).')),4,'.ref('rounded').')');
+// Test RA2 independently: otherwise a different failed RA can mask a wrong RA2 cap.
+$ra2value=ref('RA2-value');$ra2round='if(and('.$ra2value.'>=4,'.$ra2value.'<5),floor('.$ra2value.'),floor('.$ra2value.'+0.5))';
+$ra2cap=mi($course->id,'RA2-cap');$ra2cap->set_calculation('=if(and('.$ra2round.'>4,'.$failedRA['RA2'].'),4,'.$ra2round.')');
 $cases=[
  [0,2,8,2,8,2],[null,2,8,2,8,2],[4,2,8,2,8,2],[5,2,8,2,8,2],[null,1,8,2,8,2],
  [9,1,8,2,8,2],[9,null,8,2,8,2],[null,null,null,null,null,null],[8,2,null,1,4,2],[8,2,null,2,4,2],
  [8,2,8,2,8,2],[null,2,null,1,4,2],[10,2,10,2,10,2],[0,2,null,1,null,1],[0,2,0,2,0,2],
- [null,1,0,2,0,2],[4.5,2,4.5,2,4.5,2],[4.49,2,4.49,2,4.49,2],[5,2,0,2,10,2],[4,2,10,2,9,1]
+ [null,1,0,2,0,2],[4.5,2,4.5,2,4.5,2],[4.49,2,4.49,2,4.49,2],[5,2,0,2,10,2],[4,2,10,1,8,2]
 ];
-foreach($cases as $i=>&$c){$c[]=[null,0,4,5,8][$i%5];$c[]=[2,2,2,1,null][$i%5];$u=$DB->get_record('user',['username'=>'gfvacioalumno'.($i===0?'':sprintf('%02d',$i+1))],'*',MUST_EXIST);enrol_get_plugin('manual')->enrol_user($instance,$u->id,$studentrole->id);foreach(['A'=>0,'B'=>2,'C'=>4,'D'=>6] as $n=>$j){if($c[$j]!==null)$marks[$n]->update_final_grade($u->id,$c[$j],'gradeflow-lab');if($c[$j+1]!==null)$states[$n]->update_final_grade($u->id,$c[$j+1],'gradeflow-lab');}$c[]=$u->id;}unset($c);
+foreach($cases as $i=>&$c){$c[]=$i===19?null:[null,0,4,5,8][$i%5];$c[]=$i===19?2:[2,2,2,1,null][$i%5];$u=$DB->get_record('user',['username'=>'gfvacioalumno'.($i===0?'':sprintf('%02d',$i+1))],'*',MUST_EXIST);enrol_get_plugin('manual')->enrol_user($instance,$u->id,$studentrole->id);foreach(['A'=>0,'B'=>2,'C'=>4,'D'=>6] as $n=>$j){if($c[$j]!==null)$marks[$n]->update_final_grade($u->id,$c[$j],'gradeflow-lab');if($c[$j+1]!==null)$states[$n]->update_final_grade($u->id,$c[$j+1],'gradeflow-lab');}$c[]=$u->id;}unset($c);
 grade_regrade_final_grades($course->id);if($DB->count_records('grade_items',['courseid'=>$course->id,'needsupdate'=>1]))throw new RuntimeException('Recálculo incompleto');
 function readgrade($item,$id){global $DB;$g=$DB->get_record('grade_grades',['itemid'=>$item->id,'userid'=>$id]);return $g&&$g->finalgrade!==null?(float)$g->finalgrade:null;}
-$out=[];foreach($cases as $c){$id=array_pop($c);$result=['inputs'=>$c,'raw'=>readgrade($raw,$id),'ready'=>readgrade($ready,$id),'rounded'=>readgrade($rounded,$id),'capped'=>readgrade($cap,$id),'ras'=>[]];foreach($groups as $ra=>$rows){$result['ras'][$ra]=[];foreach(['value','has','fault','fmissing','fpending'] as $k)$result['ras'][$ra][$k]=readgrade($ratings[$ra.'-'.$k],$id);} $out[]=$result;}
+$out=[];foreach($cases as $c){$id=array_pop($c);$result=['inputs'=>$c,'raw'=>readgrade($raw,$id),'ready'=>readgrade($ready,$id),'rounded'=>readgrade($rounded,$id),'capped'=>readgrade($cap,$id),'ra2cap'=>readgrade($ra2cap,$id),'ras'=>[]];foreach($groups as $ra=>$rows){$result['ras'][$ra]=[];foreach(['value','has','fault','fmissing','fpending'] as $k)$result['ras'][$ra][$k]=readgrade($ratings[$ra.'-'.$k],$id);} $out[]=$result;}
 echo json_encode($out,JSON_THROW_ON_ERROR),"\n";
