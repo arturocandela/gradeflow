@@ -8,6 +8,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- Prueba local con grupos separados y permisos docentes restringidos que muestra el alcance parcial de las incidencias visibles en el calificador.
+
 - Prueba local reproducible de paginación del calificador docente: una sobrescritura auxiliar visible en una página no aparece en las otras.
 
 - Prueba reproducible en Moodle local y Chromium, con docente de un solo curso, para dos fundamentales simultáneas y transición de nota ausente a cero real.
