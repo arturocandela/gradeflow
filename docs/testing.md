@@ -420,6 +420,8 @@ Con Docker activo y un sufijo libre, `GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-
 
 `GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-presence-teacher.cjs` usa el docente sintético del curso de presencia ya creado, verifica acceso al libro y al formulario; `GRADEFLOW_TEST_SAVE=1` vuelve a guardar la fórmula existente y la relee. `GRADEFLOW_EXPECT_OVERRIDE=1` verifica que la celda sobrescrita es visible en el calificador del curso preparado para esa prueba. Requiere `NODE_PATH` y `GRADEFLOW_CHROMIUM`. Resultados y limitaciones en `docs/native-presence-experiment.md`.
 
+Para el ciclo de error y recuperación, copiar `dev/check-null-recovery.php` y `dev/repair-null-recovery.php` al contenedor web y ejecutar el primero como `www-data` con un `GRADEFLOW_FIXTURE_SUFFIX=N` nuevo. Sin opciones, crea el curso sintético, provoca la división por cero, verifica recálculo pendiente y recupera las notas. Para observar el estado intermedio, añadir `GRADEFLOW_LEAVE_ERROR=1`: la fixture queda con un error deliberado. Ejecutar `GRADEFLOW_PHASE=error GRADEFLOW_FIXTURE_SUFFIX=N node dev/check-null-teacher.cjs` con las variables de Chromium/Playwright; después ejecutar el segundo PHP con el mismo sufijo y repetir el navegador con `GRADEFLOW_PHASE=recovered`. El docente solo consulta; el PHP modifica notas sintéticas y crea un curso nuevo. No repetir sufijo ni ejecutar fuera del laboratorio.
+
 
 ## Fórmulas locales multi-RA
 
