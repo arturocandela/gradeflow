@@ -8,6 +8,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- Prueba local reproducible de paginación del calificador docente: una sobrescritura auxiliar visible en una página no aparece en las otras.
+
 - Prueba reproducible en Moodle local y Chromium, con docente de un solo curso, para dos fundamentales simultáneas y transición de nota ausente a cero real.
 
 - Experimento local con tres RA, instrumentos compartidos y fundamentales de peso cero, comparado con los cálculos de GradeFlow y el formulario docente de Moodle. No modifica la extensión ni habilita notas oficiales.
