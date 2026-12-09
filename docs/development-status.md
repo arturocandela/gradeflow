@@ -1,8 +1,14 @@
 # Estado de desarrollo y relevo entre agentes
 
-Última actualización: 2026-12-08. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
+Última actualización: 2026-12-09. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.20
+## Estado actual — 0.5.21
+
+- Iteración `fix: preserve missing fundamental grade checks`: se comprueba cada fundamental finalizada por separado. Una fundamental suspensa no oculta otra sin nota comparable, incluso con peso cero o en otro RA; la vista indica ambas incidencias y no presenta el módulo como final. El límite opcional no se aplica por un RA con alguna fundamental finalizada sin nota comparable; otros RA se consideran independientemente. No cambia la nota oficial ni el esquema GF-CONFIG (revisión 2).
+- Validación: sintaxis de todos los JS y 118 pruebas unitarias aprobadas, incluidas fundamentales simultáneas, cero y pendiente. Extensión local reconstruida y Chromium con docente de un solo curso comprobó los escenarios existentes de fundamental suspensa, aprobada, pendiente y ausencia en una fixture nueva. El caso simultáneo nuevo se verificó con unitarias, no todavía en navegador. Sin pruebas en Aules.
+- Siguiente tarea: reproducir el caso simultáneo en el calificador local y continuar la investigación de ausencia de nota oficial, integridad de auxiliares y permisos docentes antes de proponer escrituras oficiales. La reimportación sigue aplazada; las referencias locales nuevas permanecen sin seguimiento.
+
+## Iteración anterior — 0.5.20
 
 - Iteración `feat: clarify fundamental instruments and audit formulas`: en la vista RA desplegada se identifica cada instrumento fundamental para ese RA, sin cambiar cálculos, notas ni fórmulas. Chromium local verificó un instrumento compartido marcado en RA1 y no en RA2, además de suspenso, aprobado, pendiente y ausencia. Manifest, almacén y etiqueta activa 0.5.20; revisión de configuración 2 sin cambios.
 - Una inspección experimental de solo lectura en servidor local detectó en fixtures alteraciones de fórmula, dependencias, identidad, escala, rango, agregación, ubicación, coeficientes, recálculo y excepciones de auxiliares. Para seguir siendo de solo lectura evita accesores nativos que crean raíz o total ausentes y se probó con una raíz inexistente. El plan era una referencia en memoria de una fixture recién creada; no es un diagnóstico implementado en la extensión ni una garantía para cursos reales. [Informe](formula-integrity-lab.md).

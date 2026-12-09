@@ -65,6 +65,10 @@ function fundamentalStatus(rows,states,values){
  }
  return failed?"failed":missing?"missing":pending?"pending":"ok";
 }
+// A failed fundamental must not hide another finalized fundamental without a grade.
+function hasMissingFundamental(rows,states,values){
+ return rows.some(r=>r.fundamental===true&&fundamentalStatus([r],states,values)==="missing");
+}
 // An incomplete or unreadable RA cannot trigger the failed-RA rule.
 function moduleMark(rows,states,values,roundFinal,rules){
  const summary=assessedSummary(rows,states,values),rounded=roundFinal(summary.estimate);
@@ -73,7 +77,7 @@ function moduleMark(rows,states,values,roundFinal,rules){
    const members=rows.filter(r=>r.ra===ra);
    if(!members.every(r=>states[r.instrument]==="done"))continue;
    const result=assessedSummary(members,states,values),fundamental=fundamentalStatus(members,states,values);
-   if(fundamental!=="missing"&&result.estimate!==null&&(result.estimate<5||fundamental==="failed"))failed.push(ra);
+   if(!hasMissingFundamental(members,states,values)&&result.estimate!==null&&(result.estimate<5||fundamental==="failed"))failed.push(ra);
  }
  const capped=rules?.capFailedRA===true&&rounded!==null&&rounded>4&&failed.length>0;
  return {raw:summary.estimate,rounded:capped?4:rounded,capped,failed};
@@ -89,6 +93,6 @@ function linkIssues(rows,bindings,available){
 function needsLinkAttention(issues,finalized){
  return issues.some(i=>finalized.has(i.code));
 }
-const api=Object.freeze({inspect,readState,progress,assessedSummary,progressSegments,fundamentalStatus,moduleMark,linkIssues,needsLinkAttention});
+const api=Object.freeze({inspect,readState,progress,assessedSummary,progressSegments,fundamentalStatus,hasMissingFundamental,moduleMark,linkIssues,needsLinkAttention});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowEvaluation=api;
 })(globalThis);

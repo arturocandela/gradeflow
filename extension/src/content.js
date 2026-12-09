@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.20";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.21";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -862,7 +862,8 @@
           const raTotal=raProgress.done+raProgress.pending+raProgress.unknown;
           const state=raProgress.done===raTotal&&raTotal>0?"done":raProgress.unknown===raTotal?"unknown":"pending";
           const raIssues=issues.filter(i=>i.ras.includes(ra.ra));
-          const stateLabel=raIssues.length?"Revisar configuración":fundamentalState==="failed"?"Suspenso por fundamental":fundamentalState==="missing"||assessed.missing?"Sin nota comparable":fundamentalState==="pending"?"Fundamental pendiente":state==="done"?(visibleMark===null?"Sin nota comparable":visibleMark<5?"Suspenso":"Aprobado"):state==="pending"?"Evaluación pendiente":"Sin estado registrado";
+          const missingFundamental=globalThis.GradeFlowEvaluation.hasMissingFundamental(raRows,states,values);
+          const stateLabel=raIssues.length?"Revisar configuración":fundamentalState==="failed"?(missingFundamental?"Suspenso por fundamental · Sin nota comparable":"Suspenso por fundamental"):missingFundamental||assessed.missing?"Sin nota comparable":fundamentalState==="pending"?"Fundamental pendiente":state==="done"?(visibleMark===null?"Sin nota comparable":visibleMark<5?"Suspenso":"Aprobado"):state==="pending"?"Evaluación pendiente":"Sin estado registrado";
           const stateNode=create("small","gf-ra-eval gf-ra-eval-"+(fundamentalState==="failed"?"failed":assessed.missing||raIssues.length?"pending":state),stateLabel);
           stateNode.title="Peso evaluado en este RA: "+(raProgress.done/100)+"% del módulo; pendiente "+(raProgress.pending/100)+"%; sin estado "+(raProgress.unknown/100)+"%.";
           if(raIssues.length){stateNode.replaceChildren(reviewConfigLink());stateNode.title="Las notas visibles son parciales.";}
@@ -897,7 +898,7 @@
         const raw=mark.raw,rounded=mark.rounded;
         const provisional=create("td","gf-ra-provisional");
         const number=create("strong",rounded===null?"gf-ra-unknown":rounded<5?"gf-ra-fail":"gf-ra-pass",rounded===null?"—":String(rounded));
-        const final=segments.assessed===10000&&rounded!==null&&model.rows.every(r=>states[r.instrument]==="done")&&globalThis.GradeFlowEvaluation.fundamentalStatus(model.rows,states,values)!=="missing";
+        const final=segments.assessed===10000&&rounded!==null&&model.rows.every(r=>states[r.instrument]==="done")&&!globalThis.GradeFlowEvaluation.hasMissingFundamental(model.rows,states,values);
         provisional.append(number,create("small","gf-ra-eval gf-ra-eval-unknown",final?"Final calculada":rounded===null?"No calculable":"Orientativa"));
         provisional.title=assessedTotal.missing?"Hay instrumentos finalizados sin nota comparable ("+pct(assessedTotal.missing)+").":raw===null?"No hay instrumentos finalizados con nota comparable.":"Media ponderada de instrumentos finalizados: "+raw.toFixed(4).replace(".",",")+"; peso "+pct(assessedTotal.weight)+". Entre 4 y menos de 5 se trunca; en los demás casos se redondea. No es una nota oficial de Moodle.";
         if(blockingLinks.length&&rounded===null){provisional.lastElementChild.replaceChildren(reviewConfigLink());provisional.title="No se puede calcular la nota con los instrumentos finalizados.";}

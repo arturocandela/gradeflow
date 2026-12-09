@@ -110,6 +110,8 @@ Una relación explícita instrumento–RA puede marcarse fundamental, independie
 
 Si la fundamental está finalizada y tiene nota 0–10 inferior a 5, el RA se muestra suspenso por fundamental manteniendo la media numérica. Si está pendiente, se señala pendiente; finalizada sin nota comparable exige revisión. Una fundamental aprobada no altera la media. La regla opcional de límite al módulo por RA suspenso incluye un RA completamente evaluado con fundamental suspensa. Estas estimaciones no modifican el total oficial Moodle. Modelo curricular 4 y revisión GF-CONFIG 2 protegen los nuevos datos; se leen las versiones anteriores y se actualizan únicamente mediante guardado o actualización explícitos.
 
+La falta de nota de una fundamental finalizada se comprueba por relación, incluso si otra fundamental está suspensa y aunque su peso sea cero. En ese caso el resultado no se presenta como final y el límite opcional no se aplica por ese RA hasta disponer de todas sus notas fundamentales comparables; otros RA completos se evalúan independientemente.
+
 
 ## Investigación local de presencia en cálculos
 
