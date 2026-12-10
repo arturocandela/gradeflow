@@ -111,7 +111,7 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       await createButton.click();
       const message=page.getByText(/categorías creadas y verificadas|Proceso detenido/);
       await message.waitFor({timeout:30000});
-      const result=await message.innerText();
+      let result=await message.innerText();
       if(unavailable){
         assert.match(result,/media ponderada no está disponible/);assert.equal(categoryPosts,beforePosts);
         await page.goto(`http://localhost:8282/grade/edit/tree/index.php?id=${id}`);
@@ -122,6 +122,15 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       }
       assert.match(result,mode==='vacío'?/2 categorías creadas y verificadas/:/1 categorías creadas y verificadas/);
       assert.match(result,/media ponderada, rango 0–10 y aprobado 5/);
+      if(process.env.GRADEFLOW_EXPECT_IMPACT){
+        const retry=page.getByRole('button',{name:'Volver a comparar los totales visibles'});
+        for(let i=0;i<20&&result.includes('No se han podido comparar');i++){
+          await page.waitForTimeout(1000);await retry.click();await page.waitForFunction(()=>![...document.querySelectorAll('button')].find(b=>b.textContent==='Volver a comparar los totales visibles')?.disabled);result=await message.innerText();
+        }
+      }
+      if(process.env.GRADEFLOW_EXPECT_IMPACT==='changed')assert.match(result,/Se han observado cambios en \d+ de \d+ totales de curso legibles en esta página/);
+      if(process.env.GRADEFLOW_EXPECT_IMPACT==='unchanged')assert.match(result,/No se han observado cambios en los \d+ totales de curso legibles en esta página/);
+      if(process.env.GRADEFLOW_EXPECT_IMPACT)assert.match(result,/Solo se compara la página actual, no todo el curso/);
       if(mode==='parcial'){
         await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);
         await page.locator('#user-grades').waitFor({timeout:45000});

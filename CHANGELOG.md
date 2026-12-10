@@ -36,6 +36,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.22] - 2026-12-10
+
+### Added
+
+- En el laboratorio, tras crear categorías, se comparan los totales de curso legibles en la página actual y se informa de los cambios observados o de la falta de datos comparables. Se puede volver a comparar después del recálculo sin repetir la creación. La comparación no cubre todo el curso ni habilita creación en Aules.
+
 ## [0.5.21] - 2026-12-09
 
 ### Fixed

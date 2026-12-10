@@ -98,6 +98,8 @@ La creación experimental autorizada solo para localhost establece en cada categ
 
 La creación puede causar recálculos nativos en categorías existentes, incluso máximos, pesos y notas; el consentimiento lo advierte y el resultado informa de cambios visibles observados. La lectura posterior no garantiza detectar todos los efectos ni elimina la ventana de concurrencia. No se habilita esta escritura en Aules.
 
+Desde 0.5.22, solo en el laboratorio, la creación compara los totales de curso legibles de la página nativa actual antes y después; comprueba identidad del curso, ítem y alumnos, y mantiene valores únicamente en memoria temporal. No convierte ausencia, errores o celdas ocultas en cero. Si Moodle aún está recalculando o la respuesta no es verificable, lo indica y permite al docente repetir la lectura sin reenviar la creación. Los resultados son observaciones parciales, no una atribución causal ni prueba de que otros alumnos, páginas, notas, pesos o recálculos posteriores estén intactos. Se conservan las comprobaciones y la confirmación previas.
+
 
 ## Experimento local de traducción de pesos
 

@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.21";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.22";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -448,6 +448,15 @@
   adaptationPanel.append(create("h3","","Adaptación de la estructura"),adaptationResult);
   const moodleTabs=create("div","gf-config-tabs gf-moodle-tabs"),moodleViews=new Map([["Vinculaciones",bindingPanel],["Estructura",nativeInventory],["Adaptación",adaptationPanel]]),moodleButtons=new Map();
   let activeMoodleView="Vinculaciones",inventoryToken=0,nativeData=null,adaptationChoices=Object.create(null),adaptationSignature="",categoryCreationBusy=false;
+  async function readVisibleCourseTotals(){
+    try{
+      const url=new URL(location.href);
+      if(url.origin!=="http://localhost:8282"||url.pathname!=="/grade/report/grader/index.php"||url.searchParams.get("id")!==courseId)return null;
+      const response=await fetch(url.href,{credentials:"same-origin",cache:"no-store"}),actual=new URL(response.url);
+      if(!response.ok||actual.origin!==url.origin||actual.pathname!==url.pathname||actual.search!==url.search)return null;
+      return globalThis.GradeFlowCategoryImpact.capture(new DOMParser().parseFromString(await response.text(),"text/html"));
+    }catch{return null;}
+  }
   function selectMoodleView(name){
     activeMoodleView=name;
     for(const [key,panel] of moodleViews){panel.hidden=key!==name;moodleButtons.get(key).setAttribute("aria-selected",String(key===name));}
@@ -520,9 +529,18 @@
             await client.checkRecommendation(operations,fresh,continueSafe);
             const lines=operations.map(op=>"• "+op.name+" → "+(op.parentName||plan.parents.find(p=>p.id===op.parent)?.title||"padre no verificado")).join("\n");
             if(!confirm("Se crearán estas categorías en el Moodle local con media ponderada, rango 0–10 y aprobado 5:\n\n"+lines+"\n\nNo se asignan pesos a los elementos: revísalos en Moodle. Moodle puede recalcular máximos, pesos y notas oficiales de categorías existentes incluso si las nuevas están vacías. Revisa el libro antes y después. ¿Continuar?"))return;
+            const impactBefore=await readVisibleCourseTotals();
             const result=await client.apply(operations,fresh,continueSafe,text=>{applyStatus.textContent=text;});
+            const impactAfter=await readVisibleCourseTotals();
             const changes=result.changes.length?" Moodle ha cambiado datos de categorías existentes: "+result.changes.map(c=>c.title+" ("+c.field+": "+c.before+" → "+c.after+")").join("; ")+".":"";
-            applyStatus.textContent=result.completed+" categorías creadas y verificadas con media ponderada, rango 0–10 y aprobado 5."+changes+" Actualiza la estructura y revisa en Moodle los máximos, pesos relativos y notas oficiales; Moodle puede recalcularlos después.";
+            const prefix=result.completed+" categorías creadas y verificadas con media ponderada, rango 0–10 y aprobado 5."+changes;
+            const showImpact=after=>{applyStatus.textContent=prefix+globalThis.GradeFlowCategoryImpact.message(globalThis.GradeFlowCategoryImpact.compare(impactBefore,after));};
+            showImpact(impactAfter);
+            if(impactBefore){
+              const retry=makeButton("Volver a comparar los totales visibles","btn btn-outline-secondary");
+              retry.addEventListener("click",async()=>{retry.disabled=true;try{showImpact(await readVisibleCourseTotals());}finally{retry.disabled=false;}});
+              adaptationResult.append(retry);
+            }
             creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura para comprobar el resultado.";
           }catch(e){creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura después de revisar Moodle.";applyStatus.textContent="Proceso detenido. "+String(e.message||"Error no reconocido")+" Revisa Moodle y actualiza la estructura antes de volver a intentarlo.";}
           finally{applying=false;categoryCreationBusy=false;curriculumSave.disabled=wasSaveDisabled;inventoryRefresh.disabled=false;updatePreview();}
