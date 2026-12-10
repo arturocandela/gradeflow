@@ -451,3 +451,7 @@ Para repetir el caso del mismo RA en Chromium, crear una fixture nueva con `GRAD
 ## Activación en Edge y separación de variantes
 
 Con el laboratorio activo, una fixture docente `GF-CREATE-EMPTYN` existente y la variante local regenerada, ejecutar `GRADEFLOW_FIXTURE_SUFFIX=N GRADEFLOW_EDGE=/ruta/a/microsoft-edge node dev/check-edge-variants.cjs` con Playwright disponible en `NODE_PATH`. En perfiles temporales distintos, comprueba que la variante local muestra y activa el botón en el informe y que la variante de distribución no lo inyecta en localhost. Solo accede al laboratorio y no modifica notas. Se ejecutó con Microsoft Edge 158.0.4370.61 en Linux; no certifica la instalación del usuario ni el DOM de Aules.
+
+## Paquetes automáticos
+
+`./dev/package-artifacts.sh /ruta/nueva/de/salida` requiere una extensión sin cambios locales respecto al commit. Produce ZIP y SHA-256 separados en `aules/` y `local/`, comprueba sus archivos, versiones y orígenes, y se detiene si ya existen los paquetes. Los ZIP tienen `manifest.json` en la raíz y no incluyen `dev/local`. GitHub Actions ejecuta este script solo después de pasar las unitarias; los resultados se descargan como artefactos independientes de esa ejecución. No publica releases ni realiza pruebas en Aules.

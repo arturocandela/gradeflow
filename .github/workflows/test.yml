@@ -1,5 +1,5 @@
-name: Tests
-on: [push, pull_request]
+name: Tests y paquetes
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -10,10 +10,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check extension/src/content.js
-      - run: node --check extension/src/core.js
-      - run: node --test tests/*.test.cjs
-
-      - run: node --check extension/src/curriculum.js
-
-      - run: node --check extension/src/xlsx.js
+      - name: Validar JavaScript
+        run: for f in extension/src/*.js; do node --check "$f" || exit 1; done
+      - name: Ejecutar pruebas
+        run: node --test tests/*.test.cjs
+  build:
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preparar paquetes separados
+        run: ./dev/package-artifacts.sh "$RUNNER_TEMP/gradeflow-packages"
+      - name: Subir paquete Aules
+        uses: actions/upload-artifact@v7
+        with:
+          name: gradeflow-aules
+          path: ${{ runner.temp }}/gradeflow-packages/aules/
+          if-no-files-found: error
+      - name: Subir paquete local
+        uses: actions/upload-artifact@v7
+        with:
+          name: gradeflow-laboratorio-local
+          path: ${{ runner.temp }}/gradeflow-packages/local/
+          if-no-files-found: error
