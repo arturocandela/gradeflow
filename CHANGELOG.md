@@ -8,6 +8,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- Prueba local de creación conjunta de las categorías de un Excel completo con docente de un único curso, revisión posterior de jerarquía, ajustes y duplicados.
+
 - Publicación automática de betas para Aules al incorporar una nueva versión en `main`, con pruebas previas y sin reemplazar etiquetas existentes.
 
 - GitHub Actions genera paquetes descargables independientes para Aules y el laboratorio después de superar las pruebas, con sumas SHA-256 y sin publicar releases automáticamente.
