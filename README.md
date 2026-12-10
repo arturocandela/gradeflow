@@ -17,6 +17,10 @@
 
 Descargar el ZIP de la [página de versiones](https://github.com/arturocandela/gradeflow/releases), descomprimirlo, abrir `chrome://extensions` o `edge://extensions`, activar el modo desarrollador y cargar la carpeta que contiene manifest.json mediante «Cargar extensión descomprimida». También se puede clonar el repositorio y cargar directamente extension/. No requiere compilación. Abrir el informe del calificador de Aules y pulsar Activar GradeFlow. Para recuperar la vista original, pulsar Volver a Moodle. 
 
+La carpeta `extension/` es la variante para Aules; `dev/build/extension/` es una variante distinta, limitada a `http://localhost:8282` y destinada solo al laboratorio con datos sintéticos. No se activará en Aules. Tras regenerarla con `node dev/build-dev.cjs`, recargarla en el administrador de extensiones y actualizar la página del calificador. El botón aparece dentro del informe del calificador, no en la portada del curso ni en el menú de extensiones.
+
+Si no aparece el botón en Edge, comprobar en `edge://extensions` que la variante correcta está activada y que los permisos de acceso permiten el sitio correspondiente; después recargar el calificador. En ventanas InPrivate hay que habilitar expresamente el acceso de la extensión si se desea usarla allí. Véanse las [instrucciones de Microsoft para permisos de extensiones](https://support.microsoft.com/es-es/edge/change-site-access-permissions-for-extensions-in-microsoft-edge). No enviar capturas o HTML del calificador con datos reales al solicitar ayuda.
+
 ## Seguridad y alcance
 
 Esta beta modifica la presentación, no calcula ni guarda notas por su cuenta. Los menús y enlaces originales pueden realizar las acciones habituales de Moodle si el usuario las utiliza. El comportamiento depende de la estructura del informe y de su tema. Los subtotales ocultos pueden diferir de sus actividades: utilizar Vista → Totales originales para comprobarlos. La x̄ identifica un total, no necesariamente una media aritmética. Los colores por código son pistas visuales, no relaciones oficiales de evaluación.

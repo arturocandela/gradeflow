@@ -8,6 +8,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- Prueba local de activación en Microsoft Edge con perfiles aislados y aclaración de las carpetas para Aules y el laboratorio.
+
 - Prueba local de recuperación tras una fórmula inválida: comprueba notas y recálculo antes, durante y después, y visualización docente de todas las celdas del ítem.
 
 - Comparación local del límite de un RA aislado cuando coinciden una fundamental suspensa y otra sin nota.
