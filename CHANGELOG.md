@@ -8,6 +8,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- Publicación automática de betas para Aules al incorporar una nueva versión en `main`, con pruebas previas y sin reemplazar etiquetas existentes.
+
 - GitHub Actions genera paquetes descargables independientes para Aules y el laboratorio después de superar las pruebas, con sumas SHA-256 y sin publicar releases automáticamente.
 
 - Prueba local de activación en Microsoft Edge con perfiles aislados y aclaración de las carpetas para Aules y el laboratorio.
