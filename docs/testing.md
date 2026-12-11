@@ -8,6 +8,8 @@ Añadir `GRADEFLOW_TEST_LOST_ITEM_RESPONSE=1` simula además pérdida de la resp
 
 Para probar la comparación posterior, usar fixture nueva con `GRADEFLOW_TEST_DELAYED_ITEM=1` y `GRADEFLOW_EXPECT_ITEM_WEIGHT_CHANGE=1`, sin `GRADEFLOW_TEST_CONCURRENT_ITEM`; se añade una actividad externa y se fuerza recálculo después del resultado inicial y antes de pulsar «Volver a comparar los ítems existentes». Añadir `GRADEFLOW_TEST_LOST_ITEM_RESPONSE=1` para el caso interrumpido. Las fixtures 153 y 154 comprobaron los tres pesos informados, un único POST y notas existentes conservadas. Es una intervención sintética externa, no una prueba del calendario de recálculo automático.
 
+Añadir `GRADEFLOW_TEST_ASYNC_REGRADE=1` al escenario diferido para encolar una tarea adhoc nativa y esperar a que el servicio local la complete antes de comparar; no combinar con `GRADEFLOW_TEST_CONCURRENT_ITEM`. Las fixtures 156 y 157 pasaron con creación verificada y respuesta perdida respectivamente. El test encola explícitamente la tarea tras añadir una actividad externa, por lo que no demuestra que la creación active por sí misma recálculo asíncrono. La comprobación final independiente de notas fuerza recálculo síncrono después del contraste en Chromium.
+
 Ejecutar `node --test tests/core.test.cjs` (Node 20+). No se necesitan dependencias.
 La fixture HTML contiene exclusivamente datos sintéticos. Para probar activación, servir una copia de la fixture en la ruta /grade/report/grader/index.php, conservando las rutas de los recursos o ajustándolas a rutas absolutas locales.
 

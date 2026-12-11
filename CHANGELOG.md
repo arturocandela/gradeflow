@@ -8,6 +8,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- Prueba local de lectura de pesos después de una tarea de recálculo nativa en segundo plano, con creación completada y respuesta perdida; la tarea se encola explícitamente en una fixture sintética.
+
 - En la rama experimental local, comparación de metadatos legibles de ítems existentes, también tras interrupciones y mediante una consulta posterior sin reenviar la creación. No certifica ausencia de cambios ni habilita escritura en Aules.
 
 - Pruebas locales de recuperación de planes de varias SA tras un cambio concurrente o el restablecimiento de permisos, sin duplicar categorías ni cambiar notas de actividad.

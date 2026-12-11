@@ -47,9 +47,20 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
     const unavailable=process.env.GRADEFLOW_EXPECT_UNAVAILABLE==='1';
     const suffix=process.env.GRADEFLOW_FIXTURE_SUFFIX||'';
     if(!/^\d{0,3}$/.test(suffix))throw Error('Sufijo no válido.');
+    if(process.env.GRADEFLOW_TEST_ASYNC_REGRADE==='1'&&(process.env.GRADEFLOW_TEST_DELAYED_ITEM!=='1'||process.env.GRADEFLOW_TEST_CONCURRENT_ITEM==='1'))throw Error('El recálculo asíncrono requiere la fixture diferida.');
     function injectItem(){
-      const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-PARTIAL'.$s],'id',MUST_EXIST);$sa=$DB->get_record('grade_categories',['courseid'=>$c->id,'fullname'=>'SA2 - Situación sintética'],'*',MUST_EXIST);if($DB->record_exists('grade_items',['courseid'=>$c->id,'idnumber'=>'GF-CONCURRENT-ITEM']))throw new Exception('Fixture ya utilizada');\core\session\manager::set_user(get_admin());$item=new grade_item(['courseid'=>$c->id,'categoryid'=>$sa->id,'itemtype'=>'manual','itemname'=>'Actividad concurrente sintética','idnumber'=>'GF-CONCURRENT-ITEM','gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);$item->insert('gradeflow-lab');grade_regrade_final_grades($c->id);`;
-      execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'web','php','-r',php],{stdio:'pipe'});
+      const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-PARTIAL'.$s],'id',MUST_EXIST);$sa=$DB->get_record('grade_categories',['courseid'=>$c->id,'fullname'=>'SA2 - Situación sintética'],'*',MUST_EXIST);if($DB->record_exists('grade_items',['courseid'=>$c->id,'idnumber'=>'GF-CONCURRENT-ITEM']))throw new Exception('Fixture ya utilizada');\core\session\manager::set_user(get_admin());$item=new grade_item(['courseid'=>$c->id,'categoryid'=>$sa->id,'itemtype'=>'manual','itemname'=>'Actividad concurrente sintética','idnumber'=>'GF-CONCURRENT-ITEM','gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);$item->insert('gradeflow-lab');if(getenv('GRADEFLOW_TEST_ASYNC_REGRADE')==='1'){if(!grade_needs_regrade_final_grades($c->id))throw new Exception('Recálculo no marcado');grade_regrade_final_grades($c->id,async:true);$tasks=$DB->get_records('task_adhoc',['classname'=>'\\core_course\\task\\regrade_final_grades']);$ids=[];foreach($tasks as $task){$data=json_decode($task->customdata);if(($data->courseid??null)==$c->id)$ids[]=$task->id;}if(count($ids)!==1)throw new Exception('Tarea de recálculo no identificada');echo $ids[0];}else{grade_regrade_final_grades($c->id);}`;
+      return execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'-e','GRADEFLOW_TEST_ASYNC_REGRADE','web','php','-r',php],{encoding:'utf8'}).trim();
+    }
+    async function waitForAdhoc(taskid){
+      if(!/^[1-9]\d*$/.test(taskid))throw Error('Tarea de recálculo inválida.');
+      const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');$id=getenv('GRADEFLOW_TEST_TASK_ID');if(!preg_match('/^[1-9]\d{0,2}$/',$s)||!preg_match('/^[1-9]\d*$/',$id))throw new Exception('Fixture no válida');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-PARTIAL'.$s],'id',MUST_EXIST);echo json_encode(['queued'=>$DB->record_exists('task_adhoc',['id'=>$id]),'pending'=>grade_needs_regrade_final_grades($c->id)]);`;
+      for(let i=0;i<45;i++){
+        const state=JSON.parse(execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'-e','GRADEFLOW_TEST_TASK_ID='+taskid,'web','php','-r',php],{encoding:'utf8'}));
+        if(!state.queued&&Number(state.pending)===0){console.log('La tarea adhoc local terminó y el curso ya no figura pendiente.');return;}
+        await new Promise(resolve=>setTimeout(resolve,1000));
+      }
+      throw Error('La tarea adhoc local no terminó a tiempo.');
     }
     if(process.env.GRADEFLOW_TEST_CONCURRENT_ITEM==='1'||process.env.GRADEFLOW_TEST_LOST_ITEM_RESPONSE==='1'){
       if(teacherMode!=='parcial'||!/^[1-9]\d{0,2}$/.test(suffix)||process.env.GRADEFLOW_EXPECT_ITEM_WEIGHT_CHANGE!=='1')throw Error('El cambio concurrente requiere docente parcial, sufijo y comprobación de pesos.');
@@ -164,7 +175,8 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       if(weightsBefore){
         if(process.env.GRADEFLOW_TEST_DELAYED_ITEM==='1'){
           if(teacherMode!=='parcial'||!itemWeights||process.env.GRADEFLOW_TEST_CONCURRENT_ITEM==='1')throw Error('Escenario diferido inválido.');
-          injectItem();
+          const taskid=injectItem();
+          if(process.env.GRADEFLOW_TEST_ASYNC_REGRADE==='1')await waitForAdhoc(taskid);
           const retry=page.getByRole('button',{name:'Volver a comparar los ítems existentes'});
           await retry.click();await page.getByText('La comparación es parcial y no verifica la creación ni cambios posteriores.',{exact:false}).waitFor();
           assert.equal(categoryPosts-beforePosts,1,'La comparación no debe reenviar categorías');
