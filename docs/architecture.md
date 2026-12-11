@@ -1,8 +1,8 @@
 # Decisiones de arquitectura
 
-## Comparación experimental de ítems (rama 0.5.26)
+## Comparación local de ítems 0.5.26
 
-En la rama experimental, el inventario inicial de ítems identificables se conserva únicamente en memoria durante la operación. Tras completar o interrumpir un envío, el docente puede repetir una lectura del inventario y comparar máximos, coeficientes y pesos visibles con ese origen; la acción no envía escrituras. La comparación ignora identidades ambiguas y valores desconocidos, no establece causalidad ni cobertura completa y no verifica una creación incierta. Cerrar la interfaz pierde la referencia inicial. No habilita escritura en Aules.
+El inventario inicial de ítems identificables se conserva únicamente en memoria durante la operación. Tras completar o interrumpir un envío, el docente puede repetir una lectura del inventario y comparar máximos, coeficientes y pesos visibles con ese origen; la acción no envía escrituras. La comparación ignora identidades ambiguas y valores desconocidos, no establece causalidad ni cobertura completa y no verifica una creación incierta. Cerrar la interfaz pierde la referencia inicial. No habilita escritura en Aules.
 
 ## ADR-001 — Priorizar los mecanismos nativos de Moodle para editar estados
 

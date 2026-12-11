@@ -4,7 +4,7 @@ const root={id:'1',parent:null,title:'Curso'};
 const op={kind:'category',name:'SA1',parent:'1'};
 function harness(mode='success'){
  let categories=mode==='recordmax'?[{...root,guard:{gradeMax:'10'}}]:['recordweight','weightchanged'].includes(mode)?[{...root,guard:{displayedWeight:'20'}}]:[root],posts=0,reads=0,posted=null,inspections=0;
- let items=['recorditem','lostitem','lostitemread','delayeditem'].includes(mode)?[{id:'8',parent:'1',title:'Actividad sintética',guard:{displayedWeight:'40'}}]:[];
+ let items=['recorditem','lostitem','lostitemread','delayeditem'].includes(mode)?[{id:'8',parent:'1',title:'Actividad sintética',guard:{displayedWeight:'40'}}]:[],failItemRead=mode==='lostitemread';
  const old={fetch:global.fetch,DOMParser:global.DOMParser,FormData:global.FormData};
  const inputs=[{name:'courseid',value:'2'},{name:'id',value:'0'},{name:'_qf__edit_category_form',value:'1'},
   {name:'sesskey',value:'synthetic'},{name:'fullname',value:'',disabled:false},{name:'submitbutton',value:'Guardar',disabled:false}];
@@ -35,12 +35,12 @@ function harness(mode='success'){
   }
   if(u.pathname.endsWith('category.php')){if(mode==='forbidden')return {ok:false,url:u.href};if(mode==='expired')return {ok:true,url:'http://localhost:8282/login/index.php'};return {ok:true,url:u.href,text:async()=> 'FORM'};}
   reads++;
-  if(mode==='lostitemread'&&posts)throw Error('read unavailable');
+  if(failItemRead&&posts)throw Error('read unavailable');
   const value=mode==='changed'||(mode==='midchanged'&&reads>1)?[root,{id:'5',parent:'1',title:'Otra'}]:mode==='aggregationchanged'&&reads>1?[{...root,guard:{aggregation:'changed'}}]:mode==='weightchanged'&&reads>1?[{...root,guard:{displayedWeight:'25'}}]:categories;
   return {ok:true,url:u.href,text:async()=>JSON.stringify({categories:value,items})};
  };
  return {client:writer.client('http://localhost:8282/grade/report/grader/index.php?id=2','2',{parse:x=>x},core,{inspect:()=>({status:mode==='badsettings'||(mode==='settingschange'&&++inspections>1)?'unknown':'ok'})}),
-  posts:()=>posts,posted:()=>posted,reads:()=>reads,changeItems(){items=items.map(item=>({...item,guard:{displayedWeight:'20'}}));},restore(){Object.assign(global,old);}};
+  posts:()=>posts,posted:()=>posted,reads:()=>reads,allowItemRead(){failItemRead=false;},changeItems(){items=items.map(item=>({...item,guard:{displayedWeight:'20'}}));},restore(){Object.assign(global,old);}};
 }
 test('experimental writer refuses production, wrong course and wrong path',()=>{
  for(const url of ['https://aules.edu.gva.es/grade/report/grader/index.php?id=2','http://localhost:8283/grade/report/grader/index.php?id=2','http://localhost:8282/grade/report/grader/index.php?id=3'])assert.throws(()=>writer.client(url,'2',{},core));
@@ -160,7 +160,11 @@ test('after an uncertain write reads item changes without retrying the write',as
 });
 test('after an uncertain write reports an unavailable item comparison',async()=>{
  const h=harness('lostitemread');try{
-  await assert.rejects(h.client.apply([op],[root]),e=>{assert.match(e.message,/Resultado incierto/);assert.equal(e.itemComparisonAvailable,false);return true;});
+  let failure;
+  await assert.rejects(h.client.apply([op],[root]),e=>{failure=e;assert.match(e.message,/Resultado incierto/);assert.equal(e.itemComparisonAvailable,false);return true;});
+  await assert.rejects(failure.compareItems(),/read unavailable/);
+  h.allowItemRead();
+  assert.deepEqual(await failure.compareItems(),[{title:'Actividad sintética',field:'ponderación mostrada',before:'40',after:'20'}]);
   assert.equal(h.posts(),1);
  }finally{h.restore();}
 });
