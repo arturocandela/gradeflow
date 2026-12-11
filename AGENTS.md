@@ -2,6 +2,8 @@
 
 Estas instrucciones son comunes para ChatGPT Work/Codex, Claude Code, OpenCode y otros agentes. Se aplican a todo el repositorio. El titular decide el alcance de cada cambio; no interpretar este archivo como autorización para publicar, modificar Aules o realizar tareas futuras.
 
+Para retomar el proyecto, empezar por [la guía de relevo](docs/agent-handoff.md) y contrastarla con `docs/development-status.md` y Git. Existe trabajo experimental sin terminar en la rama remota `handoff/item-impact-wip`; no integrarlo ni publicarlo sin completar su validación.
+
 ## Antes de cambiar código
 
 1. Leer este archivo, `docs/development-status.md`, `docs/architecture.md` y la sección reciente de `CHANGELOG.md`. Consultar `docs/testing.md` y los módulos afectados.
@@ -48,6 +50,6 @@ Usar solo alumnos, notas, cursos y HTML sintéticos en fixtures, logs, capturas,
 - Revisar diff y estado final. Commit descriptivo; usar rama/PR o commit directo solo según autorización del titular. No force-push, no publicar beta ni desplegar sin petición expresa. Revisar workflows existentes antes de releases (pueden estar desactualizados).
 - Al entregar: explicar qué cambió, qué pruebas se ejecutaron y resultado, qué queda sin verificar, cómo probar y cualquier decisión no solicitada. Si cambia el agente, el repositorio debe bastar para retomar el trabajo.
 
-## Próxima etapa acordada
+## Contexto histórico de la próxima etapa acordada
 
-Preparar la 0.5.10: Moodle 5.2 local reproducible con Docker Compose, acceso exclusivo por 127.0.0.1:8282 y variante local de desarrollo separada de distribución. Consultar docs/development-status.md para los detalles y el estado. No iniciar creación efectiva de categorías 0.6.0 hasta validar los escenarios vacíos y parciales en el entorno local.
+La etapa inicial 0.5.10 preparó Moodle 5.2 local y validó escenarios vacíos y parciales. La creación experimental posterior sigue limitada al laboratorio; consultar `docs/development-status.md` para el estado y las condiciones actuales. Esta sección histórica no autoriza escrituras en Aules.

@@ -2,6 +2,10 @@
 
 Última actualización: 2026-12-11. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
+## Relevo de desarrollo
+
+La guía [agent-handoff.md](agent-handoff.md) reúne el mapa del proyecto, criterios y próximos pasos. El trabajo sin terminar para detectar cambios en ítems se preserva fuera de `main` en la rama `handoff/item-impact-wip`, commit `4f877f4`: 130 unitarias aprobadas, pero la última prueba de navegador falló al no observar el cambio de ponderación esperado. Consultar el estado de esa rama antes de retomarlo; no integrar ni publicar hasta resolverlo. La versión funcional en `main` sigue siendo 0.5.25. Esta iteración `docs: document agent handoff and pending work` es documental y no modifica la extensión ni habilita Aules. En `main` pasaron 128 unitarias, sintaxis JS y `git diff --check`; no se repitió la prueba de navegador. Siguiente tarea: resolver el experimento de la rama y validar con datos sintéticos, según su estado documentado.
+
 ## Estado actual — 0.5.25
 
 - Iteración `feat: report observed category weight changes locally`: el inventario conserva la ponderación mostrada solo cuando Moodle ofrece un campo numérico único asociado al ID del total. Esa lectura sirve para detectar cambios concurrentes y para informar de diferencias antes/después en categorías existentes; no se asignan pesos ni se deducen del modelo RA. Si el campo falta o es ambiguo, no se afirma un cambio ni ausencia de él. Manifest, etiqueta y almacén 0.5.25; revisión GF-CONFIG 2 sin cambios. La creación sigue restringida al laboratorio.
