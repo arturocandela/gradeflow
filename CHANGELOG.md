@@ -36,6 +36,16 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.24] - 2026-12-11
+
+### Fixed
+
+- GradeFlow reconoce los enlaces nativos de visualización que incluyen la página actual del calificador; antes podía permanecer desactivado en páginas posteriores. Se mantienen las comprobaciones de origen, curso, categoría, sesión y parámetros ambiguos.
+
+### Added
+
+- Pruebas locales de paginación con 20 alumnos sintéticos, creación interrumpida y recuperación de varias SA, y preparación del informe con Chromium y Edge.
+
 ## [0.5.23] - 2026-12-11
 
 ### Fixed

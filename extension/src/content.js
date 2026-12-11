@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.23";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.24";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -2282,15 +2282,8 @@
       const id=triggers[0].getAttribute("data-id");
       if(!/^[1-9]\d{0,14}$/.test(id)){unknown.push(cell);continue;}
       const links=Array.from(cell.querySelectorAll(".dropdown-menu a[href]")).flatMap(a=>{
-        try{
-          const u=new URL(a.href,location.href), action=u.searchParams.get("action");
-          if(u.origin!==location.origin||u.pathname!==location.pathname||u.searchParams.get("id")!==courseId||
-             u.searchParams.get("target")!=="cg"+id||!u.searchParams.get("sesskey")||
-             !["switch_plus","switch_minus","switch_whole"].includes(action))return [];
-          const allowed=new Set(["id","target","sesskey","action"]);
-          if([...u.searchParams.keys()].some(k=>!allowed.has(k)||u.searchParams.getAll(k).length!==1))return [];
-          return [{a,action}];
-        }catch{return [];}
+        const action=core.nativeDisplayAction(a.href,location.href,courseId,id);
+        return action?[{a,action}]:[];
       });
       const current=links.filter(x=>x.a.getAttribute("aria-current")==="true");
       const whole=links.filter(x=>x.action==="switch_whole");

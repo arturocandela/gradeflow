@@ -2,7 +2,13 @@
 
 Última actualización: 2026-12-11. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.23
+## Estado actual — 0.5.24
+
+- Iteración `fix: support paginated grader preparation`: la prueba de creación con 20 alumnos descubrió que la preparación rechazaba el parámetro nativo `page` y no activaba GradeFlow en la segunda página. Ahora acepta solo una página numérica coincidente, manteniendo las comprobaciones de origen, ruta, curso, categoría, sesión y acción; no habilita escrituras en Aules. Manifest, etiqueta y almacén 0.5.24; revisión GF-CONFIG 2 sin cambios.
+- En Chromium, con un docente y cinco de veinte alumnos por página, se simuló la pérdida de la respuesta al quinto envío de un plan de 15 instrumentos y ocho SA: el impacto en la página coincidió con la comparación local independiente (cuatro totales cambiados), se conservó la actividad y el plan se recuperó sin duplicados. La prueba fuerza el recálculo en el laboratorio para contrastar el resultado. En Chromium y Edge se contrajo y desplegó una categoría de una fixture recalculada: GradeFlow se activó conservando la página y sus cinco alumnos, sin enviar categorías. Un docente sin permisos recibió denegación sin POST; un cambio concurrente de agregación se detectó antes del envío. No se realizaron pruebas en Aules.
+- Siguiente tarea: seguir con planes parciales de varias SA ante cambios simultáneos durante envíos y con permisos restringidos; ampliar escenarios de paginación y recálculo antes de considerar una prueba con datos reales. La reimportación sigue aplazada.
+
+## Iteración anterior — 0.5.23
 
 - Iteración `fix: show partial creation impact after interrupted writes`: al detenerse la aplicación de un plan local también se muestra la comparación de totales visibles o su falta de verificación, con una acción que solo repite la lectura. Se mantiene la indicación de revisar Moodle e inventario, sin reenviar ni reanudar automáticamente. Manifest, etiqueta y almacén 0.5.23; revisión GF-CONFIG 2 sin cambios; escritura aún restringida a localhost.
 - En Chromium, un docente sintético importó el Excel y confirmó un plan de 15 instrumentos y 8 SA. Se simuló que Moodle procesaba el quinto envío pero se perdía la respuesta: GradeFlow se detuvo tras cuatro categorías verificadas, no reintentó y, tras actualizar inventario y nueva confirmación, creó solo las pendientes; se verificaron identidades, padres y ajustes de las 23. Se repitió con 20 alumnos sintéticos y una actividad con notas: el impacto parcial informado coincidió con la comparación local y la actividad conservó sus notas. La prueba fuerza el recálculo local para contrastar el resultado y no certifica concurrencia real ni Aules. Otra fixture con agregación Natural verificó el camino de éxito y que los 20 totales visibles no cambiaron, aunque sí algunos máximos y coeficientes. Pasaron 122 unitarias y sintaxis JS/PHP.

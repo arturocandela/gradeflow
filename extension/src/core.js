@@ -11,6 +11,19 @@
           table.querySelector("tbody tr.heading") &&
           table.querySelector("tbody tr.userrow"))));
     },
+    nativeDisplayAction(href, currentURL, course, category) {
+      try {
+        const current=new URL(currentURL),url=new URL(href,current),allowed=new Set(["id","target","sesskey","action","page"]);
+        if(current.searchParams.getAll("id").length!==1||current.searchParams.get("id")!==course||url.origin!==current.origin||url.pathname!==current.pathname||url.searchParams.get("id")!==course||
+          !/^[1-9]\d{0,14}$/.test(category)||url.searchParams.get("target")!=="cg"+category||!url.searchParams.get("sesskey")||
+          [...url.searchParams.keys()].some(key=>!allowed.has(key)||url.searchParams.getAll(key).length!==1))return null;
+        const page=url.searchParams.get("page"),currentPage=current.searchParams.get("page");
+        if(current.searchParams.getAll("page").length>1||currentPage!==null&&!/^\d{1,9}$/.test(currentPage)||
+          page!==null&&(!/^\d{1,9}$/.test(page)||page!==(currentPage||"0"))||page===null&&currentPage!==null&&Number(currentPage)!==0)return null;
+        const action=url.searchParams.get("action");
+        return ["switch_plus","switch_minus","switch_whole"].includes(action)?action:null;
+      }catch{return null;}
+    },
     // Naming is a presentation hint, never a source of official grades or RA mappings.
     parseLabel(text) {
       const full = String(text || "").trim();

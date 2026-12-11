@@ -102,6 +102,8 @@ Desde 0.5.22, solo en el laboratorio, la creación compara los totales de curso 
 
 Desde 0.5.23, si el proceso se detiene después de comenzar la aplicación del plan, se ofrece la misma comparación parcial incluso cuando el resultado de un envío sea incierto. Esta lectura no determina si se creó la categoría ni sustituye la revisión del inventario: no reenvía formularios y no reanuda automáticamente el plan. Si no se capturó una referencia inicial verificable, el impacto se indica como desconocido.
 
+La preparación nativa del calificador acepta el parámetro `page` únicamente si es numérico, único y coincide con la página solicitada; en páginas posteriores exige que el enlace lo conserve. Rechaza parámetros inesperados o duplicados y mantiene las comprobaciones de origen, ruta, curso, categoría, sesión y acción. Esto no amplía los permisos ni habilita la creación fuera del laboratorio.
+
 
 ## Experimento local de traducción de pesos
 

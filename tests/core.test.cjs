@@ -5,6 +5,21 @@ test("recognizes grader reports only", () => {
   for (const p of ["/grade/report/grader/index.php", "/fp/grade/report/grader/index.php"]) assert.equal(core.isGraderPath(p), true);
   for (const p of ["/grade/report/user/index.php", "/grade/edit/tree/index.php", "/login/index.php", "/grade/report/grader/index.php/other"]) assert.equal(core.isGraderPath(p), false);
 });
+test("validates category display links for the current grader page",()=>{
+  const current='http://localhost:8282/grade/report/grader/index.php?id=42&perpage=5&page=1';
+  const valid='?id=42&page=1&target=cg7&sesskey=synthetic&action=switch_whole';
+  assert.equal(core.nativeDisplayAction(valid,current,'42','7'),'switch_whole');
+  for(const bad of [
+    valid.replace('page=1','page=0'),valid.replace('page=1&',''),valid.replace('page=1','page=1&page=1'),
+    valid.replace('page=1','page=invalid'),valid+'&perpage=5',valid.replace('cg7','cg8'),
+    valid.replace('id=42','id=43'),valid.replace('sesskey=synthetic','sesskey='),
+    'https://example.invalid/grade/report/grader/index.php'+valid,
+    '/grade/edit/tree/index.php'+valid,valid.replace('switch_whole','delete')
+  ])assert.equal(core.nativeDisplayAction(bad,current,'42','7'),null,bad);
+  const first='http://localhost:8282/grade/report/grader/index.php?id=42';
+  assert.equal(core.nativeDisplayAction('?id=42&target=cg7&sesskey=x&action=switch_minus',first,'42','7'),'switch_minus');
+  assert.equal(core.nativeDisplayAction('?id=42&page=0&target=cg7&sesskey=x&action=switch_plus',first,'42','7'),'switch_plus');
+});
 test("uses explicit Moodle grade semantics; ambiguous states remain neutral", () => {
   const cell = (...classes) => ({classList: {contains: c => classes.includes(c)}});
   assert.equal(core.gradeState(cell("gradepass")), "pass");

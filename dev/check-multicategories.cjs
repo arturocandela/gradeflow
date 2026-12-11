@@ -5,14 +5,15 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const suffix=process.env.GRADEFLOW_FIXTURE_SUFFIX||'',executablePath=process.env.GRADEFLOW_CHROMIUM;
 if(!/^[1-9]\d{0,2}$/.test(suffix)||!executablePath)throw Error('Indica sufijo nuevo y GRADEFLOW_CHROMIUM.');
-const graded=process.env.GRADEFLOW_TEST_GRADED==='1';
+const graded=process.env.GRADEFLOW_TEST_GRADED==='1',pageSize=process.env.GRADEFLOW_TEST_PAGE_SIZE||'';
+if(pageSize&&!['5'].includes(pageSize))throw Error('Paginación no válida.');
 if(graded&&process.env.GRADEFLOW_TEST_LOST_RESPONSE!=='1')throw Error('La fixture con notas requiere simular una respuesta perdida.');
 function gradeSnapshot(){
- const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-EMPTY'.$s],'id',MUST_EXIST);grade_regrade_final_grades($c->id);$ref=$DB->get_record('grade_items',['courseid'=>$c->id,'idnumber'=>'GF-MULTI-REFERENCE'],'id',MUST_EXIST);$course=$DB->get_record('grade_items',['courseid'=>$c->id,'itemtype'=>'course'],'id',MUST_EXIST);$read=function($id)use($DB){$r=$DB->get_records('grade_grades',['itemid'=>$id],'userid','id,userid,finalgrade');return array_values(array_map(fn($g)=>$g->finalgrade,$r));};echo json_encode(['activity'=>$read($ref->id),'course'=>$read($course->id)],JSON_THROW_ON_ERROR);`;
+ const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-EMPTY'.$s],'id',MUST_EXIST);grade_regrade_final_grades($c->id);$ref=$DB->get_record('grade_items',['courseid'=>$c->id,'idnumber'=>'GF-MULTI-REFERENCE'],'id',MUST_EXIST);$course=$DB->get_record('grade_items',['courseid'=>$c->id,'itemtype'=>'course'],'id',MUST_EXIST);$read=function($id)use($DB){$r=$DB->get_records('grade_grades',['itemid'=>$id],'userid','id,userid,finalgrade');return array_reduce($r,function($a,$g){$a[(string)$g->userid]=$g->finalgrade;return $a;},[]);};echo json_encode(['activity'=>$read($ref->id),'course'=>$read($course->id)],JSON_THROW_ON_ERROR);`;
  return JSON.parse(execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'web','php','-r',php],{encoding:'utf8'}));
 }
 (async()=>{
- const baseline=graded?gradeSnapshot():null;if(graded){assert.equal(baseline.activity.length,20);assert.equal(baseline.course.length,20);}
+ const baseline=graded?gradeSnapshot():null;if(graded){assert.equal(Object.keys(baseline.activity).length,20);assert.equal(Object.keys(baseline.course).length,20);}
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'gradeflow-multicategories-'));let context;
  try{
   const ext=path.join(__dirname,'build','extension');
@@ -22,7 +23,9 @@ function gradeSnapshot(){
   let confirms=0,posts=0;page.on('dialog',dialog=>{if(dialog.message().startsWith('Se crearán estas categorías'))confirms++;dialog.accept();});page.on('request',req=>{if(req.method()==='POST'&&new URL(req.url()).pathname==='/grade/edit/tree/category.php')posts++;});
   await page.goto('http://localhost:8282/login/index.php');await page.locator('#username').fill('gfeditempty'+suffix);await page.locator('#password').fill('LocalGradeFlow!2026');await page.locator('#loginbtn').click();await page.waitForURL(u=>u.pathname!=='/login/index.php');
   const id=await page.evaluate(async s=>{const r=await fetch('/course/search.php?search=GF-CREATE-EMPTY'+s);if(!r.ok)throw Error('Búsqueda fallida');const d=new DOMParser().parseFromString(await r.text(),'text/html');const ids=[...new Set([...d.querySelectorAll('a[href*="/course/view.php?id="]')].filter(a=>a.textContent.includes('GradeFlow creación vacío '+s)).map(a=>new URL(a.href).searchParams.get('id')))];if(ids.length!==1||!/^\d+$/.test(ids[0]))throw Error('Curso ambiguo');return ids[0];},suffix);
-  await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`);await page.locator('#user-grades').waitFor();
+  await page.goto(`http://localhost:8282/grade/report/grader/index.php?id=${id}`+(pageSize?'&perpage='+pageSize+'&page=1':''));await page.locator('#user-grades').waitFor();
+  const visibleUsers=await page.locator('#user-grades tr.userrow').evaluateAll(rows=>rows.map(row=>row.dataset.uid));
+  if(pageSize)assert.equal(visibleUsers.length,Number(pageSize),'Paginación no confirmada');
   const skip=page.getByRole('button',{name:'Skip tour'});try{await skip.waitFor({state:'visible',timeout:4000});await skip.click();}catch(e){if(!String(e).includes('Timeout'))throw e;}
   await page.getByRole('button',{name:'Activar GradeFlow'}).click();await page.getByRole('button',{name:'Configuración de GradeFlow'}).click();await page.getByText('Curso sin modelo guardado').first().waitFor();
   await page.getByRole('tab',{name:'Modelo RA'}).click();await page.locator('dialog[open] input[type=file][accept=".xlsx"]').setInputFiles(path.join(__dirname,'local','quadern_professor_60_Servicis_en_xarxa.xlsx'));
@@ -51,10 +54,11 @@ function gradeSnapshot(){
   if(interrupted){
    assert.match(await result.innerText(),/Proceso detenido\. 4 categorías verificadas\..*Resultado incierto/);assert.equal(confirms,1);assert.equal(posts,5);assert.ok(lost);
    let expectedChanges=null;
-   if(graded){const partial=gradeSnapshot();assert.deepEqual(partial.activity,baseline.activity,'Cambió la actividad sintética');expectedChanges=partial.course.filter((value,i)=>value!==baseline.course[i]).length;assert.ok(expectedChanges>0,'Se esperaban totales recalculados');}
-   const retry=page.getByRole('button',{name:'Volver a comparar los totales visibles'});await retry.waitFor();await retry.click();await page.waitForFunction(()=>![...document.querySelectorAll('button')].find(b=>b.textContent==='Volver a comparar los totales visibles')?.disabled);
+   if(graded){const partial=gradeSnapshot();assert.deepEqual(partial.activity,baseline.activity,'Cambió la actividad sintética');const allUsers=Object.keys(baseline.course);assert.ok(allUsers.every(user=>Object.hasOwn(partial.course,user)));assert.ok(allUsers.some(user=>partial.course[user]!==baseline.course[user]),'Se esperaban totales recalculados');assert.ok(visibleUsers.every(user=>Object.hasOwn(partial.course,user)&&Object.hasOwn(baseline.course,user)));expectedChanges=visibleUsers.filter(user=>partial.course[user]!==baseline.course[user]).length;assert.ok(expectedChanges>0,'Se esperaban cambios en la página visible');}
+   const retry=page.getByRole('button',{name:'Volver a comparar los totales visibles'});await retry.waitFor();
+   for(let i=0;i<20;i++){await retry.click();await page.waitForFunction(()=>![...document.querySelectorAll('button')].find(b=>b.textContent==='Volver a comparar los totales visibles')?.disabled);if(!graded||!(await result.innerText()).includes('No se han podido comparar'))break;await page.waitForTimeout(1000);}
    assert.match(await result.innerText(),/Solo se compara la página actual, no todo el curso/);assert.equal(posts,5,'La comparación no debe reenviar categorías');
-   if(graded){assert.match(await result.innerText(),new RegExp('Se han observado cambios en '+expectedChanges+' de 20 totales de curso legibles'));console.log(`Interrupción: ${expectedChanges} totales visibles cambiaron; la actividad conserva sus notas.`);}
+   if(graded){assert.match(await result.innerText(),new RegExp('Se han observado cambios en '+expectedChanges+' de '+visibleUsers.length+' totales de curso legibles'));console.log(`Interrupción: ${expectedChanges} totales visibles cambiaron; la actividad conserva sus notas.`);}
    await page.unroute('**/grade/edit/tree/category.php*');
    const existing=await page.evaluate(async course=>{
     const url=new URL('/grade/edit/tree/index.php',location.origin);url.searchParams.set('id',course);const response=await fetch(url.href,{credentials:'same-origin',cache:'no-store'});
