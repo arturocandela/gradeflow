@@ -100,6 +100,8 @@ La creación puede causar recálculos nativos en categorías existentes, incluso
 
 Desde 0.5.22, solo en el laboratorio, la creación compara los totales de curso legibles de la página nativa actual antes y después; comprueba identidad del curso, ítem y alumnos, y mantiene valores únicamente en memoria temporal. No convierte ausencia, errores o celdas ocultas en cero. Si Moodle aún está recalculando o la respuesta no es verificable, lo indica y permite al docente repetir la lectura sin reenviar la creación. Los resultados son observaciones parciales, no una atribución causal ni prueba de que otros alumnos, páginas, notas, pesos o recálculos posteriores estén intactos. Se conservan las comprobaciones y la confirmación previas.
 
+Desde 0.5.23, si el proceso se detiene después de comenzar la aplicación del plan, se ofrece la misma comparación parcial incluso cuando el resultado de un envío sea incierto. Esta lectura no determina si se creó la categoría ni sustituye la revisión del inventario: no reenvía formularios y no reanuda automáticamente el plan. Si no se capturó una referencia inicial verificable, el impacto se indica como desconocido.
+
 
 ## Experimento local de traducción de pesos
 

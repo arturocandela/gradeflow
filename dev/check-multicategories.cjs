@@ -2,9 +2,17 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {execFileSync}=require('node:child_process');
 const suffix=process.env.GRADEFLOW_FIXTURE_SUFFIX||'',executablePath=process.env.GRADEFLOW_CHROMIUM;
 if(!/^[1-9]\d{0,2}$/.test(suffix)||!executablePath)throw Error('Indica sufijo nuevo y GRADEFLOW_CHROMIUM.');
+const graded=process.env.GRADEFLOW_TEST_GRADED==='1';
+if(graded&&process.env.GRADEFLOW_TEST_LOST_RESPONSE!=='1')throw Error('La fixture con notas requiere simular una respuesta perdida.');
+function gradeSnapshot(){
+ const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-EMPTY'.$s],'id',MUST_EXIST);grade_regrade_final_grades($c->id);$ref=$DB->get_record('grade_items',['courseid'=>$c->id,'idnumber'=>'GF-MULTI-REFERENCE'],'id',MUST_EXIST);$course=$DB->get_record('grade_items',['courseid'=>$c->id,'itemtype'=>'course'],'id',MUST_EXIST);$read=function($id)use($DB){$r=$DB->get_records('grade_grades',['itemid'=>$id],'userid','id,userid,finalgrade');return array_values(array_map(fn($g)=>$g->finalgrade,$r));};echo json_encode(['activity'=>$read($ref->id),'course'=>$read($course->id)],JSON_THROW_ON_ERROR);`;
+ return JSON.parse(execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'web','php','-r',php],{encoding:'utf8'}));
+}
 (async()=>{
+ const baseline=graded?gradeSnapshot():null;if(graded){assert.equal(baseline.activity.length,20);assert.equal(baseline.course.length,20);}
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'gradeflow-multicategories-'));let context;
  try{
   const ext=path.join(__dirname,'build','extension');
@@ -32,10 +40,44 @@ if(!/^[1-9]\d{0,2}$/.test(suffix)||!executablePath)throw Error('Indica sufijo nu
   assert.ok(selected.length>=3,'Se esperaban varios instrumentos inequívocos');
   const parents=[...new Set(selected.map(x=>x.parent))];assert.ok(parents.length>=2,'Se esperaban varias SA');
   const total=selected.length+parents.length;
+  const interrupted=process.env.GRADEFLOW_TEST_LOST_RESPONSE==='1';let attempts=0,lost=false;
+  if(interrupted)await page.route('**/grade/edit/tree/category.php*',async route=>{
+   if(route.request().method()==='POST'&&++attempts===5){const response=await route.fetch();assert.ok(response.ok());lost=true;return route.abort('failed');}
+   return route.continue();
+  });
   await page.getByLabel('He revisado el impacto y acepto que la nota oficial puede cambiar').check();
   await page.getByRole('button',{name:'Crear categorías seleccionadas (laboratorio)'}).click();
   const result=page.getByText(/categorías creadas y verificadas|Proceso detenido/);await result.waitFor({timeout:180000});
-  assert.match(await result.innerText(),new RegExp('^'+total+' categorías creadas y verificadas'));assert.equal(confirms,1);assert.equal(posts,total);
+  if(interrupted){
+   assert.match(await result.innerText(),/Proceso detenido\. 4 categorías verificadas\..*Resultado incierto/);assert.equal(confirms,1);assert.equal(posts,5);assert.ok(lost);
+   let expectedChanges=null;
+   if(graded){const partial=gradeSnapshot();assert.deepEqual(partial.activity,baseline.activity,'Cambió la actividad sintética');expectedChanges=partial.course.filter((value,i)=>value!==baseline.course[i]).length;assert.ok(expectedChanges>0,'Se esperaban totales recalculados');}
+   const retry=page.getByRole('button',{name:'Volver a comparar los totales visibles'});await retry.waitFor();await retry.click();await page.waitForFunction(()=>![...document.querySelectorAll('button')].find(b=>b.textContent==='Volver a comparar los totales visibles')?.disabled);
+   assert.match(await result.innerText(),/Solo se compara la página actual, no todo el curso/);assert.equal(posts,5,'La comparación no debe reenviar categorías');
+   if(graded){assert.match(await result.innerText(),new RegExp('Se han observado cambios en '+expectedChanges+' de 20 totales de curso legibles'));console.log(`Interrupción: ${expectedChanges} totales visibles cambiaron; la actividad conserva sus notas.`);}
+   await page.unroute('**/grade/edit/tree/category.php*');
+   const existing=await page.evaluate(async course=>{
+    const url=new URL('/grade/edit/tree/index.php',location.origin);url.searchParams.set('id',course);const response=await fetch(url.href,{credentials:'same-origin',cache:'no-store'});
+    if(!response.ok||new URL(response.url).href!==url.href)throw Error('Inventario no verificable');const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+    return [...doc.querySelectorAll('#grade_edit_tree_table tr.category')].map(r=>({id:r.getAttribute('data-category'),name:r.querySelector('.column-name .rowtitle')?.textContent.trim()}));
+   },id);
+   assert.equal(existing.length,6,'La quinta categoría debe existir aunque su respuesta se perdió');
+   await page.getByRole('tab',{name:'Estructura',exact:true}).click();await page.getByRole('button',{name:'Actualizar estructura'}).click();await page.getByText('6 categorías encontradas (incluida la raíz del curso). Solo lectura.').waitFor();
+   await page.getByRole('tab',{name:'Adaptación',exact:true}).click();
+   let pending=0;
+   for(const entry of selected){
+    const picker=page.getByLabel('Categoría padre de '+entry.code,{exact:true});if(await picker.count()===0)continue;
+    const parent=existing.filter(c=>c.name===entry.parent);assert.ok(parent.length<=1,'SA ambigua');
+    const value=parent.length===1?parent[0].id.replace(/^cg/,''):'new:'+entry.parent;
+    await picker.selectOption(value);await page.getByLabel('Confirmo que falta '+entry.code,{exact:true}).check();pending++;
+   }
+   assert.ok(pending>0,'Faltan propuestas para recuperar');
+   await page.getByLabel('He revisado el impacto y acepto que la nota oficial puede cambiar').check();
+   await page.getByRole('button',{name:'Crear categorías seleccionadas (laboratorio)'}).click();await result.waitFor({timeout:180000});
+   assert.match(await result.innerText(),new RegExp('^'+(total-5)+' categorías creadas y verificadas'));assert.equal(confirms,2);assert.equal(posts,total);
+  }else{
+   assert.match(await result.innerText(),new RegExp('^'+total+' categorías creadas y verificadas'));assert.equal(confirms,1);assert.equal(posts,total);
+  }
   await page.getByRole('tab',{name:'Estructura',exact:true}).click();await page.getByRole('button',{name:'Actualizar estructura'}).click();await page.getByText(/categorías encontradas/).waitFor();
   await page.getByRole('tab',{name:'Adaptación',exact:true}).click();
   for(const entry of selected)assert.equal(await page.getByLabel('Confirmo que falta '+entry.code,{exact:true}).count(),0,'Se propuso de nuevo una categoría creada');
@@ -63,6 +105,7 @@ if(!/^[1-9]\d{0,2}$/.test(suffix)||!executablePath)throw Error('Indica sufijo nu
    return count;
   },{course:id,categories:created});
   assert.equal(verified,total,'No se verificaron los ajustes de todas las categorías');
-  console.log(`Docente local: ${selected.length} instrumentos y ${parents.length} SA creados y verificados, sin propuestas duplicadas.`);
+  if(graded)assert.deepEqual(gradeSnapshot().activity,baseline.activity,'La actividad sintética cambió durante la recuperación');
+  console.log(`Docente local: ${selected.length} instrumentos y ${parents.length} SA creados y verificados, sin propuestas duplicadas${interrupted?'; respuesta perdida y recuperación comprobadas':''}.`);
  }finally{if(context)await context.close();fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(error=>{console.error(error.message);process.exitCode=1;});

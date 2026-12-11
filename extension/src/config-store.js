@@ -1,7 +1,7 @@
 /* Course configuration transport. Only the dedicated non-numeric manual item is writable. */
 (function(root){
 "use strict";
-const VERSION="0.5.22", REVISION=2;
+const VERSION="0.5.23", REVISION=2;
 const NAME="GF-CONFIG", norm=x=>String(x??"").trim().toLowerCase(), numeric=x=>/^[1-9]\d{0,14}$/.test(String(x??""));
 function encode(model,scale,appearance,curriculum,core,rules){
  const valid=curriculum.validate(model?.rows);

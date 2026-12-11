@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.22";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.23";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -519,6 +519,16 @@
           applying=true;categoryCreationBusy=true;const wasSaveDisabled=curriculumSave.disabled;curriculumSave.disabled=true;updatePreview();inventoryRefresh.disabled=true;
           const token=inventoryToken,modelText=curriculum.serialize(model.rows),choicesText=JSON.stringify(adaptationChoices);
           const continueSafe=()=>active&&curriculumDialog.open&&impactAcknowledged.checked&&token===inventoryToken&&curriculum.serialize(curriculum.parse(curriculumInput.value).rows)===modelText&&JSON.stringify(adaptationChoices)===choicesText;
+          let impactBefore=null,applyStarted=false;
+          function presentImpact(prefix,after){
+            const showImpact=snapshot=>{applyStatus.textContent=prefix+globalThis.GradeFlowCategoryImpact.message(globalThis.GradeFlowCategoryImpact.compare(impactBefore,snapshot));};
+            showImpact(after);
+            if(impactBefore){
+              const retry=makeButton("Volver a comparar los totales visibles","btn btn-outline-secondary");
+              retry.addEventListener("click",async()=>{retry.disabled=true;try{showImpact(await readVisibleCourseTotals());}finally{retry.disabled=false;}});
+              adaptationResult.append(retry);
+            }
+          }
           try{
             const client=globalThis.GradeFlowCategoryCreation.client(location.href,courseId,api,core,globalThis.GradeFlowGradebookRecommendations);
             const fresh=await client.read();
@@ -529,20 +539,19 @@
             await client.checkRecommendation(operations,fresh,continueSafe);
             const lines=operations.map(op=>"• "+op.name+" → "+(op.parentName||plan.parents.find(p=>p.id===op.parent)?.title||"padre no verificado")).join("\n");
             if(!confirm("Se crearán estas categorías en el Moodle local con media ponderada, rango 0–10 y aprobado 5:\n\n"+lines+"\n\nNo se asignan pesos a los elementos: revísalos en Moodle. Moodle puede recalcular máximos, pesos y notas oficiales de categorías existentes incluso si las nuevas están vacías. Revisa el libro antes y después. ¿Continuar?"))return;
-            const impactBefore=await readVisibleCourseTotals();
+            impactBefore=await readVisibleCourseTotals();applyStarted=true;
             const result=await client.apply(operations,fresh,continueSafe,text=>{applyStatus.textContent=text;});
             const impactAfter=await readVisibleCourseTotals();
             const changes=result.changes.length?" Moodle ha cambiado datos de categorías existentes: "+result.changes.map(c=>c.title+" ("+c.field+": "+c.before+" → "+c.after+")").join("; ")+".":"";
             const prefix=result.completed+" categorías creadas y verificadas con media ponderada, rango 0–10 y aprobado 5."+changes;
-            const showImpact=after=>{applyStatus.textContent=prefix+globalThis.GradeFlowCategoryImpact.message(globalThis.GradeFlowCategoryImpact.compare(impactBefore,after));};
-            showImpact(impactAfter);
-            if(impactBefore){
-              const retry=makeButton("Volver a comparar los totales visibles","btn btn-outline-secondary");
-              retry.addEventListener("click",async()=>{retry.disabled=true;try{showImpact(await readVisibleCourseTotals());}finally{retry.disabled=false;}});
-              adaptationResult.append(retry);
-            }
+            presentImpact(prefix,impactAfter);
             creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura para comprobar el resultado.";
-          }catch(e){creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura después de revisar Moodle.";applyStatus.textContent="Proceso detenido. "+String(e.message||"Error no reconocido")+" Revisa Moodle y actualiza la estructura antes de volver a intentarlo.";}
+          }catch(e){
+            creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura después de revisar Moodle.";
+            const prefix="Proceso detenido. "+String(e.message||"Error no reconocido")+" Revisa Moodle y actualiza la estructura antes de volver a intentarlo.";
+            applyStatus.textContent=prefix;
+            if(applyStarted)presentImpact(prefix,await readVisibleCourseTotals());
+          }
           finally{applying=false;categoryCreationBusy=false;curriculumSave.disabled=wasSaveDisabled;inventoryRefresh.disabled=false;updatePreview();}
         });
       }

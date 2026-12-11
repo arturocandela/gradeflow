@@ -1,8 +1,14 @@
 # Estado de desarrollo y relevo entre agentes
 
-Última actualización: 2026-12-10. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
+Última actualización: 2026-12-11. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.22
+## Estado actual — 0.5.23
+
+- Iteración `fix: show partial creation impact after interrupted writes`: al detenerse la aplicación de un plan local también se muestra la comparación de totales visibles o su falta de verificación, con una acción que solo repite la lectura. Se mantiene la indicación de revisar Moodle e inventario, sin reenviar ni reanudar automáticamente. Manifest, etiqueta y almacén 0.5.23; revisión GF-CONFIG 2 sin cambios; escritura aún restringida a localhost.
+- En Chromium, un docente sintético importó el Excel y confirmó un plan de 15 instrumentos y 8 SA. Se simuló que Moodle procesaba el quinto envío pero se perdía la respuesta: GradeFlow se detuvo tras cuatro categorías verificadas, no reintentó y, tras actualizar inventario y nueva confirmación, creó solo las pendientes; se verificaron identidades, padres y ajustes de las 23. Se repitió con 20 alumnos sintéticos y una actividad con notas: el impacto parcial informado coincidió con la comparación local y la actividad conservó sus notas. La prueba fuerza el recálculo local para contrastar el resultado y no certifica concurrencia real ni Aules. Otra fixture con agregación Natural verificó el camino de éxito y que los 20 totales visibles no cambiaron, aunque sí algunos máximos y coeficientes. Pasaron 122 unitarias y sintaxis JS/PHP.
+- Siguiente tarea: ampliar escenarios de paginación, falta de permisos y cambios simultáneos durante planes parciales con varias SA; mejorar la información verificable sobre pesos y máximos. La reimportación sigue aplazada y no se ha habilitado creación en Aules.
+
+## Iteración anterior — 0.5.22
 
 - Iteración `feat: report visible course total impact locally`: después de crear categorías en el laboratorio se comparan antes/después los totales de curso legibles en la página del docente, sin guardar notas ni identidades. Si Moodle todavía está recalculando o la respuesta no se puede verificar, se informa y se puede repetir solo la lectura; nunca se reenvía la creación. El texto explica que hay páginas, pesos, otras notas y recálculos que no se comprueban. El dominio y la creación permanecen restringidos a localhost; no se ha probado en Aules. Manifest, etiqueta y almacén 0.5.22; revisión GF-CONFIG 2 sin cambios.
 - En Chromium con docente de un solo curso y 20 alumnos sintéticos, con media que incluye vacíos se informaron 20/20 totales visibles cambiados (ejemplo 15 → 11,25); con Natural se informaron 20/20 sin cambio visible pese a cambios independientes en máximos y coeficientes. Las tres actividades conservaron sus notas en ambos ensayos. La comparación de formularios y notas se contrastó con la API local; no garantiza equivalencia en otros informes, páginas o instalaciones.

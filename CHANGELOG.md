@@ -36,6 +36,16 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.23] - 2026-12-11
+
+### Fixed
+
+- Si la creación local de categorías se interrumpe tras un envío incierto, el resultado permite revisar también el impacto observado en los totales visibles y volver a comparar sin reenviar la creación. La revisión de Moodle y del inventario sigue siendo necesaria antes de preparar otro plan.
+
+### Added
+
+- Prueba local de respuesta perdida después de que Moodle haya creado una categoría, con recuperación de un plan de varias SA y comparación de notas sintéticas.
+
 ## [0.5.22] - 2026-12-10
 
 ### Added
