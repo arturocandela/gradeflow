@@ -4,6 +4,7 @@ const root={id:'1',parent:null,title:'Curso'};
 const op={kind:'category',name:'SA1',parent:'1'};
 function harness(mode='success'){
  let categories=mode==='recordmax'?[{...root,guard:{gradeMax:'10'}}]:['recordweight','weightchanged'].includes(mode)?[{...root,guard:{displayedWeight:'20'}}]:[root],posts=0,reads=0,posted=null,inspections=0;
+ let items=mode==='recorditem'?[{id:'8',parent:'1',title:'Actividad sintética',guard:{displayedWeight:'40'}}]:[];
  const old={fetch:global.fetch,DOMParser:global.DOMParser,FormData:global.FormData};
  const inputs=[{name:'courseid',value:'2'},{name:'id',value:'0'},{name:'_qf__edit_category_form',value:'1'},
   {name:'sesskey',value:'synthetic'},{name:'fullname',value:'',disabled:false},{name:'submitbutton',value:'Guardar',disabled:false}];
@@ -26,6 +27,7 @@ function harness(mode='success'){
    if(mode==='metadataafter')categories=categories.map(c=>({...c,guard:{aggregation:'changed-by-recalculation'}}));
    if(mode==='recordmax')categories=categories.map(c=>({...c,guard:{gradeMax:'20'}}));
    if(mode==='recordweight')categories=categories.map(c=>({...c,guard:{displayedWeight:'25'}}));
+   if(mode==='recorditem')items=items.map(item=>({...item,guard:{displayedWeight:'20'}}));
    if(mode==='weightappeared')categories=categories.map(c=>({...c,guard:{displayedWeight:'25'}}));
    categories=[...categories,{id:'2',parent:mode==='wrongparent'?'9':'1',title:'SA1'}];
    return {ok:true,url:'http://localhost:8282/grade/edit/tree/index.php?id=2'};
@@ -33,7 +35,7 @@ function harness(mode='success'){
   if(u.pathname.endsWith('category.php')){if(mode==='forbidden')return {ok:false,url:u.href};if(mode==='expired')return {ok:true,url:'http://localhost:8282/login/index.php'};return {ok:true,url:u.href,text:async()=> 'FORM'};}
   reads++;
   const value=mode==='changed'||(mode==='midchanged'&&reads>1)?[root,{id:'5',parent:'1',title:'Otra'}]:mode==='aggregationchanged'&&reads>1?[{...root,guard:{aggregation:'changed'}}]:mode==='weightchanged'&&reads>1?[{...root,guard:{displayedWeight:'25'}}]:categories;
-  return {ok:true,url:u.href,text:async()=>JSON.stringify({categories:value})};
+  return {ok:true,url:u.href,text:async()=>JSON.stringify({categories:value,items})};
  };
  return {client:writer.client('http://localhost:8282/grade/report/grader/index.php?id=2','2',{parse:x=>x},core,{inspect:()=>({status:mode==='badsettings'||(mode==='settingschange'&&++inspections>1)?'unknown':'ok'})}),
   posts:()=>posts,posted:()=>posted,reads:()=>reads,restore(){Object.assign(global,old);}};
@@ -140,6 +142,13 @@ test('compares existing item metadata only with unique stable identity',()=>{
  assert.deepEqual(writer.itemChanges([before],[after,after]),[]);
  assert.deepEqual(writer.itemChanges([{...before,guard:{}}],[after]),[]);
  assert.deepEqual(writer.itemChanges(null,[after]),[]);
+});
+test('reports observed existing item weight changes through the creation client',async()=>{
+ const h=harness('recorditem');try{
+  const result=await h.client.apply([op],[root]);
+  assert.equal(h.posts(),1);
+  assert.deepEqual(result.changes,[{title:'Actividad sintética',field:'ponderación mostrada',before:'40',after:'20'}]);
+ }finally{h.restore();}
 });
 test('rechecks recommended settings before reporting complete success',async()=>{
  const h=harness('settingschange');try{

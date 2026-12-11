@@ -140,7 +140,7 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       assert.match(result,/media ponderada, rango 0–10 y aprobado 5/);
       if(weightsBefore){
         const afterWeights=await visibleWeights(itemWeights),changed=weightsBefore.filter(before=>afterWeights.some(after=>after.id===before.id&&after.value!==before.value));
-        assert.ok(changed.length,'Se esperaba un cambio de ponderación visible en Moodle');
+        assert.ok(changed.length,`Se esperaba un cambio de ponderación visible en Moodle (elementos legibles antes: ${weightsBefore.length}, después: ${afterWeights.length}; valores antes: ${weightsBefore.map(x=>x.value).join(',')}; después: ${afterWeights.map(x=>x.value).join(',')})`);
         assert.ok(changed.some(weight=>result.includes(weight.name+' (ponderación mostrada:')),'No se informó de ninguna ponderación cambiada');
       }
       if(process.env.GRADEFLOW_EXPECT_IMPACT){
