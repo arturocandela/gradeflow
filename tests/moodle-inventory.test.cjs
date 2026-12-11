@@ -33,5 +33,13 @@ test('retains native category metadata only as an opaque change guard',()=>{
  const attrs={'data-category':'cg1','data-aggregation':'13','data-grademax':'10.00000','data-aggregationcoef':'0','data-hidden':'false','data-itemid':'20'};
  const category={getAttribute:n=>attrs[n]??null,querySelector:s=>s==='.column-status'?{textContent:'Natural  Exclude empty grades'}:{textContent:'Curso'}};
  const result=inventory.parse(doc([category]));
- assert.deepEqual(result.categories[0].guard,{aggregation:'13',gradeMax:'10.00000',coefficient:'0',hidden:'false',total:'20',status:'Natural Exclude empty grades'});
+ assert.deepEqual(result.categories[0].guard,{aggregation:'13',gradeMax:'10.00000',coefficient:'0',hidden:'false',total:'20',displayedWeight:null,status:'Natural Exclude empty grades'});
+});
+test('reads only an unambiguous native displayed weight for the category total',()=>{
+ const input=(name,value,type='text')=>({name,value,type});
+ const row=inputs=>({querySelectorAll:()=>inputs});
+ assert.equal(inventory.displayedWeight(row([input('weight_20','20,000')]),'20'),'20');
+ assert.equal(inventory.displayedWeight(row([input('weight_20','0')]),'20'),'0');
+ for(const inputs of [[],[input('weight_21','20')],[input('weight_20','20'),input('weight_20','30')],[input('weight_20','')],[input('weight_20','1e2')],[input('weight_20','20','hidden')]])assert.equal(inventory.displayedWeight(row(inputs),'20'),null);
+ assert.equal(inventory.displayedWeight(row([input('weight_20','20')]),'cg20'),null);
 });

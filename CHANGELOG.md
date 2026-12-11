@@ -40,6 +40,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.25] - 2026-12-11
+
+### Added
+
+- La creación local compara las ponderaciones mostradas de categorías existentes cuando Moodle las identifica de forma inequívoca, e informa de los cambios observados. También detiene el plan si una de esas ponderaciones cambia antes de un envío.
+
 ## [0.5.24] - 2026-12-11
 
 ### Fixed

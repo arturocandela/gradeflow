@@ -68,6 +68,20 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       }
       const before=mode==='parcial'?await page.locator('#user-grades tr.userrow td.course .gradevalue').first().innerText():null;
       if(mode==='parcial')assert.match(before.trim(),/^\d+[.,]\d+$/);
+      async function visibleWeights(){
+        return page.evaluate(async course=>{
+          const url=new URL('/grade/edit/tree/index.php',location.origin);url.searchParams.set('id',course);
+          const r=await fetch(url.href,{credentials:'same-origin',cache:'no-store'});if(!r.ok||r.url!==url.href)throw Error('Inventario no verificable');
+          const d=new DOMParser().parseFromString(await r.text(),'text/html');
+          return [...d.querySelectorAll('#grade_edit_tree_table tr.category')].flatMap(row=>{
+            const id=row.getAttribute('data-itemid'),name=row.querySelector('.column-name .rowtitle')?.textContent.trim();
+            const inputs=[...row.querySelectorAll('td.column-weight input')].filter(input=>input.name==='weight_'+id&&input.type==='text');
+            if(!/^\d+$/.test(id||'')||!name||inputs.length!==1||!/^\d+(?:[.,]\d+)?$/.test(inputs[0].value.trim()))return [];
+            return [{id,name,value:Number(inputs[0].value.replace(',','.'))}];
+          });
+        },id);
+      }
+      const weightsBefore=process.env.GRADEFLOW_EXPECT_WEIGHT_CHANGE==='1'?await visibleWeights():null;
       await page.getByRole('button',{name:'Activar GradeFlow'}).click();
       await page.getByRole('button',{name:'Configuración de GradeFlow'}).click();
       await page.getByText('Curso sin modelo guardado').first().waitFor();
@@ -122,6 +136,11 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       }
       assert.match(result,mode==='vacío'?/2 categorías creadas y verificadas/:/1 categorías creadas y verificadas/);
       assert.match(result,/media ponderada, rango 0–10 y aprobado 5/);
+      if(weightsBefore){
+        const afterWeights=await visibleWeights(),changed=weightsBefore.filter(before=>afterWeights.some(after=>after.id===before.id&&after.value!==before.value));
+        assert.ok(changed.length,'Se esperaba un cambio de ponderación visible en Moodle');
+        assert.ok(changed.some(weight=>result.includes(weight.name+' (ponderación mostrada:')),'No se informó de ninguna ponderación cambiada');
+      }
       if(process.env.GRADEFLOW_EXPECT_IMPACT){
         const retry=page.getByRole('button',{name:'Volver a comparar los totales visibles'});
         for(let i=0;i<20&&result.includes('No se han podido comparar');i++){

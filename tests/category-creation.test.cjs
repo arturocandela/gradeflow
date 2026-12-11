@@ -3,7 +3,7 @@ const writer=require('../extension/src/category-creation.js'),core=require('../e
 const root={id:'1',parent:null,title:'Curso'};
 const op={kind:'category',name:'SA1',parent:'1'};
 function harness(mode='success'){
- let categories=mode==='recordmax'?[{...root,guard:{gradeMax:'10'}}]:[root],posts=0,reads=0,posted=null,inspections=0;
+ let categories=mode==='recordmax'?[{...root,guard:{gradeMax:'10'}}]:['recordweight','weightchanged'].includes(mode)?[{...root,guard:{displayedWeight:'20'}}]:[root],posts=0,reads=0,posted=null,inspections=0;
  const old={fetch:global.fetch,DOMParser:global.DOMParser,FormData:global.FormData};
  const inputs=[{name:'courseid',value:'2'},{name:'id',value:'0'},{name:'_qf__edit_category_form',value:'1'},
   {name:'sesskey',value:'synthetic'},{name:'fullname',value:'',disabled:false},{name:'submitbutton',value:'Guardar',disabled:false}];
@@ -25,12 +25,14 @@ function harness(mode='success'){
    if(mode==='redirect')return {ok:true,url:'http://localhost:8282/login/index.php'};
    if(mode==='metadataafter')categories=categories.map(c=>({...c,guard:{aggregation:'changed-by-recalculation'}}));
    if(mode==='recordmax')categories=categories.map(c=>({...c,guard:{gradeMax:'20'}}));
+   if(mode==='recordweight')categories=categories.map(c=>({...c,guard:{displayedWeight:'25'}}));
+   if(mode==='weightappeared')categories=categories.map(c=>({...c,guard:{displayedWeight:'25'}}));
    categories=[...categories,{id:'2',parent:mode==='wrongparent'?'9':'1',title:'SA1'}];
    return {ok:true,url:'http://localhost:8282/grade/edit/tree/index.php?id=2'};
   }
   if(u.pathname.endsWith('category.php')){if(mode==='forbidden')return {ok:false,url:u.href};if(mode==='expired')return {ok:true,url:'http://localhost:8282/login/index.php'};return {ok:true,url:u.href,text:async()=> 'FORM'};}
   reads++;
-  const value=mode==='changed'||(mode==='midchanged'&&reads>1)?[root,{id:'5',parent:'1',title:'Otra'}]:mode==='aggregationchanged'&&reads>1?[{...root,guard:{aggregation:'changed'}}]:categories;
+  const value=mode==='changed'||(mode==='midchanged'&&reads>1)?[root,{id:'5',parent:'1',title:'Otra'}]:mode==='aggregationchanged'&&reads>1?[{...root,guard:{aggregation:'changed'}}]:mode==='weightchanged'&&reads>1?[{...root,guard:{displayedWeight:'25'}}]:categories;
   return {ok:true,url:u.href,text:async()=>JSON.stringify({categories:value})};
  };
  return {client:writer.client('http://localhost:8282/grade/report/grader/index.php?id=2','2',{parse:x=>x},core,{inspect:()=>({status:mode==='badsettings'||(mode==='settingschange'&&++inspections>1)?'unknown':'ok'})}),
@@ -109,6 +111,22 @@ test('reports Moodle recalculation of an existing category maximum',async()=>{
  const h=harness('recordmax'),before=[{...root,guard:{gradeMax:'10'}}];try{
   const result=await h.client.apply([op],before);assert.deepEqual(result.changes,[{title:'Curso',field:'máximo',before:'10',after:'20'}]);
  }finally{h.restore();}
+});
+test('reports changes to an explicitly observed category weight',async()=>{
+ const h=harness('recordweight'),before=[{...root,guard:{displayedWeight:'20'}}];try{
+  const result=await h.client.apply([op],before);assert.deepEqual(result.changes,[{title:'Curso',field:'ponderación mostrada',before:'20',after:'25'}]);
+ }finally{h.restore();}
+});
+test('displayed weight changes participate in the concurrent-change guard',()=>{
+ assert.notEqual(writer.fingerprint([{...root,guard:{displayedWeight:'20'}}]),writer.fingerprint([{...root,guard:{displayedWeight:'25'}}]));
+});
+test('a concurrent displayed weight change stops before submitting',async()=>{
+ const h=harness('weightchanged'),before=[{...root,guard:{displayedWeight:'20'}}];try{
+  await assert.rejects(h.client.apply([op],before),/estructura ha cambiado/);assert.equal(h.posts(),0);
+ }finally{h.restore();}
+});
+test('does not claim a weight change when the original value was unavailable',async()=>{
+ const h=harness('weightappeared');try{const result=await h.client.apply([op],[root]);assert.deepEqual(result.changes,[]);}finally{h.restore();}
 });
 test('rechecks recommended settings before reporting complete success',async()=>{
  const h=harness('settingschange');try{

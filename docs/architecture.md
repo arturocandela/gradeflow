@@ -102,6 +102,8 @@ Desde 0.5.22, solo en el laboratorio, la creación compara los totales de curso 
 
 Desde 0.5.23, si el proceso se detiene después de comenzar la aplicación del plan, se ofrece la misma comparación parcial incluso cuando el resultado de un envío sea incierto. Esta lectura no determina si se creó la categoría ni sustituye la revisión del inventario: no reenvía formularios y no reanuda automáticamente el plan. Si no se capturó una referencia inicial verificable, el impacto se indica como desconocido.
 
+Desde 0.5.25, el inventario conserva como dato opaco la ponderación numérica mostrada en la fila de una categoría únicamente si existe un solo campo nativo `weight_<id del total>` reconocible. Se normalizan los separadores decimales; si falta el campo, es ambiguo o no es numérico, queda sin verificar. La ponderación mostrada participa en la comprobación de cambios concurrentes y se compara antes y después para informar de diferencias observadas en categorías existentes. No se deduce de los pesos absolutos RA, no se escribe y no demuestra que todos los pesos, ítems o recálculos estén cubiertos.
+
 La preparación nativa del calificador acepta el parámetro `page` únicamente si es numérico, único y coincide con la página solicitada; en páginas posteriores exige que el enlace lo conserve. Rechaza parámetros inesperados o duplicados y mantiene las comprobaciones de origen, ruta, curso, categoría, sesión y acción. Esto no amplía los permisos ni habilita la creación fuera del laboratorio.
 
 

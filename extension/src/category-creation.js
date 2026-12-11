@@ -102,7 +102,7 @@ function client(locationURL,course,inventory,core,recommendations){
    const changes=[];
    for(const previous of expected){
     const current=final.find(c=>c.id===previous.id);if(!current)continue;
-    for(const [key,label] of [['gradeMax','máximo'],['coefficient','coeficiente'],['aggregation','agregación'],['hidden','visibilidad'],['status','estado']]){
+    for(const [key,label] of [['gradeMax','máximo'],['coefficient','coeficiente'],['displayedWeight','ponderación mostrada'],['aggregation','agregación'],['hidden','visibilidad'],['status','estado']]){
      const before=previous.guard?.[key],after=current.guard?.[key];
      if(before!=null&&after!=null&&before!==after)changes.push({title:previous.title,field:label,before,after});
     }

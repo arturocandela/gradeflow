@@ -3,6 +3,16 @@
 "use strict";
 const idPattern=/^[1-9]\d{0,14}$/;
 const categoryId=value=>/^cg([1-9]\d{0,14})$/.exec(value||"")?.[1]||null;
+// Moodle may show a calculated weight even when its internal coefficient is zero.
+function displayedWeight(row,totalId){
+ if(!idPattern.test(totalId||""))return null;
+ const inputs=Array.from(row.querySelectorAll?.('td.column-weight input')||[]).filter(input=>input.name==='weight_'+totalId&&input.type==='text');
+ if(inputs.length!==1)return null;
+ const text=String(inputs[0].value||'').trim();
+ if(!/^\d+(?:[.,]\d+)?$/.test(text))return null;
+ const value=Number(text.replace(',','.'));
+ return Number.isFinite(value)?String(value):null;
+}
 function validate(categories){
  const ids=new Map();
  for(const c of categories){
@@ -28,9 +38,10 @@ function parse(doc){
   if(raw&&raw!=="cg0"&&raw!=="0"&&!parent)throw Error("Categoría padre no reconocida.");
   const title=row.querySelector(".column-name .rowtitle")?.textContent.trim();
   // Opaque native metadata is retained only to notice changes, never to infer weights.
+  const total=row.getAttribute("data-itemid");
   const guard={aggregation:row.getAttribute("data-aggregation"),gradeMax:row.getAttribute("data-grademax"),
    coefficient:row.getAttribute("data-aggregationcoef"),hidden:row.getAttribute("data-hidden"),
-   total:row.getAttribute("data-itemid"),status:row.querySelector(".column-status")?.textContent.replace(/\s+/g," ").trim()||""};
+   total,displayedWeight:displayedWeight(row,total),status:row.querySelector(".column-status")?.textContent.replace(/\s+/g," ").trim()||""};
   categories.push({id,parent,title,guard});
  }
  if(!categories.length)throw Error("No se ha podido identificar la categoría raíz del curso.");
@@ -112,6 +123,6 @@ function preflight(rows,categories,candidates,bindings,choices,parseLabel){
  if(!errors.length&&operations.filter(op=>plan.entries.some(e=>e.code===op.name)).length!==selected.length)errors.push("El plan no contiene todas las selecciones.");
  return {ok:errors.length===0,errors,operations:errors.length?[]:operations};
 }
-const api={parse,validate,hierarchy,compare,adaptationPlan,selectedOperations,preflight};
+const api={parse,validate,hierarchy,compare,adaptationPlan,selectedOperations,preflight,displayedWeight};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowMoodleInventory=api;
 })(globalThis);
