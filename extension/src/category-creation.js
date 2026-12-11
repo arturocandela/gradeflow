@@ -4,6 +4,20 @@
 const numeric=s=>/^[1-9]\d{0,14}$/.test(String(s||""));
 function identityFingerprint(categories){return JSON.stringify(categories.map(c=>[c.id,c.parent||"",c.title]).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})));}
 function fingerprint(categories){return JSON.stringify(categories.map(c=>[c.id,c.parent||"",c.title,c.guard||null]).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})));}
+function itemChanges(before,after){
+ if(!Array.isArray(before)||!Array.isArray(after))return [];
+ const changes=[];
+ for(const item of before){
+  if(!numeric(item.id)||!numeric(item.parent)||typeof item.title!=='string'||!item.title.trim()||before.filter(x=>x.id===item.id).length!==1)continue;
+  const matches=after.filter(x=>x.id===item.id);
+  if(matches.length!==1||matches[0].parent!==item.parent||matches[0].title!==item.title)continue;
+  for(const [key,label] of [['gradeMax','máximo'],['coefficient','coeficiente'],['displayedWeight','ponderación mostrada']]){
+   const old=item.guard?.[key],current=matches[0].guard?.[key];
+   if(old!=null&&current!=null&&old!==current)changes.push({title:item.title,field:label,before:old,after:current});
+  }
+ }
+ return changes;
+}
 function recommendedFields(form){
  const field=name=>{const values=Array.from(form.elements).filter(e=>e.name===name);return values.length===1?values[0]:null;};
  const aggregation=field('aggregation'),type=field('grade_item_gradetype');
@@ -27,7 +41,8 @@ function client(locationURL,course,inventory,core,recommendations){
   if(!response.ok||actual.origin!==url.origin||actual.pathname!==url.pathname||actual.searchParams.get(expectedParam)!==expectedValue||(url.pathname===formURL.pathname&&actual.searchParams.get('courseid')!==course))throw Error('Respuesta de Moodle o curso no reconocidos.');
   return new DOMParser().parseFromString(await response.text(),'text/html');
  }
- async function read(){return inventory.parse(await get(tree,'id',course)).categories;}
+ async function readInventory(){return inventory.parse(await get(tree,'id',course));}
+ async function read(){return (await readInventory()).categories;}
  function validateForm(doc,parent,categories){
   const forms=Array.from(doc.querySelectorAll('form.mform')).filter(f=>f.querySelector('input[name="courseid"]')?.value===course&&f.querySelector('input[name="id"]')?.value==='0');
   if(forms.length!==1)throw Error('Formulario nuevo de categoría no reconocido.');
@@ -63,9 +78,14 @@ function client(locationURL,course,inventory,core,recommendations){
  }
  async function apply(operations,expected,shouldContinue=()=>true,onProgress=()=>{}){
   if(!Array.isArray(operations)||!operations.length||operations.length>200)throw Error('Plan de creación vacío o demasiado largo.');
-  let baseline=await read();
+  const initial=await readInventory();let baseline=initial.categories;
   if(fingerprint(baseline)!==fingerprint(expected))throw Error('La estructura ha cambiado. Actualiza el inventario antes de continuar.');
-  const created=new Map(),recommendedIds=[];let completed=0;
+  async function compareItems(){
+   const current=await readInventory();
+   if(!Array.isArray(initial.items)||!Array.isArray(current.items))throw Error('No se han podido comparar los ítems existentes.');
+   return itemChanges(initial.items,current.items);
+  }
+  const created=new Map(),recommendedIds=[];let completed=0,submitted=false;
   try{
    for(const op of operations){
     if(!shouldContinue())throw Error('Operación interrumpida.');
@@ -86,7 +106,7 @@ function client(locationURL,course,inventory,core,recommendations){
     setRecommended(payload);
     onProgress(`Creando ${op.name}…`);
     let response;
-    try{response=await fetch(prepared.action.href,{method:'POST',body:new URLSearchParams(payload),credentials:'same-origin',cache:'no-store'});}catch{throw Error('Resultado incierto al enviar. Revisa Moodle antes de repetir.');}
+    try{submitted=true;response=await fetch(prepared.action.href,{method:'POST',body:new URLSearchParams(payload),credentials:'same-origin',cache:'no-store'});}catch{throw Error('Resultado incierto al enviar. Revisa Moodle antes de repetir.');}
     const actual=new URL(response.url);
     if(!response.ok||actual.origin!==tree.origin||actual.pathname!==tree.pathname||actual.searchParams.get('id')!==course)throw Error('Guardado no confirmado. Revisa Moodle antes de repetir.');
     let after;try{after=await read();}catch{throw Error('No se pudo verificar el resultado. Revisa Moodle antes de repetir.');}
@@ -96,7 +116,7 @@ function client(locationURL,course,inventory,core,recommendations){
     created.set(op.name,added[0].id);baseline=after;completed++;
    }
    // Recheck earlier parents after their children have been created.
-   const final=await read();
+   const finalInventory=await readInventory(),final=finalInventory.categories;
    if(identityFingerprint(final)!==identityFingerprint(baseline))throw Error('La estructura cambió tras la creación. Revisa Moodle antes de repetir.');
    for(const id of recommendedIds)await verifyRecommended(final.find(c=>c.id===id));
    const changes=[];
@@ -107,11 +127,20 @@ function client(locationURL,course,inventory,core,recommendations){
      if(before!=null&&after!=null&&before!==after)changes.push({title:previous.title,field:label,before,after});
     }
    }
-   return {completed,categories:final,changes};
-  }catch(e){throw Error(`${completed} categorías verificadas. ${e.message}`);}
+   changes.push(...itemChanges(initial.items,finalInventory.items));
+   return {completed,categories:final,changes,compareItems};
+  }catch(e){
+   const error=Error(`${completed} categorías verificadas. ${e.message}`);
+   if(submitted){
+    error.compareItems=compareItems;
+    try{error.itemChanges=await compareItems();error.itemComparisonAvailable=true;}
+    catch{error.itemComparisonAvailable=false;}
+   }
+   throw error;
+  }
  }
  return {read,checkRecommendation,apply};
 }
-const api={client,fingerprint,recommendedFields,setRecommended};
+const api={client,fingerprint,recommendedFields,setRecommended,itemChanges};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GradeFlowCategoryCreation=api;
 })(globalThis);

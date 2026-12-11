@@ -8,6 +8,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- Prueba local de lectura de pesos después de una tarea de recálculo nativa en segundo plano, con creación completada y respuesta perdida; la tarea se encola explícitamente en una fixture sintética.
+
 - Pruebas locales de recuperación de planes de varias SA tras un cambio concurrente o el restablecimiento de permisos, sin duplicar categorías ni cambiar notas de actividad.
 
 - Pruebas locales de cambios concurrentes de estructura y retirada de permisos después de un envío durante un plan de varias SA, con docente y notas sintéticas.
@@ -39,6 +41,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 ### Fixed
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
+
+## [0.5.26] - 2026-12-11
+
+### Added
+
+- La creación local informa cambios observados en máximos, coeficientes y pesos visibles de ítems existentes cuando su identidad es inequívoca. Permite volver a comparar por lectura, también después de un envío incierto sin reenviarlo. La comparación es parcial y no garantiza que Moodle haya terminado de recalcular; la creación sigue deshabilitada en Aules.
 
 ## [0.5.25] - 2026-12-11
 

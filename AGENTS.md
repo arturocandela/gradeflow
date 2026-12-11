@@ -2,7 +2,7 @@
 
 Estas instrucciones son comunes para ChatGPT Work/Codex, Claude Code, OpenCode y otros agentes. Se aplican a todo el repositorio. El titular decide el alcance de cada cambio; no interpretar este archivo como autorización para publicar, modificar Aules o realizar tareas futuras.
 
-Para retomar el proyecto, empezar por [la guía de relevo](docs/agent-handoff.md) y contrastarla con `docs/development-status.md` y Git. Existe trabajo experimental sin terminar en la rama remota `handoff/item-impact-wip`; no integrarlo ni publicarlo sin completar su validación.
+Para retomar el proyecto, empezar por [la guía de relevo](docs/agent-handoff.md) y contrastarla con `docs/development-status.md` y Git. La rama histórica `handoff/item-impact-wip` se integró en 0.5.26; comprobar Git antes de reutilizarla.
 
 ## Antes de cambiar código
 
