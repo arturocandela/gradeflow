@@ -47,15 +47,18 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
     const unavailable=process.env.GRADEFLOW_EXPECT_UNAVAILABLE==='1';
     const suffix=process.env.GRADEFLOW_FIXTURE_SUFFIX||'';
     if(!/^\d{0,3}$/.test(suffix))throw Error('Sufijo no válido.');
-    if(process.env.GRADEFLOW_TEST_CONCURRENT_ITEM==='1'){
+    function injectItem(){
+      const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-PARTIAL'.$s],'id',MUST_EXIST);$sa=$DB->get_record('grade_categories',['courseid'=>$c->id,'fullname'=>'SA2 - Situación sintética'],'*',MUST_EXIST);if($DB->record_exists('grade_items',['courseid'=>$c->id,'idnumber'=>'GF-CONCURRENT-ITEM']))throw new Exception('Fixture ya utilizada');\core\session\manager::set_user(get_admin());$item=new grade_item(['courseid'=>$c->id,'categoryid'=>$sa->id,'itemtype'=>'manual','itemname'=>'Actividad concurrente sintética','idnumber'=>'GF-CONCURRENT-ITEM','gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);$item->insert('gradeflow-lab');grade_regrade_final_grades($c->id);`;
+      execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'web','php','-r',php],{stdio:'pipe'});
+    }
+    if(process.env.GRADEFLOW_TEST_CONCURRENT_ITEM==='1'||process.env.GRADEFLOW_TEST_LOST_ITEM_RESPONSE==='1'){
       if(teacherMode!=='parcial'||!/^[1-9]\d{0,2}$/.test(suffix)||process.env.GRADEFLOW_EXPECT_ITEM_WEIGHT_CHANGE!=='1')throw Error('El cambio concurrente requiere docente parcial, sufijo y comprobación de pesos.');
       let injected=false;
       await page.route('**/grade/edit/tree/category.php*',async route=>{
         if(route.request().method()!=='POST'||injected)return route.continue();
         const response=await route.fetch();assert.ok(response.ok());const finalURL=new URL(response.url());
         if(finalURL.origin!=='http://localhost:8282'||finalURL.pathname!=='/grade/edit/tree/index.php')throw Error('Respuesta local no reconocida.');
-        const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-PARTIAL'.$s],'id',MUST_EXIST);$sa=$DB->get_record('grade_categories',['courseid'=>$c->id,'fullname'=>'SA2 - Situación sintética'],'*',MUST_EXIST);if($DB->record_exists('grade_items',['courseid'=>$c->id,'idnumber'=>'GF-CONCURRENT-ITEM']))throw new Exception('Fixture ya utilizada');\core\session\manager::set_user(get_admin());$item=new grade_item(['courseid'=>$c->id,'categoryid'=>$sa->id,'itemtype'=>'manual','itemname'=>'Actividad concurrente sintética','idnumber'=>'GF-CONCURRENT-ITEM','gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);$item->insert('gradeflow-lab');grade_regrade_final_grades($c->id);`;
-        execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'web','php','-r',php],{stdio:'pipe'});
+        if(process.env.GRADEFLOW_TEST_CONCURRENT_ITEM==='1')injectItem();
         injected=true;
         if(process.env.GRADEFLOW_TEST_LOST_ITEM_RESPONSE==='1')return route.abort('failed');
         return route.fulfill({status:303,headers:{location:finalURL.pathname+finalURL.search}});
@@ -159,6 +162,14 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
         assert.match(result,/media ponderada, rango 0–10 y aprobado 5/);
       }
       if(weightsBefore){
+        if(process.env.GRADEFLOW_TEST_DELAYED_ITEM==='1'){
+          if(teacherMode!=='parcial'||!itemWeights||process.env.GRADEFLOW_TEST_CONCURRENT_ITEM==='1')throw Error('Escenario diferido inválido.');
+          injectItem();
+          const retry=page.getByRole('button',{name:'Volver a comparar los ítems existentes'});
+          await retry.click();await page.getByText('La comparación es parcial y no verifica la creación ni cambios posteriores.',{exact:false}).waitFor();
+          assert.equal(categoryPosts-beforePosts,1,'La comparación no debe reenviar categorías');
+          result+=' '+await retry.locator('xpath=following-sibling::p[1]').innerText();
+        }
         const afterWeights=await visibleWeights(itemWeights),changed=weightsBefore.filter(before=>afterWeights.some(after=>after.id===before.id&&after.value!==before.value));
         assert.ok(changed.length,`Se esperaba un cambio de ponderación visible en Moodle (elementos legibles antes: ${weightsBefore.length}, después: ${afterWeights.length}; valores antes: ${weightsBefore.map(x=>x.value).join(',')}; después: ${afterWeights.map(x=>x.value).join(',')})`);
         for(const weight of changed){

@@ -4,7 +4,7 @@ const root={id:'1',parent:null,title:'Curso'};
 const op={kind:'category',name:'SA1',parent:'1'};
 function harness(mode='success'){
  let categories=mode==='recordmax'?[{...root,guard:{gradeMax:'10'}}]:['recordweight','weightchanged'].includes(mode)?[{...root,guard:{displayedWeight:'20'}}]:[root],posts=0,reads=0,posted=null,inspections=0;
- let items=['recorditem','lostitem','lostitemread'].includes(mode)?[{id:'8',parent:'1',title:'Actividad sintética',guard:{displayedWeight:'40'}}]:[];
+ let items=['recorditem','lostitem','lostitemread','delayeditem'].includes(mode)?[{id:'8',parent:'1',title:'Actividad sintética',guard:{displayedWeight:'40'}}]:[];
  const old={fetch:global.fetch,DOMParser:global.DOMParser,FormData:global.FormData};
  const inputs=[{name:'courseid',value:'2'},{name:'id',value:'0'},{name:'_qf__edit_category_form',value:'1'},
   {name:'sesskey',value:'synthetic'},{name:'fullname',value:'',disabled:false},{name:'submitbutton',value:'Guardar',disabled:false}];
@@ -40,7 +40,7 @@ function harness(mode='success'){
   return {ok:true,url:u.href,text:async()=>JSON.stringify({categories:value,items})};
  };
  return {client:writer.client('http://localhost:8282/grade/report/grader/index.php?id=2','2',{parse:x=>x},core,{inspect:()=>({status:mode==='badsettings'||(mode==='settingschange'&&++inspections>1)?'unknown':'ok'})}),
-  posts:()=>posts,posted:()=>posted,reads:()=>reads,restore(){Object.assign(global,old);}};
+  posts:()=>posts,posted:()=>posted,reads:()=>reads,changeItems(){items=items.map(item=>({...item,guard:{displayedWeight:'20'}}));},restore(){Object.assign(global,old);}};
 }
 test('experimental writer refuses production, wrong course and wrong path',()=>{
  for(const url of ['https://aules.edu.gva.es/grade/report/grader/index.php?id=2','http://localhost:8283/grade/report/grader/index.php?id=2','http://localhost:8282/grade/report/grader/index.php?id=3'])assert.throws(()=>writer.client(url,'2',{},core));
@@ -161,6 +161,14 @@ test('after an uncertain write reads item changes without retrying the write',as
 test('after an uncertain write reports an unavailable item comparison',async()=>{
  const h=harness('lostitemread');try{
   await assert.rejects(h.client.apply([op],[root]),e=>{assert.match(e.message,/Resultado incierto/);assert.equal(e.itemComparisonAvailable,false);return true;});
+  assert.equal(h.posts(),1);
+ }finally{h.restore();}
+});
+test('a later item comparison uses the original baseline and never sends again',async()=>{
+ const h=harness('delayeditem');try{
+  const result=await h.client.apply([op],[root]);assert.deepEqual(await result.compareItems(),[]);
+  h.changeItems();
+  assert.deepEqual(await result.compareItems(),[{title:'Actividad sintética',field:'ponderación mostrada',before:'40',after:'20'}]);
   assert.equal(h.posts(),1);
  }finally{h.restore();}
 });

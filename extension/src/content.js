@@ -521,6 +521,15 @@
           const continueSafe=()=>active&&curriculumDialog.open&&impactAcknowledged.checked&&token===inventoryToken&&curriculum.serialize(curriculum.parse(curriculumInput.value).rows)===modelText&&JSON.stringify(adaptationChoices)===choicesText;
           let impactBefore=null,applyStarted=false;
           const observedChanges=changes=>changes.length?" Se han observado cambios en datos del libro: "+changes.map(c=>c.title+" ("+c.field+": "+c.before+" → "+c.after+")").join("; ")+".":"";
+          function offerItemComparison(compareItems){
+            if(typeof compareItems!=="function")return;
+            const retry=makeButton("Volver a comparar los ítems existentes","btn btn-outline-secondary"),status=create("p");
+            retry.addEventListener("click",async()=>{retry.disabled=true;try{
+              const changes=await compareItems();
+              status.textContent=(changes.length?observedChanges(changes):" No se han observado cambios comparables en los ítems existentes.")+" La comparación es parcial y no verifica la creación ni cambios posteriores. Revisa Moodle.";
+            }catch{status.textContent="No se han podido comparar los datos de los ítems existentes. Revisa Moodle.";}finally{retry.disabled=false;}});
+            adaptationResult.append(retry,status);
+          }
           function presentImpact(prefix,after){
             const showImpact=snapshot=>{applyStatus.textContent=prefix+globalThis.GradeFlowCategoryImpact.message(globalThis.GradeFlowCategoryImpact.compare(impactBefore,snapshot));};
             showImpact(after);
@@ -546,6 +555,7 @@
             const changes=observedChanges(result.changes);
             const prefix=result.completed+" categorías creadas y verificadas con media ponderada, rango 0–10 y aprobado 5."+changes;
             presentImpact(prefix,impactAfter);
+            offerItemComparison(result.compareItems);
             creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura para comprobar el resultado.";
           }catch(e){
             creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura después de revisar Moodle.";
@@ -553,6 +563,7 @@
             const prefix="Proceso detenido. "+String(e.message||"Error no reconocido")+" Revisa Moodle y actualiza la estructura antes de volver a intentarlo."+itemImpact;
             applyStatus.textContent=prefix;
             if(applyStarted)presentImpact(prefix,await readVisibleCourseTotals());
+            offerItemComparison(e.compareItems);
           }
           finally{applying=false;categoryCreationBusy=false;curriculumSave.disabled=wasSaveDisabled;inventoryRefresh.disabled=false;updatePreview();}
         });

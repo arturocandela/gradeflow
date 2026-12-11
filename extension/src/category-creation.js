@@ -80,6 +80,11 @@ function client(locationURL,course,inventory,core,recommendations){
   if(!Array.isArray(operations)||!operations.length||operations.length>200)throw Error('Plan de creación vacío o demasiado largo.');
   const initial=await readInventory();let baseline=initial.categories;
   if(fingerprint(baseline)!==fingerprint(expected))throw Error('La estructura ha cambiado. Actualiza el inventario antes de continuar.');
+  async function compareItems(){
+   const current=await readInventory();
+   if(!Array.isArray(initial.items)||!Array.isArray(current.items))throw Error('No se han podido comparar los ítems existentes.');
+   return itemChanges(initial.items,current.items);
+  }
   const created=new Map(),recommendedIds=[];let completed=0,submitted=false;
   try{
    for(const op of operations){
@@ -123,11 +128,12 @@ function client(locationURL,course,inventory,core,recommendations){
     }
    }
    changes.push(...itemChanges(initial.items,finalInventory.items));
-   return {completed,categories:final,changes};
+   return {completed,categories:final,changes,compareItems};
   }catch(e){
    const error=Error(`${completed} categorías verificadas. ${e.message}`);
    if(submitted){
-    try{const after=await readInventory();error.itemChanges=itemChanges(initial.items,after.items);error.itemComparisonAvailable=Array.isArray(initial.items)&&Array.isArray(after.items);}
+    error.compareItems=compareItems;
+    try{error.itemChanges=await compareItems();error.itemComparisonAvailable=true;}
     catch{error.itemComparisonAvailable=false;}
    }
    throw error;

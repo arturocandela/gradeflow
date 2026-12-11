@@ -8,6 +8,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- En la rama experimental local, comparación de metadatos legibles de ítems existentes, también tras interrupciones y mediante una consulta posterior sin reenviar la creación. No certifica ausencia de cambios ni habilita escritura en Aules.
+
 - Pruebas locales de recuperación de planes de varias SA tras un cambio concurrente o el restablecimiento de permisos, sin duplicar categorías ni cambiar notas de actividad.
 
 - Pruebas locales de cambios concurrentes de estructura y retirada de permisos después de un envío durante un plan de varias SA, con docente y notas sintéticas.

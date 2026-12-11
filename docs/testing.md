@@ -6,6 +6,8 @@ Solo en `handoff/item-impact-wip`, con Moodle local y datos sintéticos, regener
 
 Añadir `GRADEFLOW_TEST_LOST_ITEM_RESPONSE=1` simula además pérdida de la respuesta después de la escritura y la actividad concurrente. La fixture 152 verificó un único POST, interrupción, tres cambios de peso informados y conservación de notas; Moodle había creado la categoría pese a la respuesta perdida. Comprobar también en unitarias que un fallo de lectura comunica comparación no disponible y no vuelve a enviar. Ninguna de estas comprobaciones cubre recálculos posteriores.
 
+Para probar la comparación posterior, usar fixture nueva con `GRADEFLOW_TEST_DELAYED_ITEM=1` y `GRADEFLOW_EXPECT_ITEM_WEIGHT_CHANGE=1`, sin `GRADEFLOW_TEST_CONCURRENT_ITEM`; se añade una actividad externa y se fuerza recálculo después del resultado inicial y antes de pulsar «Volver a comparar los ítems existentes». Añadir `GRADEFLOW_TEST_LOST_ITEM_RESPONSE=1` para el caso interrumpido. Las fixtures 153 y 154 comprobaron los tres pesos informados, un único POST y notas existentes conservadas. Es una intervención sintética externa, no una prueba del calendario de recálculo automático.
+
 Ejecutar `node --test tests/core.test.cjs` (Node 20+). No se necesitan dependencias.
 La fixture HTML contiene exclusivamente datos sintéticos. Para probar activación, servir una copia de la fixture en la ruta /grade/report/grader/index.php, conservando las rutas de los recursos o ajustándolas a rutas absolutas locales.
 
