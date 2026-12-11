@@ -4,6 +4,8 @@
 
 Solo en `handoff/item-impact-wip`, con Moodle local y datos sintéticos, regenerar `node dev/build-dev.cjs` y preparar una fixture nueva: `GRADEFLOW_FIXTURE_SUFFIX=<nuevo> GRADEFLOW_REALISTIC=1 GRADEFLOW_REALISTIC_DIRECT=1 ./dev/seed-categories.sh`. Ejecutar `GRADEFLOW_FIXTURE_SUFFIX=<nuevo> GRADEFLOW_EXPECT_ITEM_WEIGHT_CHANGE=1 GRADEFLOW_TEST_CONCURRENT_ITEM=1 NODE_PATH=<node_modules-con-playwright> GRADEFLOW_CHROMIUM=<chromium> node dev/check-realistic.cjs`. Este escenario escribe una actividad concurrente por API local tras el envío y fuerza recálculo; no repetir con el mismo sufijo. Compara los pesos nativos antes/después con cada cambio informado y verifica las notas existentes. En las fixtures 150 y 151 pasó con tres pesos de 33,333 a 20; el test no atribuye causalidad exclusiva a la creación ni cubre interrupciones o recálculos posteriores. La creación en Aules sigue deshabilitada.
 
+Añadir `GRADEFLOW_TEST_LOST_ITEM_RESPONSE=1` simula además pérdida de la respuesta después de la escritura y la actividad concurrente. La fixture 152 verificó un único POST, interrupción, tres cambios de peso informados y conservación de notas; Moodle había creado la categoría pese a la respuesta perdida. Comprobar también en unitarias que un fallo de lectura comunica comparación no disponible y no vuelve a enviar. Ninguna de estas comprobaciones cubre recálculos posteriores.
+
 Ejecutar `node --test tests/core.test.cjs` (Node 20+). No se necesitan dependencias.
 La fixture HTML contiene exclusivamente datos sintéticos. Para probar activación, servir una copia de la fixture en la ruta /grade/report/grader/index.php, conservando las rutas de los recursos o ajustándolas a rutas absolutas locales.
 

@@ -4,7 +4,7 @@ const root={id:'1',parent:null,title:'Curso'};
 const op={kind:'category',name:'SA1',parent:'1'};
 function harness(mode='success'){
  let categories=mode==='recordmax'?[{...root,guard:{gradeMax:'10'}}]:['recordweight','weightchanged'].includes(mode)?[{...root,guard:{displayedWeight:'20'}}]:[root],posts=0,reads=0,posted=null,inspections=0;
- let items=mode==='recorditem'?[{id:'8',parent:'1',title:'Actividad sintética',guard:{displayedWeight:'40'}}]:[];
+ let items=['recorditem','lostitem','lostitemread'].includes(mode)?[{id:'8',parent:'1',title:'Actividad sintética',guard:{displayedWeight:'40'}}]:[];
  const old={fetch:global.fetch,DOMParser:global.DOMParser,FormData:global.FormData};
  const inputs=[{name:'courseid',value:'2'},{name:'id',value:'0'},{name:'_qf__edit_category_form',value:'1'},
   {name:'sesskey',value:'synthetic'},{name:'fullname',value:'',disabled:false},{name:'submitbutton',value:'Guardar',disabled:false}];
@@ -22,6 +22,7 @@ function harness(mode='success'){
   const u=new URL(url);
   if(options.method==='POST'){
    posts++;posted=Object.fromEntries(options.body);
+   if(mode==='lostitem'||mode==='lostitemread'){items=items.map(item=>({...item,guard:{displayedWeight:'20'}}));throw Error('network');}
    if(mode==='lost')throw Error('network');
    if(mode==='redirect')return {ok:true,url:'http://localhost:8282/login/index.php'};
    if(mode==='metadataafter')categories=categories.map(c=>({...c,guard:{aggregation:'changed-by-recalculation'}}));
@@ -34,6 +35,7 @@ function harness(mode='success'){
   }
   if(u.pathname.endsWith('category.php')){if(mode==='forbidden')return {ok:false,url:u.href};if(mode==='expired')return {ok:true,url:'http://localhost:8282/login/index.php'};return {ok:true,url:u.href,text:async()=> 'FORM'};}
   reads++;
+  if(mode==='lostitemread'&&posts)throw Error('read unavailable');
   const value=mode==='changed'||(mode==='midchanged'&&reads>1)?[root,{id:'5',parent:'1',title:'Otra'}]:mode==='aggregationchanged'&&reads>1?[{...root,guard:{aggregation:'changed'}}]:mode==='weightchanged'&&reads>1?[{...root,guard:{displayedWeight:'25'}}]:categories;
   return {ok:true,url:u.href,text:async()=>JSON.stringify({categories:value,items})};
  };
@@ -148,6 +150,18 @@ test('reports observed existing item weight changes through the creation client'
   const result=await h.client.apply([op],[root]);
   assert.equal(h.posts(),1);
   assert.deepEqual(result.changes,[{title:'Actividad sintética',field:'ponderación mostrada',before:'40',after:'20'}]);
+ }finally{h.restore();}
+});
+test('after an uncertain write reads item changes without retrying the write',async()=>{
+ const h=harness('lostitem');try{
+  await assert.rejects(h.client.apply([op],[root]),e=>{assert.match(e.message,/Resultado incierto/);assert.equal(e.itemComparisonAvailable,true);assert.deepEqual(e.itemChanges,[{title:'Actividad sintética',field:'ponderación mostrada',before:'40',after:'20'}]);return true;});
+  assert.equal(h.posts(),1);
+ }finally{h.restore();}
+});
+test('after an uncertain write reports an unavailable item comparison',async()=>{
+ const h=harness('lostitemread');try{
+  await assert.rejects(h.client.apply([op],[root]),e=>{assert.match(e.message,/Resultado incierto/);assert.equal(e.itemComparisonAvailable,false);return true;});
+  assert.equal(h.posts(),1);
  }finally{h.restore();}
 });
 test('rechecks recommended settings before reporting complete success',async()=>{

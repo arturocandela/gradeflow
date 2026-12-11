@@ -56,7 +56,9 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
         if(finalURL.origin!=='http://localhost:8282'||finalURL.pathname!=='/grade/edit/tree/index.php')throw Error('Respuesta local no reconocida.');
         const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-PARTIAL'.$s],'id',MUST_EXIST);$sa=$DB->get_record('grade_categories',['courseid'=>$c->id,'fullname'=>'SA2 - Situación sintética'],'*',MUST_EXIST);if($DB->record_exists('grade_items',['courseid'=>$c->id,'idnumber'=>'GF-CONCURRENT-ITEM']))throw new Exception('Fixture ya utilizada');\core\session\manager::set_user(get_admin());$item=new grade_item(['courseid'=>$c->id,'categoryid'=>$sa->id,'itemtype'=>'manual','itemname'=>'Actividad concurrente sintética','idnumber'=>'GF-CONCURRENT-ITEM','gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);$item->insert('gradeflow-lab');grade_regrade_final_grades($c->id);`;
         execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'web','php','-r',php],{stdio:'pipe'});
-        injected=true;return route.fulfill({status:303,headers:{location:finalURL.pathname+finalURL.search}});
+        injected=true;
+        if(process.env.GRADEFLOW_TEST_LOST_ITEM_RESPONSE==='1')return route.abort('failed');
+        return route.fulfill({status:303,headers:{location:finalURL.pathname+finalURL.search}});
       });
     }
     const label=suffix?' '+suffix:'';
@@ -149,8 +151,13 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
         if(mode==='vacío')assert.equal(names.filter(n=>n.trim()==='SA1').length,0);
         console.log(`${shortname}: media ponderada no disponible; ninguna categoría enviada.`);continue;
       }
-      assert.match(result,mode==='vacío'?/2 categorías creadas y verificadas/:/1 categorías creadas y verificadas/);
-      assert.match(result,/media ponderada, rango 0–10 y aprobado 5/);
+      if(process.env.GRADEFLOW_TEST_LOST_ITEM_RESPONSE==='1'){
+        assert.match(result,/Proceso detenido.*Resultado incierto al enviar/);
+        assert.equal(categoryPosts-beforePosts,1,'No se debe reenviar la escritura incierta');
+      }else{
+        assert.match(result,mode==='vacío'?/2 categorías creadas y verificadas/:/1 categorías creadas y verificadas/);
+        assert.match(result,/media ponderada, rango 0–10 y aprobado 5/);
+      }
       if(weightsBefore){
         const afterWeights=await visibleWeights(itemWeights),changed=weightsBefore.filter(before=>afterWeights.some(after=>after.id===before.id&&after.value!==before.value));
         assert.ok(changed.length,`Se esperaba un cambio de ponderación visible en Moodle (elementos legibles antes: ${weightsBefore.length}, después: ${afterWeights.length}; valores antes: ${weightsBefore.map(x=>x.value).join(',')}; después: ${afterWeights.map(x=>x.value).join(',')})`);

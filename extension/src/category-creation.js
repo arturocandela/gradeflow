@@ -80,7 +80,7 @@ function client(locationURL,course,inventory,core,recommendations){
   if(!Array.isArray(operations)||!operations.length||operations.length>200)throw Error('Plan de creación vacío o demasiado largo.');
   const initial=await readInventory();let baseline=initial.categories;
   if(fingerprint(baseline)!==fingerprint(expected))throw Error('La estructura ha cambiado. Actualiza el inventario antes de continuar.');
-  const created=new Map(),recommendedIds=[];let completed=0;
+  const created=new Map(),recommendedIds=[];let completed=0,submitted=false;
   try{
    for(const op of operations){
     if(!shouldContinue())throw Error('Operación interrumpida.');
@@ -101,7 +101,7 @@ function client(locationURL,course,inventory,core,recommendations){
     setRecommended(payload);
     onProgress(`Creando ${op.name}…`);
     let response;
-    try{response=await fetch(prepared.action.href,{method:'POST',body:new URLSearchParams(payload),credentials:'same-origin',cache:'no-store'});}catch{throw Error('Resultado incierto al enviar. Revisa Moodle antes de repetir.');}
+    try{submitted=true;response=await fetch(prepared.action.href,{method:'POST',body:new URLSearchParams(payload),credentials:'same-origin',cache:'no-store'});}catch{throw Error('Resultado incierto al enviar. Revisa Moodle antes de repetir.');}
     const actual=new URL(response.url);
     if(!response.ok||actual.origin!==tree.origin||actual.pathname!==tree.pathname||actual.searchParams.get('id')!==course)throw Error('Guardado no confirmado. Revisa Moodle antes de repetir.');
     let after;try{after=await read();}catch{throw Error('No se pudo verificar el resultado. Revisa Moodle antes de repetir.');}
@@ -124,7 +124,14 @@ function client(locationURL,course,inventory,core,recommendations){
    }
    changes.push(...itemChanges(initial.items,finalInventory.items));
    return {completed,categories:final,changes};
-  }catch(e){throw Error(`${completed} categorías verificadas. ${e.message}`);}
+  }catch(e){
+   const error=Error(`${completed} categorías verificadas. ${e.message}`);
+   if(submitted){
+    try{const after=await readInventory();error.itemChanges=itemChanges(initial.items,after.items);error.itemComparisonAvailable=Array.isArray(initial.items)&&Array.isArray(after.items);}
+    catch{error.itemComparisonAvailable=false;}
+   }
+   throw error;
+  }
  }
  return {read,checkRecommendation,apply};
 }

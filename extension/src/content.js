@@ -520,6 +520,7 @@
           const token=inventoryToken,modelText=curriculum.serialize(model.rows),choicesText=JSON.stringify(adaptationChoices);
           const continueSafe=()=>active&&curriculumDialog.open&&impactAcknowledged.checked&&token===inventoryToken&&curriculum.serialize(curriculum.parse(curriculumInput.value).rows)===modelText&&JSON.stringify(adaptationChoices)===choicesText;
           let impactBefore=null,applyStarted=false;
+          const observedChanges=changes=>changes.length?" Se han observado cambios en datos del libro: "+changes.map(c=>c.title+" ("+c.field+": "+c.before+" → "+c.after+")").join("; ")+".":"";
           function presentImpact(prefix,after){
             const showImpact=snapshot=>{applyStatus.textContent=prefix+globalThis.GradeFlowCategoryImpact.message(globalThis.GradeFlowCategoryImpact.compare(impactBefore,snapshot));};
             showImpact(after);
@@ -542,13 +543,14 @@
             impactBefore=await readVisibleCourseTotals();applyStarted=true;
             const result=await client.apply(operations,fresh,continueSafe,text=>{applyStatus.textContent=text;});
             const impactAfter=await readVisibleCourseTotals();
-            const changes=result.changes.length?" Se han observado cambios en datos del libro: "+result.changes.map(c=>c.title+" ("+c.field+": "+c.before+" → "+c.after+")").join("; ")+".":"";
+            const changes=observedChanges(result.changes);
             const prefix=result.completed+" categorías creadas y verificadas con media ponderada, rango 0–10 y aprobado 5."+changes;
             presentImpact(prefix,impactAfter);
             creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura para comprobar el resultado.";
           }catch(e){
             creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura después de revisar Moodle.";
-            const prefix="Proceso detenido. "+String(e.message||"Error no reconocido")+" Revisa Moodle y actualiza la estructura antes de volver a intentarlo.";
+            const itemImpact=e.itemComparisonAvailable===false?" No se han podido comparar los datos de los ítems existentes.":observedChanges(e.itemChanges||[]);
+            const prefix="Proceso detenido. "+String(e.message||"Error no reconocido")+" Revisa Moodle y actualiza la estructura antes de volver a intentarlo."+itemImpact;
             applyStatus.textContent=prefix;
             if(applyStarted)presentImpact(prefix,await readVisibleCourseTotals());
           }
