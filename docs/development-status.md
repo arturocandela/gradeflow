@@ -4,6 +4,8 @@
 
 ## Relevo de desarrollo
 
+Seguimiento `docs: record repeatable item impact checks`: la rama `handoff/item-impact-wip`, commit `9cf8109`, permite volver a comparar ítems con el inventario inicial sin enviar escrituras. Chromium local verificó éxito y respuesta perdida con una actividad externa y recálculo forzado después del resultado: tres pesos informados, un único POST y notas existentes conservadas. Pasaron 134 unitarias; falta estudiar el recálculo automático y revisar límites antes de integrar. No se probó en Aules.
+
 Seguimiento `docs: record interrupted item impact validation`: en `handoff/item-impact-wip`, commit `fed2e84`, se añadió una consulta de ítems tras un envío incierto sin reenviar la escritura. Chromium local verificó tres cambios de peso tras añadir una actividad concurrente y perder la respuesta; la categoría se había creado y se conservaron las notas existentes. El fallo de lectura se cubrió con unitarias; pasaron 133 pruebas. Faltan recálculos diferidos y revisión antes de integrar; la funcionalidad no se probó en Aules.
 
 Seguimiento `docs: record concurrent item weight validation`: en `handoff/item-impact-wip`, commit `8a2c2e8`, dos pruebas locales con actividad concurrente sintética verificaron que GradeFlow informó los tres pesos de ítems que Moodle recalculó de 33,333 a 20, sin cambiar notas de las tres actividades ni de los totales existentes. Se forzó recálculo y la interfaz no pudo comparar los totales visibles; no atribuir los cambios solo a crear la categoría. Pasaron 131 unitarias. Quedan interrupciones, recálculos diferidos y validación posterior; `main` continúa en 0.5.25 y no se probó en Aules.
