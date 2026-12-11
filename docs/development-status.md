@@ -4,6 +4,8 @@
 
 ## Relevo de desarrollo
 
+Seguimiento `docs: record interrupted item impact validation`: en `handoff/item-impact-wip`, commit `fed2e84`, se añadió una consulta de ítems tras un envío incierto sin reenviar la escritura. Chromium local verificó tres cambios de peso tras añadir una actividad concurrente y perder la respuesta; la categoría se había creado y se conservaron las notas existentes. El fallo de lectura se cubrió con unitarias; pasaron 133 pruebas. Faltan recálculos diferidos y revisión antes de integrar; la funcionalidad no se probó en Aules.
+
 Seguimiento `docs: record concurrent item weight validation`: en `handoff/item-impact-wip`, commit `8a2c2e8`, dos pruebas locales con actividad concurrente sintética verificaron que GradeFlow informó los tres pesos de ítems que Moodle recalculó de 33,333 a 20, sin cambiar notas de las tres actividades ni de los totales existentes. Se forzó recálculo y la interfaz no pudo comparar los totales visibles; no atribuir los cambios solo a crear la categoría. Pasaron 131 unitarias. Quedan interrupciones, recálculos diferidos y validación posterior; `main` continúa en 0.5.25 y no se probó en Aules.
 
 Seguimiento `docs: record local item weight investigation`: en `handoff/item-impact-wip`, commit `8e01809`, la prueba de integración sintética de `apply()` y 131 unitarias pasaron. La fixture Chromium 149 mostró los mismos cuatro pesos antes y después; la aserción que esperaba un cambio falló. Falta preparar un caso con cambio real y validar el aviso de extremo a extremo. La extensión de `main` sigue en 0.5.25; no se probó en Aules.
