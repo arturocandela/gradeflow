@@ -8,6 +8,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- Pruebas locales de recuperación de planes de varias SA tras un cambio concurrente o el restablecimiento de permisos, sin duplicar categorías ni cambiar notas de actividad.
+
 - Pruebas locales de cambios concurrentes de estructura y retirada de permisos después de un envío durante un plan de varias SA, con docente y notas sintéticas.
 
 - Prueba local de creación conjunta de las categorías de un Excel completo con docente de un único curso, revisión posterior de jerarquía, ajustes y duplicados.

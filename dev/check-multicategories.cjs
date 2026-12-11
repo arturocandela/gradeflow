@@ -6,10 +6,10 @@ const {execFileSync}=require('node:child_process');
 const suffix=process.env.GRADEFLOW_FIXTURE_SUFFIX||'',executablePath=process.env.GRADEFLOW_CHROMIUM;
 if(!/^[1-9]\d{0,2}$/.test(suffix)||!executablePath)throw Error('Indica sufijo nuevo y GRADEFLOW_CHROMIUM.');
 const graded=process.env.GRADEFLOW_TEST_GRADED==='1',pageSize=process.env.GRADEFLOW_TEST_PAGE_SIZE||'';
-const concurrent=process.env.GRADEFLOW_TEST_CONCURRENT==='1',revoked=process.env.GRADEFLOW_TEST_REVOKE_PERMISSION==='1',lostResponse=process.env.GRADEFLOW_TEST_LOST_RESPONSE==='1';
-if([concurrent,revoked,lostResponse].filter(Boolean).length>1)throw Error('Selecciona un solo escenario.');
+const concurrent=process.env.GRADEFLOW_TEST_CONCURRENT==='1',revoked=process.env.GRADEFLOW_TEST_REVOKE_PERMISSION==='1',lostResponse=process.env.GRADEFLOW_TEST_LOST_RESPONSE==='1',recoverConcurrent=process.env.GRADEFLOW_TEST_RECOVER_CONCURRENT==='1',recoverPermission=process.env.GRADEFLOW_TEST_RECOVER_PERMISSION==='1',recovery=recoverConcurrent||recoverPermission;
+if([concurrent,revoked,lostResponse,recoverConcurrent,recoverPermission].filter(Boolean).length>1)throw Error('Selecciona un solo escenario.');
 if(pageSize&&!['5'].includes(pageSize))throw Error('Paginación no válida.');
-if(graded&&!lostResponse&&!concurrent&&!revoked)throw Error('La fixture con notas requiere simular una interrupción o cambio concurrente.');
+if(graded&&!lostResponse&&!concurrent&&!revoked&&!recovery)throw Error('La fixture con notas requiere simular una interrupción o cambio concurrente.');
 function gradeSnapshot(){
  const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-EMPTY'.$s],'id',MUST_EXIST);grade_regrade_final_grades($c->id);$ref=$DB->get_record('grade_items',['courseid'=>$c->id,'idnumber'=>'GF-MULTI-REFERENCE'],'id',MUST_EXIST);$course=$DB->get_record('grade_items',['courseid'=>$c->id,'itemtype'=>'course'],'id',MUST_EXIST);$read=function($id)use($DB){$r=$DB->get_records('grade_grades',['itemid'=>$id],'userid','id,userid,finalgrade');return array_reduce($r,function($a,$g){$a[(string)$g->userid]=$g->finalgrade;return $a;},[]);};echo json_encode(['activity'=>$read($ref->id),'course'=>$read($course->id)],JSON_THROW_ON_ERROR);`;
  return JSON.parse(execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'web','php','-r',php],{encoding:'utf8'}));
@@ -35,16 +35,22 @@ function gradeSnapshot(){
   const decisions=review.locator('.gf-import-proposals select');for(let i=0;i<await decisions.count();i++)await decisions.nth(i).selectOption('keep');
   await review.getByRole('button',{name:'Cargar modelo curricular'}).click();await page.getByText('Borrador importado.',{exact:false}).waitFor();
   await page.getByRole('tab',{name:'Moodle',exact:true}).click();await page.getByRole('tab',{name:'Estructura',exact:true}).click();await page.getByText(/categorías encontradas/).waitFor();await page.getByRole('tab',{name:'Adaptación',exact:true}).click();
-  const picks=page.locator('select[aria-label^="Categoría padre de "]'),selected=[];
+  const picks=page.locator('select[aria-label^="Categoría padre de "]'),selected=[],existingParents=new Set();
   for(let i=0;i<await picks.count();i++){
    const picker=picks.nth(i),code=(await picker.getAttribute('aria-label')).replace('Categoría padre de ','');
    const choices=await picker.locator('option[value^="new:"]').evaluateAll(nodes=>nodes.map(n=>n.value));
-   if(choices.length!==1)continue;
-   await picker.selectOption(choices[0]);await page.getByLabel('Confirmo que falta '+code,{exact:true}).check();selected.push({code,parent:choices[0].slice(4)});
+   let value,parent;
+   if(choices.length===1){value=choices[0];parent=value.slice(4);}
+   else if(recovery&&/^\d+$/.test(await picker.inputValue())){
+    value=await picker.inputValue();parent=/\b(SA[1-9]\d*)\b/.exec(await picker.locator('option:checked').innerText())?.[1];
+    if(!parent)throw Error('SA existente no reconocida');existingParents.add(parent);
+   }else continue;
+   await picker.selectOption(value);await page.getByLabel('Confirmo que falta '+code,{exact:true}).check();selected.push({code,parent});
   }
   assert.ok(selected.length>=3,'Se esperaban varios instrumentos inequívocos');
   const parents=[...new Set(selected.map(x=>x.parent))];assert.ok(parents.length>=2,'Se esperaban varias SA');
   const total=selected.length+parents.length;
+  if(recovery)assert.ok(existingParents.size>0,'Se esperaba reutilizar una SA');
   const interrupted=lostResponse;let attempts=0,lost=false,changed=false;
   if(interrupted)await page.route('**/grade/edit/tree/category.php*',async route=>{
    if(route.request().method()==='POST'&&++attempts===5){const response=await route.fetch();assert.ok(response.ok());lost=true;return route.abort('failed');}
@@ -111,13 +117,16 @@ function gradeSnapshot(){
    await page.getByRole('button',{name:'Crear categorías seleccionadas (laboratorio)'}).click();await result.waitFor({timeout:180000});
    assert.match(await result.innerText(),new RegExp('^'+(total-5)+' categorías creadas y verificadas'));assert.equal(confirms,2);assert.equal(posts,total);
   }else{
-   assert.match(await result.innerText(),new RegExp('^'+total+' categorías creadas y verificadas'));assert.equal(confirms,1);assert.equal(posts,total);
+   const expected=recovery?total-existingParents.size:total;
+   assert.match(await result.innerText(),new RegExp('^'+expected+' categorías creadas y verificadas'));assert.equal(confirms,1);assert.equal(posts,expected);
   }
   await page.getByRole('tab',{name:'Estructura',exact:true}).click();await page.getByRole('button',{name:'Actualizar estructura'}).click();await page.getByText(/categorías encontradas/).waitFor();
   await page.getByRole('tab',{name:'Adaptación',exact:true}).click();
   for(const entry of selected)assert.equal(await page.getByLabel('Confirmo que falta '+entry.code,{exact:true}).count(),0,'Se propuso de nuevo una categoría creada');
   await page.goto(`http://localhost:8282/grade/edit/tree/index.php?id=${id}`);await page.locator('#grade_edit_tree_table').waitFor();
   const cats=await page.locator('#grade_edit_tree_table tr.category').evaluateAll(rows=>rows.map(r=>({id:r.getAttribute('data-category'),parent:r.getAttribute('data-parent-category'),name:r.querySelector('.column-name .rowtitle')?.textContent.trim()})));
+  if(recoverConcurrent)assert.equal(cats.filter(c=>c.name==='SA99 - Cambio concurrente').length,1,'Se debe conservar el cambio externo');
+  if(recoverPermission)assert.equal(cats.filter(c=>c.name==='SA99 - Cambio concurrente').length,0,'No debe existir un cambio concurrente ajeno');
   for(const parent of parents)assert.equal(cats.filter(c=>c.name===parent).length,1,'SA duplicada o ausente');
   for(const entry of selected){const child=cats.filter(c=>c.name===entry.code),parent=cats.filter(c=>c.name===entry.parent);assert.equal(child.length,1,'Instrumento duplicado o ausente');assert.equal(child[0].parent,parent[0].id,'Categoría en una SA incorrecta');}
   const expectedNames=new Set([...parents,...selected.map(x=>x.code)]),created=cats.filter(c=>expectedNames.has(c.name));
@@ -141,6 +150,6 @@ function gradeSnapshot(){
   },{course:id,categories:created});
   assert.equal(verified,total,'No se verificaron los ajustes de todas las categorías');
   if(graded)assert.deepEqual(gradeSnapshot().activity,baseline.activity,'La actividad sintética cambió durante la recuperación');
-  console.log(`Docente local: ${selected.length} instrumentos y ${parents.length} SA creados y verificados, sin propuestas duplicadas${interrupted?'; respuesta perdida y recuperación comprobadas':''}.`);
+  console.log(`Docente local: ${selected.length} instrumentos y ${parents.length} SA verificados, sin propuestas duplicadas${interrupted?'; respuesta perdida y recuperación comprobadas':recoverConcurrent?'; cambio externo conservado y SA reutilizada':recoverPermission?'; permiso restablecido y SA reutilizada':''}.`);
  }finally{if(context)await context.close();fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(error=>{console.error(error.message);process.exitCode=1;});
