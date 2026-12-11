@@ -6,8 +6,10 @@ const {execFileSync}=require('node:child_process');
 const suffix=process.env.GRADEFLOW_FIXTURE_SUFFIX||'',executablePath=process.env.GRADEFLOW_CHROMIUM;
 if(!/^[1-9]\d{0,2}$/.test(suffix)||!executablePath)throw Error('Indica sufijo nuevo y GRADEFLOW_CHROMIUM.');
 const graded=process.env.GRADEFLOW_TEST_GRADED==='1',pageSize=process.env.GRADEFLOW_TEST_PAGE_SIZE||'';
+const concurrent=process.env.GRADEFLOW_TEST_CONCURRENT==='1',revoked=process.env.GRADEFLOW_TEST_REVOKE_PERMISSION==='1',lostResponse=process.env.GRADEFLOW_TEST_LOST_RESPONSE==='1';
+if([concurrent,revoked,lostResponse].filter(Boolean).length>1)throw Error('Selecciona un solo escenario.');
 if(pageSize&&!['5'].includes(pageSize))throw Error('Paginación no válida.');
-if(graded&&process.env.GRADEFLOW_TEST_LOST_RESPONSE!=='1')throw Error('La fixture con notas requiere simular una respuesta perdida.');
+if(graded&&!lostResponse&&!concurrent&&!revoked)throw Error('La fixture con notas requiere simular una interrupción o cambio concurrente.');
 function gradeSnapshot(){
  const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-EMPTY'.$s],'id',MUST_EXIST);grade_regrade_final_grades($c->id);$ref=$DB->get_record('grade_items',['courseid'=>$c->id,'idnumber'=>'GF-MULTI-REFERENCE'],'id',MUST_EXIST);$course=$DB->get_record('grade_items',['courseid'=>$c->id,'itemtype'=>'course'],'id',MUST_EXIST);$read=function($id)use($DB){$r=$DB->get_records('grade_grades',['itemid'=>$id],'userid','id,userid,finalgrade');return array_reduce($r,function($a,$g){$a[(string)$g->userid]=$g->finalgrade;return $a;},[]);};echo json_encode(['activity'=>$read($ref->id),'course'=>$read($course->id)],JSON_THROW_ON_ERROR);`;
  return JSON.parse(execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'web','php','-r',php],{encoding:'utf8'}));
@@ -43,14 +45,43 @@ function gradeSnapshot(){
   assert.ok(selected.length>=3,'Se esperaban varios instrumentos inequívocos');
   const parents=[...new Set(selected.map(x=>x.parent))];assert.ok(parents.length>=2,'Se esperaban varias SA');
   const total=selected.length+parents.length;
-  const interrupted=process.env.GRADEFLOW_TEST_LOST_RESPONSE==='1';let attempts=0,lost=false;
+  const interrupted=lostResponse;let attempts=0,lost=false,changed=false;
   if(interrupted)await page.route('**/grade/edit/tree/category.php*',async route=>{
    if(route.request().method()==='POST'&&++attempts===5){const response=await route.fetch();assert.ok(response.ok());lost=true;return route.abort('failed');}
    return route.continue();
   });
+  if(concurrent||revoked)await page.route('**/grade/edit/tree/category.php*',async route=>{
+   if(route.request().method()!=='POST'||++attempts!==1)return route.continue();
+   const response=await route.fetch();assert.ok(response.ok());const finalURL=new URL(response.url());
+   assert.equal(finalURL.origin,'http://localhost:8282');assert.equal(finalURL.pathname,'/grade/edit/tree/index.php');assert.equal(finalURL.searchParams.get('id'),id);
+   const php=revoked?String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-EMPTY'.$s],'id',MUST_EXIST);$u=$DB->get_record('user',['username'=>'gfeditempty'.$s],'*',MUST_EXIST);$role=$DB->get_record('role',['shortname'=>'editingteacher'],'*',MUST_EXIST);$ctx=context_course::instance($c->id);if(!has_capability('moodle/grade:manage',$ctx,$u))throw new Exception('Permiso ya revocado');\core\session\manager::set_user(get_admin());assign_capability('moodle/grade:manage',CAP_PROHIBIT,$role->id,$ctx->id,true);if(has_capability('moodle/grade:manage',$ctx,$u))throw new Exception('Permiso no revocado');`:String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-EMPTY'.$s],'id',MUST_EXIST);if($DB->record_exists('grade_categories',['courseid'=>$c->id,'fullname'=>'SA99 - Cambio concurrente']))throw new Exception('Fixture utilizada');\core\session\manager::set_user(get_admin());$g=new grade_category(['courseid'=>$c->id,'fullname'=>'SA99 - Cambio concurrente'],false);$g->insert();`;
+   execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'web','php','-r',php],{stdio:'pipe'});
+   changed=true;return route.fulfill({status:303,headers:{location:finalURL.pathname+finalURL.search}});
+  });
   await page.getByLabel('He revisado el impacto y acepto que la nota oficial puede cambiar').check();
   await page.getByRole('button',{name:'Crear categorías seleccionadas (laboratorio)'}).click();
   const result=page.getByText(/categorías creadas y verificadas|Proceso detenido/);await result.waitFor({timeout:180000});
+  if(concurrent||revoked){
+   assert.match(await result.innerText(),revoked?/Proceso detenido\. 0 categorías verificadas\..*Guardado no confirmado/:/Proceso detenido\. 0 categorías verificadas\..*Resultado ambiguo/);assert.equal(confirms,1);assert.equal(posts,1);assert.ok(changed);
+   let expectedChanges=null;
+   if(graded){const partial=gradeSnapshot();assert.deepEqual(partial.activity,baseline.activity,'Cambió la actividad sintética');assert.ok(visibleUsers.every(user=>Object.hasOwn(partial.course,user)&&Object.hasOwn(baseline.course,user)));expectedChanges=visibleUsers.filter(user=>partial.course[user]!==baseline.course[user]).length;assert.ok(expectedChanges>0,'Se esperaban cambios en la página visible');}
+   const retry=page.getByRole('button',{name:'Volver a comparar los totales visibles'});await retry.waitFor();
+   for(let i=0;i<20;i++){await retry.click();await page.waitForFunction(()=>![...document.querySelectorAll('button')].find(b=>b.textContent==='Volver a comparar los totales visibles')?.disabled);if(!graded||!(await result.innerText()).includes('No se han podido comparar'))break;await page.waitForTimeout(1000);}
+   assert.match(await result.innerText(),/Solo se compara la página actual, no todo el curso/);assert.equal(posts,1,'La comparación no debe reenviar categorías');
+   if(graded)assert.match(await result.innerText(),new RegExp('Se han observado cambios en '+expectedChanges+' de '+visibleUsers.length+' totales de curso legibles'));
+   if(revoked){
+    const result=await page.evaluate(async course=>{const url=new URL('/grade/edit/tree/index.php',location.origin);url.searchParams.set('id',course);const r=await fetch(url.href,{credentials:'same-origin',cache:'no-store'});return {ok:r.ok,url:r.url};},id);
+    assert.ok(!result.ok||new URL(result.url).pathname!=='/grade/edit/tree/index.php','El docente no debería poder consultar el inventario');
+    const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');if(!preg_match('/^[1-9]\d{0,2}$/',$s))throw new Exception('Sufijo inválido');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-EMPTY'.$s],'id',MUST_EXIST);$cats=$DB->get_records('grade_categories',['courseid'=>$c->id],'id','id,fullname');echo json_encode(array_values(array_map(fn($x)=>$x->fullname,$cats)),JSON_THROW_ON_ERROR);`;
+    const names=JSON.parse(execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'web','php','-r',php],{encoding:'utf8'}));
+    assert.equal(names.length,2,'Solo deben existir la raíz y la categoría enviada');assert.equal(names.filter(name=>name===parents[0]).length,1);
+   }else{
+    const existing=await page.evaluate(async course=>{const url=new URL('/grade/edit/tree/index.php',location.origin);url.searchParams.set('id',course);const r=await fetch(url.href,{credentials:'same-origin',cache:'no-store'});if(!r.ok||new URL(r.url).href!==url.href)throw Error('Inventario no verificable');const d=new DOMParser().parseFromString(await r.text(),'text/html');return [...d.querySelectorAll('#grade_edit_tree_table tr.category')].map(row=>row.querySelector('.column-name .rowtitle')?.textContent.trim());},id);
+    assert.equal(existing.length,3,'Se esperaban raíz, categoría enviada y cambio concurrente');assert.equal(existing.filter(name=>name==='SA99 - Cambio concurrente').length,1);assert.equal(existing.filter(name=>name===parents[0]).length,1);
+   }
+   await page.waitForTimeout(1000);assert.equal(posts,1,'No se debe reintentar después de una respuesta ambigua');
+   console.log((revoked?'Docente local: permiso revocado tras el envío; proceso detenido sin reintentos':'Docente local: cambio concurrente tras el envío detectado; proceso detenido sin reintentos')+(graded?' y actividad conservada.':'.'));return;
+  }
   if(interrupted){
    assert.match(await result.innerText(),/Proceso detenido\. 4 categorías verificadas\..*Resultado incierto/);assert.equal(confirms,1);assert.equal(posts,5);assert.ok(lost);
    let expectedChanges=null;

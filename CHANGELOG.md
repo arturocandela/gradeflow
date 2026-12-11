@@ -8,6 +8,8 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 ### Added
 
+- Pruebas locales de cambios concurrentes de estructura y retirada de permisos después de un envío durante un plan de varias SA, con docente y notas sintéticas.
+
 - Prueba local de creación conjunta de las categorías de un Excel completo con docente de un único curso, revisión posterior de jerarquía, ajustes y duplicados.
 
 - Publicación automática de betas para Aules al incorporar una nueva versión en `main`, con pruebas previas y sin reemplazar etiquetas existentes.
