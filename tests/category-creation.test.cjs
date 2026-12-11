@@ -128,6 +128,19 @@ test('a concurrent displayed weight change stops before submitting',async()=>{
 test('does not claim a weight change when the original value was unavailable',async()=>{
  const h=harness('weightappeared');try{const result=await h.client.apply([op],[root]);assert.deepEqual(result.changes,[]);}finally{h.restore();}
 });
+test('compares existing item metadata only with unique stable identity',()=>{
+ const before={id:'8',parent:'2',title:'Actividad sintética',guard:{gradeMax:'10',coefficient:'0',displayedWeight:'0'}};
+ const after={...before,guard:{gradeMax:'20',coefficient:'0',displayedWeight:'25'}};
+ assert.deepEqual(writer.itemChanges([before],[after]),[
+  {title:before.title,field:'máximo',before:'10',after:'20'},
+  {title:before.title,field:'ponderación mostrada',before:'0',after:'25'}
+ ]);
+ for(const candidate of [{...after,parent:'3'},{...after,title:'Otro'},{...after,id:'9'}])assert.deepEqual(writer.itemChanges([before],[candidate]),[]);
+ assert.deepEqual(writer.itemChanges([before,before],[after]),[]);
+ assert.deepEqual(writer.itemChanges([before],[after,after]),[]);
+ assert.deepEqual(writer.itemChanges([{...before,guard:{}}],[after]),[]);
+ assert.deepEqual(writer.itemChanges(null,[after]),[]);
+});
 test('rechecks recommended settings before reporting complete success',async()=>{
  const h=harness('settingschange');try{
   await assert.rejects(h.client.apply([op],[root]),/ajustes no han podido confirmarse/);assert.equal(h.posts(),1);

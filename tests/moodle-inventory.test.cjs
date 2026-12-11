@@ -43,3 +43,10 @@ test('reads only an unambiguous native displayed weight for the category total',
  for(const inputs of [[],[input('weight_21','20')],[input('weight_20','20'),input('weight_20','30')],[input('weight_20','')],[input('weight_20','1e2')],[input('weight_20','20','hidden')]])assert.equal(inventory.displayedWeight(row(inputs),'20'),null);
  assert.equal(inventory.displayedWeight(row([input('weight_20','20')]),'cg20'),null);
 });
+test('reads item metadata without treating native category totals as activities',()=>{
+ const itemAttrs={id:'grade-item-ig11','data-itemid':'11','data-parent-category':'cg1','data-grademax':'10','data-aggregationcoef':'0'};
+ const item={id:itemAttrs.id,getAttribute:n=>itemAttrs[n]??null,querySelector:()=>({textContent:'Actividad sintética'}),querySelectorAll:()=>[{name:'weight_11',type:'text',value:'33,333'}],classList:{contains:()=>false}};
+ const total={...item,id:'grade-item-ig12',getAttribute:n=>n==='data-itemid'?'12':itemAttrs[n]??null,classList:{contains:name=>name==='categoryitem'}};
+ const result=inventory.parse(doc([row({'data-category':'cg1'},'Curso')],[item,total]));
+ assert.deepEqual(result.items,[{id:'11',parent:'1',title:'Actividad sintética',guard:{gradeMax:'10',coefficient:'0',displayedWeight:'33.333'}}]);
+});

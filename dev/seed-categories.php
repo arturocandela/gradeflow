@@ -6,6 +6,8 @@ $admin=get_admin(); \core\session\manager::set_user($admin);
 $student=$DB->get_record('user',['username'=>'gfvinculosalumno'],'*',MUST_EXIST);
 $aggregation=getenv('GRADEFLOW_FIXTURE_AGGREGATION') ?: 'natural';
 $realistic=getenv('GRADEFLOW_REALISTIC') === '1';
+$direct=getenv('GRADEFLOW_REALISTIC_DIRECT') === '1';
+if($direct&&!$realistic)throw new RuntimeException('Las actividades directas requieren la fixture realista.');
 if(!in_array($aggregation,['natural','mean-include-empty'],true))throw new RuntimeException('Agregación de fixture no válida.');
 $suffix=getenv('GRADEFLOW_FIXTURE_SUFFIX') ?: '';
 if(!preg_match('/^\d{0,3}$/', $suffix)) throw new RuntimeException('Sufijo de fixture no válido.');
@@ -61,7 +63,7 @@ foreach($fixtures as $short=>$name){
     if(!is_enrolled(context_course::instance($course->id),$user->id))enrol_get_plugin('manual')->enrol_user($inst,$user->id,$role->id);$users[]=$user;
    }
    foreach(['Prueba','Actividad','Trabajo'] as $index=>$name){
-    $gi=new grade_item(['courseid'=>$course->id,'categoryid'=>$instrument->id,'itemtype'=>'manual','itemname'=>$name.' sintética','idnumber'=>'GF-REAL-'.$index,'gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);$gi->insert('gradeflow-lab');
+    $gi=new grade_item(['courseid'=>$course->id,'categoryid'=>$direct?$sa->id:$instrument->id,'itemtype'=>'manual','itemname'=>$name.' sintética','idnumber'=>'GF-REAL-'.$index,'gradetype'=>GRADE_TYPE_VALUE,'grademin'=>0,'grademax'=>10],false);$gi->insert('gradeflow-lab');
     foreach($users as $n=>$user){if(($n+$index*2)%9===8)continue;$gi->update_final_grade($user->id,(($n*13+$index*17)%101)/10,'gradeflow-lab');}
    }
   }

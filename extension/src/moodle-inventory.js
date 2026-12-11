@@ -56,7 +56,9 @@ function parse(doc){
   const type=row.getAttribute("data-itemtype");
   if(type==="category"||type==="course"){
    if(totals.has(parent))totals.set(parent,null);else totals.set(parent,id);
-  }else items.push({id,parent,title});
+  }else if(!row.classList?.contains('categoryitem')&&!row.classList?.contains('courseitem')){
+   items.push({id,parent,title,guard:{gradeMax:row.getAttribute('data-grademax'),coefficient:row.getAttribute('data-aggregationcoef'),displayedWeight:displayedWeight(row,id)}});
+  }
  }
  return {categories:categories.map(c=>({...c,totalId:totals.get(c.id)||null})),items};
 }

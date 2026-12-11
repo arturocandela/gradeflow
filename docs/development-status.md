@@ -2,6 +2,14 @@
 
 Última actualización: 2026-12-11. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
+## Trabajo experimental sin terminar — rama handoff/item-impact-wip
+
+Esta rama conserva el intento de observar cambios en máximos, coeficientes y ponderaciones mostradas de ítems existentes tras crear categorías locales. El manifest se ha avanzado provisionalmente a 0.5.26; **no es una versión validada ni lista para integrar o publicar**. La comparación solo considera ítems con identidad y padre inequívocos, ignora datos desconocidos y excluye totales de categoría/curso; no cambia pesos ni notas y no detecta necesariamente cambios diferidos. La comprobación de concurrencia previa sigue cubriendo categorías, no los nuevos metadatos de ítems. El informe de ítems solo se produce al completar el flujo; revisar también interrupciones y el cableado completo de `apply()` con una prueba de integración.
+
+Validación real en esta rama: 130 pruebas unitarias aprobadas, sintaxis JS de la extensión, sintaxis del comprobador local, PHP, shell y `git diff --check` correctos. La prueba Chromium de la fixture 148 **falló** con «Se esperaba un cambio de ponderación visible en Moodle»; no se ha demostrado si la fixture produce ese cambio o si falla su lectura. La 147 tampoco produjo el cambio esperado. No interpretar esas ejecuciones como validaciones de la característica. Las fixtures ya han sido modificadas por la prueba: usar un sufijo nuevo para cada repetición.
+
+Para continuar, regenerar con `node dev/build-dev.cjs`, preparar una fixture sintética nueva con `GRADEFLOW_FIXTURE_SUFFIX=<nuevo> GRADEFLOW_REALISTIC=1 GRADEFLOW_REALISTIC_DIRECT=1 ./dev/seed-categories.sh` y ejecutar `GRADEFLOW_FIXTURE_SUFFIX=<nuevo> GRADEFLOW_EXPECT_ITEM_WEIGHT_CHANGE=1 NODE_PATH=<ruta-a-node_modules-con-playwright> GRADEFLOW_CHROMIUM=<ruta-a-chromium> node dev/check-realistic.cjs`. Verificar independientemente los pesos nativos antes/después, el recálculo y la identificación de filas antes de corregir las expectativas o implementación. Añadir prueba de integración de `apply()`, documentar el resultado y limitaciones en arquitectura, pruebas y changelog antes de considerar la integración. No probar en Aules.
+
 ## Estado actual — 0.5.25
 
 - Iteración `feat: report observed category weight changes locally`: el inventario conserva la ponderación mostrada solo cuando Moodle ofrece un campo numérico único asociado al ID del total. Esa lectura sirve para detectar cambios concurrentes y para informar de diferencias antes/después en categorías existentes; no se asignan pesos ni se deducen del modelo RA. Si el campo falta o es ambiguo, no se afirma un cambio ni ausencia de él. Manifest, etiqueta y almacén 0.5.25; revisión GF-CONFIG 2 sin cambios. La creación sigue restringida al laboratorio.

@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.25";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.26";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -542,7 +542,7 @@
             impactBefore=await readVisibleCourseTotals();applyStarted=true;
             const result=await client.apply(operations,fresh,continueSafe,text=>{applyStatus.textContent=text;});
             const impactAfter=await readVisibleCourseTotals();
-            const changes=result.changes.length?" Moodle ha cambiado datos de categorías existentes: "+result.changes.map(c=>c.title+" ("+c.field+": "+c.before+" → "+c.after+")").join("; ")+".":"";
+            const changes=result.changes.length?" Se han observado cambios en datos del libro: "+result.changes.map(c=>c.title+" ("+c.field+": "+c.before+" → "+c.after+")").join("; ")+".":"";
             const prefix=result.completed+" categorías creadas y verificadas con media ponderada, rango 0–10 y aprobado 5."+changes;
             presentImpact(prefix,impactAfter);
             creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura para comprobar el resultado.";
