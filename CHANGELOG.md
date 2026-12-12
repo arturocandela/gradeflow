@@ -42,6 +42,16 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.27] - 2026-12-12
+
+### Changed
+
+- La revisión inicial del Excel muestra primero las SA y posibles coincidencias visibles; después permite revisar los vínculos a totales de Moodle. Los detalles quedan desplegables y se eliminan decisiones que no realizaban ninguna acción. El resumen del Excel sigue consultable durante la revisión y después de cargar el borrador.
+
+### Fixed
+
+- Los errores de importación se presentan como una alerta visible con el motivo y una acción para seleccionar otro archivo.
+
 ## [0.5.26] - 2026-12-11
 
 ### Added

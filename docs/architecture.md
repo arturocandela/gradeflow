@@ -1,5 +1,9 @@
 # Decisiones de arquitectura
 
+## Revisión inicial del Excel 0.5.27
+
+La importación conserva las mismas reglas de lectura y vínculos; la revisión presenta primero las SA del Excel y posibles coincidencias en el informe visible, y después los vínculos propuestos a totales nativos. Los diagnósticos detallados se consultan bajo demanda y no exigen decisiones que no cambian ningún estado. Una ausencia visible no prueba que falte una categoría. Cargar sustituye solo el borrador tras confirmación; guardar y cualquier creación local requieren acciones separadas. El resumen del Excel permanece en memoria durante la revisión, sin guardar el archivo ni habilitar reimportación automática o escritura en Aules.
+
 ## Comparación local de ítems 0.5.26
 
 El inventario inicial de ítems identificables se conserva únicamente en memoria durante la operación. Tras completar o interrumpir un envío, el docente puede repetir una lectura del inventario y comparar máximos, coeficientes y pesos visibles con ese origen; la acción no envía escrituras. La comparación ignora identidades ambiguas y valores desconocidos, no establece causalidad ni cobertura completa y no verifica una creación incierta. Cerrar la interfaz pierde la referencia inicial. No habilita escritura en Aules.

@@ -32,7 +32,7 @@ function gradeSnapshot(){
   await page.getByRole('button',{name:'Activar GradeFlow'}).click();await page.getByRole('button',{name:'Configuración de GradeFlow'}).click();await page.getByText('Curso sin modelo guardado').first().waitFor();
   await page.getByRole('tab',{name:'Modelo RA'}).click();await page.locator('dialog[open] input[type=file][accept=".xlsx"]').setInputFiles(path.join(__dirname,'local','quadern_professor_60_Servicis_en_xarxa.xlsx'));
   const review=page.locator('.gf-import-review');await review.getByText('Resultado de la importación').waitFor();assert.match(await review.innerText(),/15 relaciones · 8 RA · 100%/);
-  const decisions=review.locator('.gf-import-proposals select');for(let i=0;i<await decisions.count();i++)await decisions.nth(i).selectOption('keep');
+  await review.getByRole('button',{name:'Siguiente: revisar vínculos'}).click();
   await review.getByRole('button',{name:'Cargar modelo curricular'}).click();await page.getByText('Borrador importado.',{exact:false}).waitFor();
   await page.getByRole('tab',{name:'Moodle',exact:true}).click();await page.getByRole('tab',{name:'Estructura',exact:true}).click();await page.getByText(/categorías encontradas/).waitFor();await page.getByRole('tab',{name:'Adaptación',exact:true}).click();
   const picks=page.locator('select[aria-label^="Categoría padre de "]'),selected=[],existingParents=new Set();

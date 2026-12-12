@@ -50,17 +50,37 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       await page.getByRole('button', {name:'Activar GradeFlow'}).click();
       await page.getByRole('button', {name:'Configuración de GradeFlow'}).click();
       await page.getByRole('tab', {name:'Modelo RA'}).click();
+      if(process.env.GRADEFLOW_TEST_INVALID_XLSX){
+        await page.locator('dialog[open] input[type=file][accept=".xlsx"]').setInputFiles(process.env.GRADEFLOW_TEST_INVALID_XLSX);
+        const alert=page.locator('.gf-import-review [role=alert]');await alert.waitFor();
+        assert.match(await alert.innerText(),/No se encuentra una hoja única Formació en Centre/);
+        assert.equal(await alert.getByRole('button',{name:'Seleccionar otro Excel'}).isVisible(),true);
+        assert.equal(await alert.evaluate(el=>{const box=el.getBoundingClientRect(),panel=el.closest('.gf-config-body').getBoundingClientRect();return box.top>=panel.top-1&&box.top<panel.bottom;}),true,'La alerta debe quedar visible en el panel.');
+      }
       await page.locator('dialog[open] input[type=file][accept=".xlsx"]').setInputFiles(workbook);
       const review = page.locator('.gf-import-review');
       await review.getByText('Resultado de la importación').waitFor();
       const summary = await review.innerText();
       assert.match(summary, /15 relaciones · 8 RA · 100%/);
-      const decisions = review.locator('.gf-import-proposals select');
-      const count = await decisions.count();
-      for (let i=0; i<count; i++) await decisions.nth(i).selectOption('keep');
+      assert.match(summary,/Paso 1 de 2/);
+      if(teacher)assert.match(summary,/parece la primera importación/);
+      assert.match(summary,/una ausencia aquí no demuestra/);
+      assert.equal(await review.locator('.gf-import-proposals select').count(),0);
+      assert.equal(await review.getByRole('button',{name:'Cargar modelo curricular'}).isVisible(),false);
+      assert.equal(await review.getByRole('heading',{name:'Paso 2 de 2 · Revisar vínculos'}).isVisible(),false);
+      await review.getByRole('button',{name:'Siguiente: revisar vínculos'}).click();
+      assert.equal(await review.getByRole('heading',{name:'Paso 2 de 2 · Revisar vínculos'}).isVisible(),true);
+      const firstLink=review.locator('.gf-binding-line select').first();await firstLink.selectOption('');
+      await review.getByRole('button',{name:'Anterior'}).click();
+      assert.equal(await review.getByRole('heading',{name:'Paso 1 de 2 · Revisar categorías visibles'}).isVisible(),true);
+      await review.getByRole('button',{name:'Siguiente: revisar vínculos'}).click();
+      assert.equal(await firstLink.inputValue(),'');
+      const count = await review.locator('.gf-binding-line select').count();
       page.once('dialog', dialog => dialog.accept());
       await review.getByRole('button', {name:'Cargar modelo curricular'}).click();
       await page.getByText('Borrador importado.', {exact:false}).waitFor();
+      await review.getByText('Ver resumen del Excel').click();
+      assert.match(await review.innerText(),/SA2.*RA/);
       await page.getByRole('tab', {name:'Moodle', exact:true}).click();
       await page.getByRole('tab', {name:'Estructura', exact:true}).click();
       const dialog = page.locator('dialog[open]');
@@ -70,7 +90,7 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       const adaptation = await dialog.innerText();
       assert.match(adaptation, /Revisa las categorías sin coincidencia/);
       assert.equal(await dialog.locator('input[type=checkbox]:checked').count(), 0);
-      console.log(`${shortname}: 15 relaciones, 8 RA, 100%; ${count} decisiones; ${structure.match(/\d+ categorías encontradas/)[0]}; plan sin selecciones.`);
+      console.log(`${shortname}: 15 relaciones, 8 RA, 100%; ${count} vínculos revisables; ${structure.match(/\d+ categorías encontradas/)[0]}; plan sin selecciones.`);
     }
   } finally {
     if (context) await context.close();

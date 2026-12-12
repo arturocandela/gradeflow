@@ -1,8 +1,14 @@
 # Estado de desarrollo y relevo entre agentes
 
-Última actualización: 2026-12-11. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
+Última actualización: 2026-12-12. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.26
+## Estado actual — 0.5.27
+
+- Iteración `feat: clarify initial workbook review`: la importación muestra en dos pasos las SA y posibles coincidencias visibles y, después, los vínculos a totales. El detalle se despliega a demanda; se suprimen selecciones que no tenían efecto. Si no hay modelo guardado se indica que parece la primera importación; el resumen del Excel se puede consultar durante la revisión y después de cargar el borrador. Una alerta visible explica fallos y permite elegir otro archivo. Cargar sigue siendo una operación sobre el borrador previa confirmación; guardar y creación local son pasos independientes. Manifest, etiqueta y almacén 0.5.27; revisión GF-CONFIG 2 sin cambios. No se habilita creación en Aules.
+- Validación: 134 unitarias, sintaxis JS y `git diff --check`. Chromium y Edge con docentes de un curso sintético probaron XLSX sin hoja requerida y después el cuaderno válido y navegación adelante/atrás; Edge comprobó además el resumen tras cargar el borrador. Edge completó un plan local de creación sobre 20 alumnos sintéticos, verificó categoría y ajustes y conservó las notas existentes; la lectura de totales visibles no fue verificable. No se modificó el curso del titular ni se probó Aules.
+- Siguiente tarea: contrastar la claridad del flujo con el titular en el curso local preparado y mejorar la revisión de vínculos según su experiencia; la reimportación sigue aplazada. Las coincidencias visibles son sugerencias, no prueba de ausencia o identidad.
+
+## Iteración anterior — 0.5.26
 
 - Iteración `feat: complete local item impact reporting`: se comparan máximos, coeficientes y pesos visibles de ítems existentes identificables tras la creación local, incluso tras un envío incierto; se puede repetir la comparación por lectura sin reenviar. Los valores desconocidos o ambiguos se omiten, por lo que la comparación es parcial y no atribuye causalidad. La referencia inicial solo vive en memoria mientras se usa la interfaz. Manifest, etiqueta y almacén 0.5.26; GF-CONFIG revisión 2 sin cambios. No habilita escritura en Aules.
 - Validación: 134 unitarias, sintaxis JS/PHP/shell, Compose y `git diff --check`. Chromium local y docente de un solo curso comprobó los valores nativos en éxito e interrupción, cambios posteriores y recálculo adhoc encolado explícitamente. Edge 158 repitió interrupción, cambio externo sintético y recálculo en segundo plano: tres pesos informados, un único POST y notas existentes conservadas. Las notas se contrastaron con API local; el recálculo final de contraste fue síncrono. Una lectura inicialmente fallida pudo repetirse en la prueba unitaria sin POST.

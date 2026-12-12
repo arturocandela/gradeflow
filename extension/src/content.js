@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.26";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.27";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -183,7 +183,11 @@
       const current=await readCurrentModel();if(token!==importToken||!curriculumDialog.open)return;
       const total=data.rows.reduce((sum,r)=>sum+r.weight,0)/100;
       importReview.replaceChildren(create("h3","","Resultado de la importación"),create("p","",data.rows.length+" relaciones · "+new Set(data.rows.map(r=>r.ra)).size+" RA · "+total+"% del módulo."));
-      importReview.append(create("p","","Solo se importa el modelo curricular. Moodle permanece intacto."),modelComparison(data.rows,current));
+      importReview.append(create("p","",current?"Hay un modelo guardado en Moodle. Compara los cambios antes de sustituir el borrador.":"No hemos encontrado un modelo RA guardado en Moodle; parece la primera importación de este curso."),create("p","","Estás revisando el Excel. Todavía no se ha guardado el modelo ni se ha cambiado Moodle. Puedes volver a seleccionar el Excel en cualquier momento."),modelComparison(data.rows,current));
+      const excelSummary=disclosure("Ver resumen del Excel");
+      const excelList=create("ul");
+      for(const row of data.rows)excelList.append(create("li","",row.sa+" · "+row.instrument+" → "+row.ra+" · "+row.weight/100+"%"+(row.fundamental?" · Fundamental":"")));
+      excelSummary.append(create("p","","Relaciones del archivo seleccionado durante esta revisión:"),excelList);importReview.append(excelSummary);
       for(const error of data.errors)importReview.append(create("p","gf-import-error",error));
       const fundamentals=data.rows.filter(r=>r.fundamental).length;
       if(fundamentals)importReview.append(create("p","",fundamentals+" relaciones fundamentales importadas; revísalas en el modelo."));
@@ -194,19 +198,11 @@
       const norm=t=>core.normalize(t).replace(/\(\s*\d+(?:[.,]\d+)?\s*%\s*\)/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
       let correct=0,info=0;
       function check(code,kind,current,expected,reason,action,optional=false){
-        const line=create("article","gf-import-proposal");
-        line.append(create("strong","",code+" — "+kind));
+        const line=disclosure(code+" — "+kind);
         for(const [label,value] of [["Categoría de Moodle (informe)",current],["Modelo curricular de Excel",expected],["Qué significa",reason],["Qué hacer",action]]){
           const p=create("p");p.append(create("b","",label+": "),document.createTextNode(value));line.append(p);
         }
         if(optional){info++;line.classList.add("gf-import-info");}
-        else {
-          const decision=create("select","form-select");decision.setAttribute("aria-label","Revisar "+code+" "+kind);
-          for(const [v,t] of [["pending","Elegir qué hacer…"],["keep","Mantener Moodle como está"],["consider","Revisar o realizar el cambio manualmente"]]){
-            const o=create("option","",t);o.value=v;decision.append(o);
-          }
-          line.append(decision);
-        }
         proposals.append(line);
       }
       for(const cat of data.categories){
@@ -235,7 +231,17 @@
         else if(!leaf||!saOwners.length)check(code,"Ubicación no verificable",owners.join(" / ")||matches[0].title,description,"La estructura no permite confirmar la SA o está organizada por RA.","Puedes conservar la jerarquía y vincular el instrumento explícitamente. No es necesario crear categorías RA.",true);
         else correct++;
       }
-      const structure=disclosure("Comparación: categorías visibles de Moodle ↔ Excel");structure.append(create("p","",correct+" comprobaciones correctas. Las relaciones RA se importan aunque Moodle esté organizado por SA."),progress,proposals);importReview.append(structure);
+      const structure=create("section","gf-import-step");
+      structure.append(create("h4","","Paso 1 de 2 · Revisar categorías visibles"),create("p","","El Excel describe estas situaciones de aprendizaje. Comparamos sus códigos con las categorías que aparecen en este informe; una ausencia aquí no demuestra que falten en Moodle."));
+      const categoryList=create("ul","gf-import-category-list");
+      for(const cat of data.categories){
+        const matches=native.filter(n=>core.parseLabel(n.title)?.code===cat.code);
+        const matchText=matches.length===1?"Posible coincidencia: "+matches[0].title:matches.length>1?"Hay varias coincidencias; revísalas en Moodle.":"Sin coincidencia visible; comprueba el libro de calificaciones.";
+        categoryList.append(create("li","",cat.title+" — "+matchText));
+      }
+      structure.append(categoryList,create("p","","Puedes conservar tu estructura actual. Si quieres modificarla, hazlo en Moodle; esta revisión no crea, mueve ni renombra categorías. Después podrás revisar los vínculos y, en el laboratorio, preparar un plan de creación."));
+      const diagnostics=disclosure("Ver detalles de categorías e instrumentos ("+proposals.children.length+")");
+      diagnostics.append(create("p","",correct+" comprobaciones sin incidencias · "+info+" avisos informativos."),proposals);structure.append(diagnostics);importReview.append(structure);
       const importLinks=create("div","gf-binding-rows");
       importLinks.append(create("h4","","Origen de las calificaciones en Moodle"),create("p","","Confirma el total de categoría que corresponde a cada instrumento. Las coincidencias únicas se proponen automáticamente. No se modifica Moodle."));
       const importSelections=new Map();
@@ -254,14 +260,15 @@
         const detail=model.rows.filter(r=>r.instrument===entry.code).map(r=>r.ra+" · "+r.weight/100+"%").join(" / ");
         line.append(create("span","",entry.code+" ("+detail+")"),select);importLinks.append(line);
       }
-      const linksSection=disclosure("Vínculos propuestos: instrumento Excel → total de categoría Moodle",true);linksSection.append(importLinks);importReview.append(linksSection);
+      const linksSection=create("section","gf-import-step");linksSection.hidden=true;
+      linksSection.append(create("h4","","Paso 2 de 2 · Revisar vínculos"),create("p","","Cada instrumento necesita el total de una categoría de Moodle para consultar sus notas. Las coincidencias por código son sugerencias: revísalas. Si no reconoces una categoría, déjala sin vincular y revísala después en Moodle → Vinculaciones."),importLinks);importReview.append(linksSection);
       const apply=makeButton("Cargar modelo curricular","btn btn-primary");
       const cancelImport=makeButton("Cancelar importación");
+      const back=makeButton("Anterior"),next=makeButton("Siguiente: revisar vínculos","btn btn-primary");
       cancelImport.addEventListener("click",()=>{importToken++;importReview.hidden=true;importReview.replaceChildren();});
-      const decisions=()=>Array.from(proposals.querySelectorAll("select"));
-      function ready(){const list=decisions(),pending=list.filter(d=>d.value==="pending").length;if(pending)structure.open=true;progress.textContent=pending+" de "+list.length+" decisiones pendientes · "+info+" avisos informativos.";apply.disabled=!!data.errors.length||pending>0;}
-      proposals.addEventListener("change",ready);ready();
-      importReview.append(cancelImport);
+      function step(second){structure.hidden=second;linksSection.hidden=!second;back.hidden=!second;next.hidden=second;apply.hidden=!second;progress.textContent=second?"Revisa los vínculos propuestos antes de cargar el borrador.":"Revisa las categorías visibles y continúa cuando quieras.";}
+      back.addEventListener("click",()=>step(false));next.addEventListener("click",()=>step(true));
+      apply.disabled=!!data.errors.length;importReview.append(progress,cancelImport,back,next);
       apply.addEventListener("click",()=>{
         if(apply.disabled||!confirm("¿Sustituir únicamente el borrador curricular del editor? Moodle no cambiará. Debes guardar el modelo por separado."))return;
         const chosen=curriculum.cleanBindings(model.rows,Object.fromEntries([...importSelections].map(([code,select])=>[code,select.value])),gradeItemCandidates());
@@ -269,10 +276,15 @@
         pendingImportBindings=Object.fromEntries([...importSelections].map(([code,select])=>[code,chosen[code]||""]));
         curriculumInput.value=curriculum.serialize(data.rows);
         graphical=false;setEditorMode(true);refreshDraftBindings();
-        importReview.replaceChildren(create("p","","Borrador importado. Revisa y guarda el modelo. Los cambios de Moodle siguen siendo manuales."));
+        importReview.replaceChildren(create("p","","Borrador importado. Revisa el modelo y guárdalo cuando esté listo. Las categorías de Moodle no han cambiado; para revisar o preparar categorías, abre Moodle → Adaptación. Puedes consultar el resumen o volver a seleccionar el Excel."),excelSummary);
       });
-      importReview.append(apply);
-    }catch(e){if(token===importToken)importReview.replaceChildren(create("p","","Importación rechazada: "+String(e.message||"archivo no válido")));}
+      importReview.append(apply);step(false);
+      importReview.scrollIntoView({block:"start",behavior:"instant"});
+    }catch(e){if(token===importToken&&curriculumDialog.open){
+      const error=create("div","gf-import-error-box");error.setAttribute("role","alert");
+      error.append(create("strong","","No se ha podido importar el Excel"),create("p","",String(e.message||"Archivo no válido.")),create("p","","Comprueba que has seleccionado el cuaderno correcto en formato .xlsx y vuelve a intentarlo. No se ha modificado Moodle."));
+      const retry=makeButton("Seleccionar otro Excel");retry.addEventListener("click",()=>importFile.click());error.append(retry);importReview.replaceChildren(error);importReview.scrollIntoView({block:"start",behavior:"instant"});
+    }}
   });
   editorToolbar.append(importButton,addInstrument,textMode,importFile);
   let graphical=true;
