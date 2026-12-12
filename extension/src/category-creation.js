@@ -38,7 +38,7 @@ function client(locationURL,course,inventory,core,recommendations){
  const formURL=new URL('/grade/edit/tree/category.php',grader);formURL.searchParams.set('courseid',course);
  async function get(url,expectedParam,expectedValue){
   const response=await fetch(url.href,{credentials:'same-origin',cache:'no-store'}),actual=new URL(response.url);
-  if(!response.ok||actual.origin!==url.origin||actual.pathname!==url.pathname||actual.searchParams.get(expectedParam)!==expectedValue||(url.pathname===formURL.pathname&&actual.searchParams.get('courseid')!==course))throw Error('Respuesta de Moodle o curso no reconocidos.');
+  if(!response.ok||actual.origin!==url.origin||actual.pathname!==url.pathname||actual.searchParams.get(expectedParam)!==expectedValue||(url.pathname===formURL.pathname&&actual.searchParams.get('courseid')!==course))throw Error('Respuesta de Moodle o curso no reconocidos. Comprueba tus permisos y si la sesión sigue activa.');
   return new DOMParser().parseFromString(await response.text(),'text/html');
  }
  async function readInventory(){return inventory.parse(await get(tree,'id',course));}
@@ -76,7 +76,7 @@ function client(locationURL,course,inventory,core,recommendations){
    if(!recommendations||recommendations.inspect(edit,course,category).status!=='ok')throw Error('ajustes diferentes');
   }catch{throw Error('Categoría '+category.title+' creada, pero sus ajustes no han podido confirmarse. Revisa Moodle antes de repetir.');}
  }
- async function apply(operations,expected,shouldContinue=()=>true,onProgress=()=>{}){
+ async function applyPlan(operations,expected,shouldContinue=()=>true,onProgress=()=>{},internal=false){
   if(!Array.isArray(operations)||!operations.length||operations.length>200)throw Error('Plan de creación vacío o demasiado largo.');
   const initial=await readInventory();let baseline=initial.categories;
   if(fingerprint(baseline)!==fingerprint(expected))throw Error('La estructura ha cambiado. Actualiza el inventario antes de continuar.');
@@ -89,13 +89,14 @@ function client(locationURL,course,inventory,core,recommendations){
   try{
    for(const op of operations){
     if(!shouldContinue())throw Error('Operación interrumpida.');
-    if(op.kind!=='category'||typeof op.name!=='string'||!core.parseLabel(op.name)||core.parseLabel(op.name).code!==op.name)throw Error('Nombre de categoría no reconocido.');
+    if(op.kind!=='category'||typeof op.name!=='string'||(internal?op.name!=='GradeFlow':(!core.parseLabel(op.name)||core.parseLabel(op.name).code!==op.name)))throw Error('Nombre de categoría no reconocido.');
     const parent=op.parent||created.get(op.parentName);
     if(!numeric(parent)||!baseline.some(c=>c.id===parent))throw Error('Categoría padre no verificada.');
     let ancestor=baseline.find(c=>c.id===parent);
     while(ancestor){if(ancestor.title.trim().toLowerCase()==='gradeflow')throw Error('No se puede crear dentro de GradeFlow.');ancestor=baseline.find(c=>c.id===ancestor.parent);}
-    if(baseline.some(c=>core.parseLabel(c.title)?.code===op.name))throw Error('Ya existe una categoría con el mismo código.');
+    if(baseline.some(c=>internal?c.title.trim().toLowerCase()==='gradeflow':core.parseLabel(c.title)?.code===op.name))throw Error('Ya existe una categoría con el mismo nombre o código.');
     const doc=await get(formURL,'courseid',course),prepared=validateForm(doc,parent,baseline);
+    if(internal&&prepared.selector&&Array.from(prepared.selector.options||[]).some(option=>option.textContent.replace(/^[\s\-–—]+/u,'').trim().toLowerCase()==='gradeflow'))throw Error('Moodle ya muestra una categoría GradeFlow en el selector. Revisa su identidad antes de continuar.');
     recommendedFields(prepared.form);
     const fresh=await read();
     if(fingerprint(fresh)!==fingerprint(baseline)||!shouldContinue())throw Error('La estructura ha cambiado o la operación se ha interrumpido.');
@@ -139,7 +140,13 @@ function client(locationURL,course,inventory,core,recommendations){
    throw error;
   }
  }
- return {read,checkRecommendation,apply};
+ function apply(operations,expected,shouldContinue,onProgress){return applyPlan(operations,expected,shouldContinue,onProgress,false);}
+ function createInternal(expected,shouldContinue,onProgress){
+  const roots=expected.filter(category=>!category.parent);
+  if(roots.length!==1||!numeric(roots[0].id))throw Error('No se puede identificar la categoría raíz del curso.');
+  return applyPlan([{kind:'category',name:'GradeFlow',parent:roots[0].id}],expected,shouldContinue,onProgress,true);
+ }
+ return {read,checkRecommendation,apply,createInternal};
 }
 const api={client,fingerprint,recommendedFields,setRecommended,itemChanges};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GradeFlowCategoryCreation=api;

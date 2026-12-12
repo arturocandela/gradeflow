@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.29";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.30";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -710,7 +710,7 @@
       configSnapshotPromise=null;
       setEditorMode(true);renderBindings();selectConfigTab(activeConfigTab);showCurriculum();
       if(!nativeData&&!inventoryRefresh.disabled)loadNativeInventory();
-    }catch(e){if(token===modelOpenToken){modelState.textContent="No se ha podido leer la configuración de Moodle. Cierra y vuelve a abrir.";curriculumSave.disabled=true;}}
+    }catch(e){if(token===modelOpenToken){modelState.textContent="No se ha podido leer la configuración: "+String(e.message||"error de Moodle")+" Revisa Moodle antes de continuar.";curriculumSave.disabled=true;}}
   }
   curriculumButton.addEventListener("click",()=>openCurriculum());
   curriculumSave.addEventListener("click",async()=>{
@@ -720,18 +720,40 @@
     const candidates=gradeItemCandidates(),draft=curriculum.suggestedBindings(result.rows,candidates,source);
     const next=curriculum.cleanBindings(result.rows,draft,candidates);
     if(!next){modelState.textContent="Revisa los vínculos duplicados o no disponibles en la pestaña Moodle.";return;}
-    if(!confirm("¿Guardar el modelo curricular y los vínculos en GF-CONFIG? No se modifican las categorías, fórmulas ni notas oficiales."))return;
     modelBusy=true;curriculumSave.disabled=true;
+    let createdContainer=false,firstSave=false,visibilityMessage="";
     try{
       const current=await readCurrentModel();
       if((current?curriculum.serialize(current.rows):"")!==savedModelText||canonicalBindings(current?.bindings)!==savedBindingText)throw Error("El modelo de Moodle ha cambiado. Cierra y vuelve a abrir antes de guardar.");
-      await courseConfigSet({[curriculumKey]:{version:4,rows:result.rows,bindings:next}});
+      const storeClient=globalThis.GradeFlowConfigStore.client(location.href,courseId),found=await storeClient.read();
+      firstSave=!found.exists;
+      if(!found.parent&&location.origin!=="http://localhost:8282")throw Error("No se ha encontrado la categoría GradeFlow en la configuración. Comprueba en Moodle si existe, incluso oculta; si falta, créala desde la configuración nativa.");
+      if(found.parent)await storeClient.checkConfigWriteAllowed(found.parent);
+      const message=!found.parent?"No se ha encontrado la categoría GradeFlow. Se creará en la raíz y después se guardará el modelo en GF-CONFIG. Moodle podría recalcular pesos y notas oficiales incluso con una categoría vacía. La visibilidad y la exclusión de la nota deben revisarse por separado. ¿Continuar?":!found.exists?"Se creará GF-CONFIG en la categoría GradeFlow existente y se guardará el modelo y sus vínculos. Comprueba la visibilidad y exclusión de la nota oficial. ¿Continuar?":"¿Guardar el modelo curricular y los vínculos en GF-CONFIG?";
+      if(!confirm(message))return;
+      if(!found.parent){
+        const writer=globalThis.GradeFlowCategoryCreation.client(location.href,courseId,globalThis.GradeFlowMoodleInventory,core,globalThis.GradeFlowGradebookRecommendations),categories=await writer.read();
+        const fresh=await storeClient.read();
+        if(fresh.exists||fresh.parent)throw Error("La configuración ha cambiado. Revisa Moodle y vuelve a intentar el guardado.");
+        modelState.textContent="Creando y verificando la categoría GradeFlow…";
+        const created=await writer.createInternal(categories,()=>active&&curriculumDialog.open,text=>{modelState.textContent=text;});
+        createdContainer=true;
+        const category=created.categories.filter(c=>c.title.trim().toLowerCase()==="gradeflow");
+        const verified=await storeClient.read();
+        if(category.length!==1||verified.parent!==category[0].id||verified.exists)throw Error("No se ha podido confirmar la categoría o apareció GF-CONFIG. Revisa Moodle antes de continuar.");
+      }
+      if(firstSave){
+        try{const container=await storeClient.read(),visibility=await storeClient.visibility(container.parent);visibilityMessage=visibility.hidden?"Moodle marca la categoría como oculta.":"Moodle no marca la categoría como oculta; revisa la visibilidad para el alumnado.";}
+        catch{visibilityMessage="No se ha podido comprobar si la categoría está visible al alumnado.";}
+      }
+      await courseConfigSet({[curriculumKey]:{version:4,rows:result.rows,bindings:next}},{confirmedFirstSave:true});
       pendingImportBindings=null;storedModel=result;savedBindings=next;savedModelText=curriculum.serialize(result.rows);savedBindingText=canonicalBindings(next);
       if(!importReview.hidden&&importReview.textContent.startsWith("Borrador importado."))importReview.replaceChildren(create("p","","Modelo y vínculos guardados en Moodle."));
       renderBindings();if(!raDialog.hidden)renderRA();
-    }catch(e){modelState.textContent="No se ha podido guardar: "+String(e.message||"error");}
+    }catch(e){modelState.textContent="No se ha podido guardar: "+(createdContainer?"La categoría GradeFlow se ha creado; comprueba GF-CONFIG en Moodle antes de repetir. ":"")+String(e.message||"error");}
     finally{modelBusy=false;curriculumSave.disabled=!result.ok;}
     if(modelState.textContent.startsWith("No se ha podido"))return;showCurriculum();
+    if(firstSave)modelState.textContent=(createdContainer?"Categoría GradeFlow creada y modelo guardado. ":"Modelo guardado en la categoría GradeFlow existente. ")+visibilityMessage+" Comprueba la exclusión de la nota oficial y revisa los totales en Moodle.";
   });
   curriculumDelete.hidden=true;
   function canCloseModel(){
@@ -771,7 +793,7 @@
     const requested=Array.isArray(keys)?keys:[keys];
     return Object.fromEntries(requested.map(k=>[k,all[k]]));
   }
-  function courseConfigSet(patch){
+  function courseConfigSet(patch,options={}){
     const job=configWriteQueue.then(async()=>{
       const snapshot=await courseConfigSnapshot();
       if(!snapshot.remote&&!patch[curriculumKey])throw Error("Guarda primero un modelo RA válido en Moodle.");
@@ -781,7 +803,7 @@
       try{
         if(snapshot.remote)await snapshot.client.update(raw,snapshot.raw);
         else{
-          if(!confirm("¿Crear GF-CONFIG en la categoría GradeFlow y guardar el modelo curricular en Moodle?"))throw Error("Creación cancelada.");
+          if(!options.confirmedFirstSave&&!confirm("¿Crear GF-CONFIG en la categoría GradeFlow y guardar el modelo curricular en Moodle?"))throw Error("Creación cancelada.");
           await snapshot.client.create(raw);
         }
         snapshot.remote=true;snapshot.raw=raw;snapshot.decoded=store.decode(raw,curriculum,core);
@@ -1123,7 +1145,7 @@
         async function refreshVisibility(){
           const v=await client.visibility(root.id);
           if(token!==evaluationToken||!evaluationDialog.open)return;
-          visibility.textContent=v.hidden?"GradeFlow está oculta para el alumnado." :"GradeFlow está visible para el alumnado. Se recomienda ocultar esta categoría de gestión interna.";
+          visibility.textContent=v.hidden?"Moodle marca GradeFlow como oculta. Comprueba también la visibilidad efectiva para el alumnado.":"Moodle no marca GradeFlow como oculta. Revisa la visibilidad para el alumnado.";
           hide.hidden=v.hidden;hide.disabled=false;
         }
         hide.addEventListener("click",async()=>{

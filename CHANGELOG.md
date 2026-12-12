@@ -42,6 +42,16 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.30] - 2026-12-12
+
+### Added
+
+- En el laboratorio, el primer guardado puede crear la categoría interna GradeFlow y GF-CONFIG tras una única confirmación, con comprobación previa y posterior. Se informa del posible recálculo y no se reintentan escrituras inciertas. La creación automática de la categoría sigue restringida al laboratorio.
+
+### Fixed
+
+- La visibilidad de la categoría se comprueba mediante la acción nativa de Moodle, sin interpretar el atributo de filtrado `data-hidden` como visibilidad. El guardado de GF-CONFIG se detiene si la categoría está oculta o no se pueden verificar sus superiores, porque Moodle podría cambiar la visibilidad al guardar el ítem.
+
 ## [0.5.29] - 2026-12-12
 
 ### Changed

@@ -1,5 +1,11 @@
 # Decisiones de arquitectura
 
+## Primer guardado y visibilidad 0.5.30
+
+Al guardar un modelo por primera vez, si falta el contenedor interno, solo el laboratorio puede crearlo bajo la raíz mediante el mecanismo local de categorías, con inventario fresco, formulario y ajustes verificables, confirmación explícita de creación y posible recálculo, y verificación posterior antes de crear GF-CONFIG. Si ya existe, se reutiliza sin duplicarlo. El guardado inicial usa una sola confirmación; si una escritura es incierta, se detiene y pide revisar Moodle. No se crean categorías automáticamente en Aules.
+
+En Moodle 5.2 local, `data-hidden` de la fila del árbol es un atributo de filtrado y no demuestra la visibilidad de la categoría. La lectura utiliza una acción nativa inequívoca y validada de ocultar/mostrar; si no está disponible, la visibilidad es desconocida. Antes de crear o actualizar GF-CONFIG se comprueban identidad, ubicación directamente bajo la raíz y visibilidad. Una categoría oculta o anidada sin visibilidad verificable bloquea la escritura: en una prueba sintética Moodle hizo visible la categoría al crear dentro un ítem visible. No se cambia su visibilidad para sortearlo. La marca nativa tampoco acredita visibilidad efectiva del alumnado ni exclusión de la nota; son comprobaciones separadas. Las lecturas y escrituras no son atómicas.
+
 ## Comparación visible de SA 0.5.29
 
 La tabla de importación compara cada SA del Excel con nombres de categorías visibles: código y nombre normalizado únicos producen «Nombre coincidente»; un mismo código con nombre distinto o varias coincidencias produce revisión parcial; ningún código visible se presenta como no encontrado en el informe. Para comparar nombres se omite el porcentaje del título, por lo que la coincidencia no verifica pesos ni identidad. Los colores van acompañados de texto y no prueban ausencia real, permisos ni estructura completa. En el siguiente paso se mantiene la agrupación explícita de instrumentos por SA y un solo vínculo por instrumento compartido; un vínculo vacío orienta a revisar Adaptación tras cargar el borrador.

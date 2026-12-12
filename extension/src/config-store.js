@@ -1,8 +1,13 @@
 /* Course configuration transport. Only the dedicated non-numeric manual item is writable. */
 (function(root){
 "use strict";
-const VERSION="0.5.29", REVISION=2;
+const VERSION="0.5.30", REVISION=2;
 const NAME="GF-CONFIG", norm=x=>String(x??"").trim().toLowerCase(), numeric=x=>/^[1-9]\d{0,14}$/.test(String(x??""));
+function categoryVisibility(row,treeURL,base,course,expected){
+ const links=Array.from(row.querySelectorAll("a[href]")).map(a=>{try{return new URL(a.getAttribute("href"),treeURL.href);}catch{return null;}}).filter(u=>u&&u.origin===treeURL.origin&&u.pathname===base+"action.php"&&["id","eid","action","sesskey"].every(key=>u.searchParams.getAll(key).length===1)&&u.searchParams.get("id")===course&&u.searchParams.get("eid")==="cg"+expected&&["hide","show"].includes(u.searchParams.get("action"))&&u.searchParams.get("sesskey"));
+ if(links.length!==1)throw Error("Visibilidad no verificable en Moodle.");
+ return {hidden:links[0].searchParams.get("action")==="show",link:links[0].searchParams.get("action")==="hide"?links[0]:null};
+}
 function encode(model,scale,appearance,curriculum,core,rules){
  const valid=curriculum.validate(model?.rows);
  if(!valid.ok)throw Error("El modelo curricular no es válido.");
@@ -36,7 +41,7 @@ function client(locationURL,course){
   if(tables.length!==1)throw Error("No se reconoce la configuración de calificaciones.");
   const tree=tables[0],wrappers=Array.from(tree.querySelectorAll("tr.category[data-category]")).filter(r=>norm(r.querySelector(".column-name .rowtitle")?.textContent)==="gradeflow");
   if(wrappers.length===0){if(Array.from(tree.querySelectorAll("tr.item[data-parent-category]")).some(r=>norm(r.querySelector(".column-name .rowtitle .gradeitemheader")?.textContent)===norm(NAME)))throw Error("GF-CONFIG está fuera de GradeFlow.");return {parent:null,id:null};}
-  if(wrappers.length!==1)throw Error("Configura primero una única categoría GradeFlow.");
+  if(wrappers.length!==1)throw Error("Hay varias categorías GradeFlow. Revisa la estructura en Moodle; no se modificará ninguna.");
   const parent=/^cg([1-9]\d{0,14})$/.exec(wrappers[0].getAttribute("data-category")||"")?.[1];
   if(!parent)throw Error("Categoría GradeFlow no reconocida.");
   const matches=Array.from(tree.querySelectorAll("tr.item[data-parent-category]")).filter(r=>norm(r.querySelector(".column-name .rowtitle .gradeitemheader")?.textContent)===norm(NAME));
@@ -61,18 +66,22 @@ function client(locationURL,course){
   return {f,field,action,name,type,value};
  }
  async function read(){
-  const info=await inventory();if(!info.id)return {exists:false,raw:null};
-  const form=await formFor(info);return {exists:true,raw:form.value.value};
+  const info=await inventory();if(!info.id)return {exists:false,raw:null,parent:info.parent};
+  const form=await formFor(info);return {exists:true,raw:form.value.value,parent:info.parent};
  }
  async function create(raw){
   const info=await inventory();if(!info.parent)throw Error("Configura primero la categoría GradeFlow.");if(info.id)throw Error("GF-CONFIG ya existe. No se sobrescribirá.");
+  await checkConfigWriteAllowed(info.parent);
   const {f,field,action,name,type,value}=await formFor(info),parent=field("parentcategory"),submit=field("submitbutton");
   if(name.value.trim()||name.disabled||type.disabled||value.disabled||!Array.from(type.options||[]).some(o=>o.value==="3")||!parent||parent.disabled||!Array.from(parent.options||[]).some(o=>o.value===info.parent)||!submit||submit.disabled)throw Error("No se puede preparar un ítem de tipo Texto.");
   if(value.maxLength>=0&&raw.length>value.maxLength)throw Error("El campo Info ítem no admite esta configuración completa.");
   const payload=new FormData(f);
   payload.set("itemname",NAME);payload.set("gradetype","3");payload.set("iteminfo",raw);payload.set("parentcategory",info.parent);payload.set("submitbutton",submit.value);
   for(const key of ["grademax","grademin","scaleid","gradepass"])payload.delete(key);
-  const saved=await fetch(action.href,{method:"POST",body:new URLSearchParams(payload),credentials:"same-origin",cache:"no-store"});
+  const fresh=await inventory();if(fresh.parent!==info.parent||fresh.id)throw Error("La configuración ha cambiado. Revisa Moodle antes de repetir.");
+  await checkConfigWriteAllowed(info.parent);
+  let saved;try{saved=await fetch(action.href,{method:"POST",body:new URLSearchParams(payload),credentials:"same-origin",cache:"no-store"});}
+  catch{throw Error("Resultado incierto al crear GF-CONFIG. Comprueba Moodle antes de repetir.");}
   const actual=new URL(saved.url);
   if(!saved.ok||actual.origin!==treeURL.origin||actual.pathname!==treeURL.pathname||actual.searchParams.get("id")!==course)throw Error("Guardado no confirmado. Comprueba GF-CONFIG antes de repetir.");
   const result=await read();
@@ -85,10 +94,17 @@ function client(locationURL,course){
   const {f,field,action,value}=await formFor(info),submit=field("submitbutton");
   if(value.value!==expectedRaw)throw Error("Otro cambio ha actualizado GF-CONFIG. Recarga antes de guardar.");
   if(raw===expectedRaw)return {exists:true,raw};
+  await checkConfigWriteAllowed(info.parent);
   if(value.disabled||!submit||submit.disabled||value.maxLength>=0&&raw.length>value.maxLength)throw Error("No se puede guardar la configuración completa.");
-  const payload=new FormData(f);
-  payload.set("iteminfo",raw);payload.set("submitbutton",submit.value);
-  const saved=await fetch(action.href,{method:"POST",body:new URLSearchParams(payload),credentials:"same-origin",cache:"no-store"});
+  const fresh=await inventory();if(fresh.parent!==info.parent||fresh.id!==info.id)throw Error("La configuración ha cambiado. Revisa Moodle antes de guardar.");
+  await checkConfigWriteAllowed(info.parent);
+  const latest=await formFor(fresh),latestSubmit=latest.field("submitbutton");
+  if(latest.value.value!==expectedRaw)throw Error("Otro cambio ha actualizado GF-CONFIG. Recarga antes de guardar.");
+  if(latest.value.disabled||!latestSubmit||latestSubmit.disabled||latest.value.maxLength>=0&&raw.length>latest.value.maxLength)throw Error("No se puede guardar la configuración completa.");
+  const payload=new FormData(latest.f);
+  payload.set("iteminfo",raw);payload.set("submitbutton",latestSubmit.value);
+  let saved;try{saved=await fetch(latest.action.href,{method:"POST",body:new URLSearchParams(payload),credentials:"same-origin",cache:"no-store"});}
+  catch{throw Error("Resultado incierto al guardar GF-CONFIG. Comprueba Moodle antes de repetir.");}
   const actual=new URL(saved.url);
   if(!saved.ok||actual.origin!==treeURL.origin||actual.pathname!==treeURL.pathname||actual.searchParams.get("id")!==course)throw Error("Guardado no confirmado. Recarga antes de repetir.");
   const result=await read();
@@ -100,10 +116,7 @@ function client(locationURL,course){
   if(tables.length!==1)throw Error("Configuración no reconocida.");
   const wrappers=Array.from(tables[0].querySelectorAll("tr.category[data-category]")).filter(r=>norm(r.querySelector(".column-name .rowtitle")?.textContent)==="gradeflow");
   if(wrappers.length!==1||!numeric(expected)||wrappers[0].getAttribute("data-category")!=="cg"+expected)throw Error("Categoría GradeFlow no confirmada.");
-  const row=wrappers[0],hidden=row.getAttribute("data-hidden");
-  if(hidden!=="true"&&hidden!=="false")throw Error("Visibilidad no reconocida.");
-  const links=Array.from(row.querySelectorAll("a[href]")).map(a=>{try{return new URL(a.getAttribute("href"),treeURL.href);}catch{return null;}}).filter(u=>u&&u.origin===treeURL.origin&&u.pathname===base+"action.php"&&u.searchParams.get("id")===course&&u.searchParams.get("eid")==="cg"+expected&&u.searchParams.get("action")==="hide"&&u.searchParams.get("sesskey"));
-  return {hidden:hidden==="true",link:links.length===1?links[0]:null};
+  return categoryVisibility(wrappers[0],treeURL,base,course,expected);
  }
  async function hide(expected){
   const state=await visibility(expected);
@@ -114,6 +127,12 @@ function client(locationURL,course){
   if(!(await visibility(expected)).hidden)throw Error("Moodle no confirma la ocultación.");
  }
  async function readCategories(){return root.GradeFlowMoodleInventory.parse(await get(treeURL));}
+ async function checkConfigWriteAllowed(parent){
+  const inventory=await readCategories(),categories=inventory.categories,roots=categories.filter(category=>!category.parent),matches=categories.filter(category=>category.id===parent);
+  if(roots.length!==1||matches.length!==1||matches[0].parent!==roots[0].id)throw Error("No se puede verificar la visibilidad de la categoría GradeFlow o sus categorías superiores. Revisa su ubicación y visibilidad en Moodle antes de guardar.");
+  const state=await visibility(parent);
+  if(state.hidden)throw Error("La categoría GradeFlow está oculta. Guardar GF-CONFIG podría hacerla visible; no se ha modificado. Revisa su visibilidad en Moodle antes de guardar.");
+ }
  async function readCategoryRecommendation(category){
   if(!numeric(category?.id))throw Error("Categoría no reconocida.");
   const u=url("category",{courseid:course,id:category.id});
@@ -121,7 +140,7 @@ function client(locationURL,course){
   if(!response.ok||actual.origin!==u.origin||actual.pathname!==u.pathname||actual.searchParams.get("courseid")!==course||actual.searchParams.get("id")!==category.id)throw Error("No se pudo verificar la categoría.");
   return root.GradeFlowGradebookRecommendations.inspect(new DOMParser().parseFromString(await response.text(),"text/html"),course,category);
  }
- return {read,create,update,visibility,hide,readCategories,readCategoryRecommendation};
+ return {read,create,update,visibility,hide,readCategories,readCategoryRecommendation,checkConfigWriteAllowed};
 }
 // Portable backups never include student records or session data.
 function exportBackup(raw,source,curriculum,core){
@@ -176,6 +195,6 @@ function stamp(raw,previous,curriculum,core,now=new Date().toISOString()){
  const old=previous?inspectConfig(previous,null,curriculum,core).meta:null;
  return JSON.stringify({...config,metadata:{revision:REVISION,createdWith:old?.createdWith??null,updatedWith:VERSION,updatedAt:now,...(!previous?{createdWith:VERSION}:{})}});
 }
-const api=Object.freeze({encode,decode,client,exportBackup,importBackup,inspectConfig,stamp,VERSION,REVISION});
+const api=Object.freeze({encode,decode,client,exportBackup,importBackup,inspectConfig,stamp,categoryVisibility,VERSION,REVISION});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowConfigStore=api;
 })(globalThis);

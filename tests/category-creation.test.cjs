@@ -3,7 +3,7 @@ const writer=require('../extension/src/category-creation.js'),core=require('../e
 const root={id:'1',parent:null,title:'Curso'};
 const op={kind:'category',name:'SA1',parent:'1'};
 function harness(mode='success'){
- let categories=mode==='recordmax'?[{...root,guard:{gradeMax:'10'}}]:['recordweight','weightchanged'].includes(mode)?[{...root,guard:{displayedWeight:'20'}}]:[root],posts=0,reads=0,posted=null,inspections=0;
+ let categories=mode==='existinginternal'?[root,{id:'6',parent:'1',title:'GradeFlow',guard:{hidden:'true'}}]:mode==='recordmax'?[{...root,guard:{gradeMax:'10'}}]:['recordweight','weightchanged'].includes(mode)?[{...root,guard:{displayedWeight:'20'}}]:[root],posts=0,reads=0,posted=null,inspections=0;
  let items=['recorditem','lostitem','lostitemread','delayeditem'].includes(mode)?[{id:'8',parent:'1',title:'Actividad sintética',guard:{displayedWeight:'40'}}]:[],failItemRead=mode==='lostitemread';
  const old={fetch:global.fetch,DOMParser:global.DOMParser,FormData:global.FormData};
  const inputs=[{name:'courseid',value:'2'},{name:'id',value:'0'},{name:'_qf__edit_category_form',value:'1'},
@@ -30,7 +30,7 @@ function harness(mode='success'){
    if(mode==='recordweight')categories=categories.map(c=>({...c,guard:{displayedWeight:'25'}}));
    if(mode==='recorditem')items=items.map(item=>({...item,guard:{displayedWeight:'20'}}));
    if(mode==='weightappeared')categories=categories.map(c=>({...c,guard:{displayedWeight:'25'}}));
-   categories=[...categories,{id:'2',parent:mode==='wrongparent'?'9':'1',title:'SA1'}];
+   categories=[...categories,{id:'2',parent:mode==='wrongparent'?'9':'1',title:posted.fullname}];
    return {ok:true,url:'http://localhost:8282/grade/edit/tree/index.php?id=2'};
   }
   if(u.pathname.endsWith('category.php')){if(mode==='forbidden')return {ok:false,url:u.href};if(mode==='expired')return {ok:true,url:'http://localhost:8282/login/index.php'};return {ok:true,url:u.href,text:async()=> 'FORM'};}
@@ -46,6 +46,15 @@ test('experimental writer refuses production, wrong course and wrong path',()=>{
  for(const url of ['https://aules.edu.gva.es/grade/report/grader/index.php?id=2','http://localhost:8283/grade/report/grader/index.php?id=2','http://localhost:8282/grade/report/grader/index.php?id=3'])assert.throws(()=>writer.client(url,'2',{},core));
 });
 test('writer verifies a root category after the Moodle response',async()=>{const h=harness();try{const result=await h.client.apply([op],[root]);assert.equal(result.completed,1);assert.equal(result.categories[1].parent,'1');assert.equal(h.posts(),1);}finally{h.restore();}});
+test('local internal category is created under root and verified only once',async()=>{
+ const h=harness();try{const result=await h.client.createInternal([root]);assert.equal(result.completed,1);assert.equal(result.categories[1].title,'GradeFlow');assert.equal(result.categories[1].parent,'1');assert.equal(h.posts(),1);}finally{h.restore();}
+});
+test('existing hidden internal category is not duplicated',async()=>{
+ const h=harness('existinginternal'),expected=[root,{id:'6',parent:'1',title:'GradeFlow',guard:{hidden:'true'}}];try{await assert.rejects(h.client.createInternal(expected),/Ya existe/);assert.equal(h.posts(),0);}finally{h.restore();}
+});
+test('uncertain internal category creation never retries',async()=>{
+ for(const mode of ['lost','wrongparent','forbidden']){const h=harness(mode);try{await assert.rejects(h.client.createInternal([root]));assert.equal(h.posts(),mode==='forbidden'?0:1);}finally{h.restore();}}
+});
 test('changed inventory or ambiguous form never submits',async()=>{for(const mode of ['changed','badform']){const h=harness(mode);try{await assert.rejects(h.client.apply([op],[root]));assert.equal(h.posts(),0);}finally{h.restore();}}});
 test('uncertain or redirected writes stop without retry',async()=>{for(const mode of ['lost','redirect']){const h=harness(mode);try{await assert.rejects(h.client.apply([op],[root]),/Revisa Moodle antes de repetir/);assert.equal(h.posts(),1);}finally{h.restore();}}});
 test('refuses to create duplicate category codes',async()=>{const h=harness();try{await assert.rejects(h.client.apply([{kind:'category',name:'SA1',parent:'1'},op],[root]));assert.equal(h.posts(),1);}finally{h.restore();}});
