@@ -2,7 +2,13 @@
 
 Última actualización: 2026-12-12. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.28
+## Estado actual — 0.5.29
+
+- Iteración `feat: clarify visible SA and instrument matching`: la revisión muestra una tabla de SA del Excel y categorías visibles de Moodle; distingue nombre coincidente, código con nombre distinto o coincidencias múltiples y ausencia visible, con texto y colores suaves. La comparación ignora porcentajes del título y no acredita pesos ni identidad. El segundo paso presenta la categoría visible de cada SA, sus instrumentos y qué hacer con un vínculo vacío; conserva un solo vínculo para instrumentos compartidos. La navegación de la revisión permanece accesible al desplazarse. No cambia cálculos, notas, categorías ni habilita escritura en Aules. Manifest, etiqueta y almacén 0.5.29; GF-CONFIG revisión 2 sin cambios.
+- Validación: 136 unitarias, sintaxis JS y `git diff --check`. Edge con docente de un solo curso comprobó la tabla con coincidencias parciales y ausencias, agrupación por SA y acceso a Adaptación sin selecciones. Chromium creó y verificó una categoría en otra fixture sintética de 20 alumnos; las tres actividades conservaron sus notas y los totales existentes no cambiaron, aunque no pudo comparar los totales visibles en la interfaz. No se modificó el curso del titular ni se probó en Aules.
+- Siguiente tarea: contrastar con el titular la claridad de la tabla y del plan de categorías pendientes en el laboratorio; ampliar validación antes de cualquier escritura en Aules. La reimportación sigue aplazada.
+
+## Iteración anterior — 0.5.28
 
 - Iteración `feat: group import bindings by learning situation`: los vínculos se muestran dentro de cada SA del Excel; los instrumentos compartidos conservan un solo selector y se referencian en las demás SA. El flujo explica qué hacer si falta una categoría y ofrece «Revisar categorías pendientes» tras cargar el borrador, que abre Adaptación sin crear ni seleccionar nada. La creación sigue exigiendo plan y confirmación y está limitada al laboratorio. Manifest, etiqueta y almacén 0.5.28; revisión GF-CONFIG 2 sin cambios.
 - Validación: 135 unitarias, sintaxis JS y `git diff --check`. Edge, con docente y curso sintético, comprobó la agrupación, conservación de una desvinculación al ir y volver, error de Excel, acceso directo a Adaptación y plan sin selecciones. Chromium creó y verificó una categoría en otro curso sintético de 20 alumnos; las tres actividades conservaron sus notas y los totales existentes no cambiaron, aunque la interfaz no pudo comparar los totales visibles. No se ha modificado el curso del titular ni probado en Aules.

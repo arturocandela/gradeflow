@@ -42,6 +42,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.29] - 2026-12-12
+
+### Changed
+
+- La comparación de SA muestra una tabla con nombres visibles y estados legibles, acompañados de color: nombre coincidente, coincidencia parcial o sin coincidencia visible. Los instrumentos muestran su SA, la posible categoría de Moodle y qué hacer cuando el vínculo está pendiente. La navegación de la revisión permanece accesible al desplazarse.
+
 ## [0.5.28] - 2026-12-12
 
 ### Changed

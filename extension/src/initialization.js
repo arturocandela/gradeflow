@@ -28,5 +28,10 @@ function importGroups(rows){
  for(const r of rows){if(!owners.has(r.instrument))owners.set(r.instrument,[]);const list=owners.get(r.instrument);if(!list.includes(r.sa))list.push(r.sa);}
  return sas.map(sa=>({sa,items:[...new Set(rows.filter(r=>r.sa===sa).map(r=>r.instrument))].map(code=>({code,primary:owners.get(code)[0]===sa,sas:owners.get(code).slice()}))}));
 }
-const api={plan,compare,importGroups};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowInitialization=api;
+function visibleCategoryMatch(category,visible,parseLabel,normalize){
+ const matches=visible.filter(item=>parseLabel(item.title)?.code===category.code);
+ const norm=text=>normalize(text).replace(/\(\s*\d+(?:[.,]\d+)?\s*%\s*\)/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+ return {matches,status:matches.length===0?"missing":matches.length===1&&norm(matches[0].title)===norm(category.title)?"exact":"partial"};
+}
+const api={plan,compare,importGroups,visibleCategoryMatch};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowInitialization=api;
 })(globalThis);

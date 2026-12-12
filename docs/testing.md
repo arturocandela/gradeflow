@@ -1,5 +1,9 @@
 # Pruebas de GradeFlow 0.1
 
+## 0.5.29: tabla de SA e instrumentos
+
+Importar el Excel en un curso sintético y comprobar la tabla: encabezados Excel/Moodle/comparación, verde para nombre coincidente, amarillo para código coincidente con nombre distinto o duplicados, y sin color para ausencia visible. La comparación de nombres omite el porcentaje y no acredita pesos ni identidad; los estados se expresan también con texto. En el segundo paso comprobar que cada SA muestra su posible categoría, sus instrumentos y orientación para vínculos vacíos; cargar, abrir Adaptación y revisar el plan sin selecciones automáticas. Edge local comprobó categorías parcialmente coincidentes y ausentes y la navegación; Chromium local completó un plan confirmado en otra fixture con notas sintéticas conservadas. Las unitarias cubren coincidencias de nombre, parciales, duplicadas y ausentes. No se probó en Aules.
+
 ## 0.5.28: SA y categorías pendientes durante la importación
 
 En una fixture nueva de docente, importar el Excel y comprobar que el paso 1 explica cómo continuar con categorías sin coincidencia. En el paso 2, cada SA agrupa sus instrumentos y un instrumento compartido aparece en cada SA con un solo selector; cambiar de paso conserva el vínculo. Tras cargar el borrador, «Revisar categorías pendientes» abre Moodle → Adaptación sin seleccionar ni crear categorías. En local, revisar inventario, elegir explícitamente padre y categorías realmente ausentes y confirmar el plan y sus riesgos; en Aules la creación sigue deshabilitada. `dev/check-import.cjs` comprobó la navegación en Edge y una unitaria cubre el instrumento compartido; `dev/check-realistic.cjs` verificó en Chromium que un plan local sigue creando y verificando una categoría con notas sintéticas conservadas. No se probó en Aules.

@@ -64,7 +64,10 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       assert.match(summary, /15 relaciones · 8 RA · 100%/);
       assert.match(summary,/Paso 1 de 2/);
       if(teacher)assert.match(summary,/parece la primera importación/);
-      assert.match(summary,/una ausencia aquí no demuestra/);
+      assert.match(summary,/Una ausencia aquí no demuestra/);
+      assert.ok(await review.locator('.gf-import-category-table tbody tr').count()>=8);
+      if(teacher==='parcial')assert.ok(await review.locator('.gf-import-match-partial').count()>=2);
+      assert.ok(await review.locator('.gf-import-match-missing').count()>=1);
       assert.match(summary,/deja su instrumento sin vincular/);
       assert.match(summary,/seleccionar las categorías que realmente faltan/);
       assert.equal(await review.locator('.gf-import-proposals select').count(),0);
@@ -74,9 +77,12 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       assert.equal(await review.getByRole('heading',{name:'Paso 2 de 2 · Revisar vínculos'}).isVisible(),true);
       assert.ok(await review.locator('.gf-import-sa').count()>=2,'Las SA deben contener sus instrumentos.');
       assert.ok(await review.locator('.gf-import-sa .gf-binding-line select').count()>0,'Los vínculos deben mostrarse dentro de las SA.');
+      assert.match(await review.locator('.gf-import-sa').first().innerText(),/SA del Excel:.*SA1/s);
+      assert.match(await review.locator('.gf-import-sa').first().innerText(),/Categoría de Moodle:/);
+      if(teacher==='parcial')assert.match(await review.locator('.gf-import-sa').first().innerText(),/Sin vincular: comprueba si la categoría existe/);
       const firstLink=review.locator('.gf-binding-line select').first();await firstLink.selectOption('');
       await review.getByRole('button',{name:'Anterior'}).click();
-      assert.equal(await review.getByRole('heading',{name:'Paso 1 de 2 · Revisar categorías visibles'}).isVisible(),true);
+      assert.equal(await review.getByRole('heading',{name:'Paso 1 de 2 · Comparar SA con Moodle'}).isVisible(),true);
       await review.getByRole('button',{name:'Siguiente: revisar vínculos'}).click();
       assert.equal(await firstLink.inputValue(),'');
       const count = await review.locator('.gf-binding-line select').count();

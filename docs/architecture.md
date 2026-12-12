@@ -1,5 +1,9 @@
 # Decisiones de arquitectura
 
+## Comparación visible de SA 0.5.29
+
+La tabla de importación compara cada SA del Excel con nombres de categorías visibles: código y nombre normalizado únicos producen «Nombre coincidente»; un mismo código con nombre distinto o varias coincidencias produce revisión parcial; ningún código visible se presenta como no encontrado en el informe. Para comparar nombres se omite el porcentaje del título, por lo que la coincidencia no verifica pesos ni identidad. Los colores van acompañados de texto y no prueban ausencia real, permisos ni estructura completa. En el siguiente paso se mantiene la agrupación explícita de instrumentos por SA y un solo vínculo por instrumento compartido; un vínculo vacío orienta a revisar Adaptación tras cargar el borrador.
+
 ## Vínculos por SA y categorías pendientes 0.5.28
 
 La revisión del Excel presenta cada instrumento bajo las SA explícitas de sus relaciones; no infiere RA ni cambia la jerarquía nativa. Un instrumento presente en varias SA mantiene un único selector y las demás SA lo referencian. Ante una categoría sin coincidencia, se permite dejar el vínculo vacío y se orienta a consultar Adaptación después de cargar el borrador. El acceso directo abre esa pestaña y consulta el inventario; no selecciona propuestas ni escribe en Moodle. La creación continúa restringida al laboratorio y requiere revisión y confirmación separadas.
