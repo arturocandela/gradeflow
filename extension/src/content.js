@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.27";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.28";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -239,15 +239,22 @@
         const matchText=matches.length===1?"Posible coincidencia: "+matches[0].title:matches.length>1?"Hay varias coincidencias; revísalas en Moodle.":"Sin coincidencia visible; comprueba el libro de calificaciones.";
         categoryList.append(create("li","",cat.title+" — "+matchText));
       }
-      structure.append(categoryList,create("p","","Puedes conservar tu estructura actual. Si quieres modificarla, hazlo en Moodle; esta revisión no crea, mueve ni renombra categorías. Después podrás revisar los vínculos y, en el laboratorio, preparar un plan de creación."));
+      structure.append(categoryList,create("p","","Si no encuentras una categoría, sigue al paso 2 y deja su instrumento sin vincular. Después carga el borrador y abre Moodle → Adaptación para consultar la estructura y revisar qué categorías podrían faltar."),create("p","",location.origin==="http://localhost:8282"?"En el laboratorio podrás seleccionar las categorías que realmente faltan, revisar el plan y confirmar su creación. Moodle puede recalcular notas; antes verás un aviso. Hasta entonces no se crea ni modifica nada.":"En Moodle → Adaptación podrás revisar las propuestas. Para crear una categoría, usa la configuración nativa de Moodle y vuelve a actualizar la estructura. Esta revisión no crea ni modifica categorías."));
       const diagnostics=disclosure("Ver detalles de categorías e instrumentos ("+proposals.children.length+")");
       diagnostics.append(create("p","",correct+" comprobaciones sin incidencias · "+info+" avisos informativos."),proposals);structure.append(diagnostics);importReview.append(structure);
       const importLinks=create("div","gf-binding-rows");
-      importLinks.append(create("h4","","Origen de las calificaciones en Moodle"),create("p","","Confirma el total de categoría que corresponde a cada instrumento. Las coincidencias únicas se proponen automáticamente. No se modifica Moodle."));
+      importLinks.append(create("p","","Cada SA agrupa los instrumentos indicados por el Excel. Para cada uno, selecciona el total de categoría de Moodle que contiene su nota. Las coincidencias son propuestas, no cambios en Moodle."));
       const importSelections=new Map();
       const model=curriculum.validate(data.rows);
       const initial=curriculum.suggestedBindings(model.rows,candidates,current?.bindings||{});
-      for(const entry of curriculum.bindings(model.rows,candidates,{})){
+      const entries=new Map(curriculum.bindings(model.rows,candidates,{}).map(entry=>[entry.code,entry]));
+      for(const group of globalThis.GradeFlowInitialization.importGroups(model.rows)){
+       const section=create("section","gf-import-sa");
+       const title=data.categories.find(cat=>cat.code===group.sa)?.title||group.sa;
+       section.append(create("h5","",title));
+       for(const item of group.items){
+        const entry=entries.get(item.code);if(!entry)continue;
+        if(!item.primary){section.append(create("p","gf-import-shared",item.code+" · Instrumento compartido: usa el mismo vínculo seleccionado en "+item.sas[0]+"."));continue;}
         const line=create("label","gf-binding-line"),select=create("select","form-select");
         select.setAttribute("aria-label","Total de categoría para "+entry.code);
         const empty=create("option","","Sin vincular");empty.value="";select.append(empty);
@@ -257,11 +264,14 @@
         }
         select.value=initial[entry.code]||"";
         importSelections.set(entry.code,select);
-        const detail=model.rows.filter(r=>r.instrument===entry.code).map(r=>r.ra+" · "+r.weight/100+"%").join(" / ");
-        line.append(create("span","",entry.code+" ("+detail+")"),select);importLinks.append(line);
+        const detail=model.rows.filter(r=>r.instrument===entry.code).map(r=>r.sa+" → "+r.ra+" · "+r.weight/100+"%").join(" / ");
+        line.append(create("span","",entry.code+" ("+detail+")"),select);section.append(line);
+        if(item.sas.length>1)section.append(create("p","gf-import-shared","Instrumento compartido por "+item.sas.join(", ")+": se selecciona una sola categoría de Moodle."));
+       }
+       importLinks.append(section);
       }
       const linksSection=create("section","gf-import-step");linksSection.hidden=true;
-      linksSection.append(create("h4","","Paso 2 de 2 · Revisar vínculos"),create("p","","Cada instrumento necesita el total de una categoría de Moodle para consultar sus notas. Las coincidencias por código son sugerencias: revísalas. Si no reconoces una categoría, déjala sin vincular y revísala después en Moodle → Vinculaciones."),importLinks);importReview.append(linksSection);
+      linksSection.append(create("h4","","Paso 2 de 2 · Revisar vínculos"),create("p","","Si no encuentras una categoría, selecciona «Sin vincular». Podrás cargar el borrador y revisar o preparar las categorías pendientes en Moodle → Adaptación; después vuelve a Moodle → Vinculaciones para asociarlas."),importLinks);importReview.append(linksSection);
       const apply=makeButton("Cargar modelo curricular","btn btn-primary");
       const cancelImport=makeButton("Cancelar importación");
       const back=makeButton("Anterior"),next=makeButton("Siguiente: revisar vínculos","btn btn-primary");
@@ -276,7 +286,9 @@
         pendingImportBindings=Object.fromEntries([...importSelections].map(([code,select])=>[code,chosen[code]||""]));
         curriculumInput.value=curriculum.serialize(data.rows);
         graphical=false;setEditorMode(true);refreshDraftBindings();
-        importReview.replaceChildren(create("p","","Borrador importado. Revisa el modelo y guárdalo cuando esté listo. Las categorías de Moodle no han cambiado; para revisar o preparar categorías, abre Moodle → Adaptación. Puedes consultar el resumen o volver a seleccionar el Excel."),excelSummary);
+        const goAdaptation=makeButton("Revisar categorías pendientes","btn btn-primary");
+        goAdaptation.addEventListener("click",()=>{selectConfigTab("Moodle");selectMoodleView("Adaptación");});
+        importReview.replaceChildren(create("p","","Borrador importado. Las categorías de Moodle no han cambiado. Revisa las categorías pendientes y, cuando termines, vuelve a Vinculaciones; guarda el modelo cuando esté listo."),goAdaptation,excelSummary);
       });
       importReview.append(apply);step(false);
       importReview.scrollIntoView({block:"start",behavior:"instant"});

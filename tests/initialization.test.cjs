@@ -5,6 +5,14 @@ test("existing structure is preferred; missing instrument remains pending",()=>{
 test("complete and new are proposals, not mutations",()=>{assert.deepEqual(plan(rows,candidates,"complete").instruments.map(r=>r.action),["link","propose"]);assert.deepEqual(plan(rows,candidates,"new").instruments.map(r=>r.action),["propose","propose"]);});
 test("shared instrument retains distinct SA contributions and is counted once",()=>{const p=plan(rows,candidates);assert.equal(p.instruments[0].weight,5000);assert.deepEqual(p.instruments[0].sas,["SA1","SA2"]);assert.deepEqual(p.sas.map(s=>s.weight),[2000,8000]);});
 test("ambiguous code is never auto-linked",()=>{assert.equal(plan(rows,[...candidates,{id:"3",code:"AA-Q.1.1.x"}]).instruments[0].action,"review");});
+test("import groups keep each SA and show shared instruments with one binding owner",()=>{
+ const {importGroups}=require("../extension/src/initialization.js");
+ assert.deepEqual(importGroups(rows),[
+  {sa:"SA1",items:[{code:"AA-Q.1.1.x",primary:true,sas:["SA1","SA2"]}]},
+  {sa:"SA2",items:[{code:"AA-Q.1.1.x",primary:false,sas:["SA1","SA2"]},{code:"PO-Q.2.1.x",primary:true,sas:["SA2"]}]}
+ ]);
+ assert.deepEqual(importGroups([]),[]);
+});
 
 test("comparison detects changed weights, SA and additions or removals without mutating saved model",()=>{
  const {compare}=require("../extension/src/initialization.js"),saved={rows:rows.map(r=>({...r})),bindings:{"AA-Q.1.1.x":"1"}};

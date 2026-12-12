@@ -42,6 +42,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.28] - 2026-12-12
+
+### Changed
+
+- La revisión de vínculos agrupa los instrumentos por SA y explica los instrumentos compartidos, que conservan un único vínculo. Se indican los pasos para categorías sin coincidencia y se ofrece acceso directo a Adaptación tras cargar el borrador.
+
 ## [0.5.27] - 2026-12-12
 
 ### Changed

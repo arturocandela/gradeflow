@@ -2,7 +2,13 @@
 
 Última actualización: 2026-12-12. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.27
+## Estado actual — 0.5.28
+
+- Iteración `feat: group import bindings by learning situation`: los vínculos se muestran dentro de cada SA del Excel; los instrumentos compartidos conservan un solo selector y se referencian en las demás SA. El flujo explica qué hacer si falta una categoría y ofrece «Revisar categorías pendientes» tras cargar el borrador, que abre Adaptación sin crear ni seleccionar nada. La creación sigue exigiendo plan y confirmación y está limitada al laboratorio. Manifest, etiqueta y almacén 0.5.28; revisión GF-CONFIG 2 sin cambios.
+- Validación: 135 unitarias, sintaxis JS y `git diff --check`. Edge, con docente y curso sintético, comprobó la agrupación, conservación de una desvinculación al ir y volver, error de Excel, acceso directo a Adaptación y plan sin selecciones. Chromium creó y verificó una categoría en otro curso sintético de 20 alumnos; las tres actividades conservaron sus notas y los totales existentes no cambiaron, aunque la interfaz no pudo comparar los totales visibles. No se ha modificado el curso del titular ni probado en Aules.
+- Siguiente tarea: contrastar el flujo con el titular en el curso local; seguir revisando la claridad de Adaptación y el impacto de categorías con distintas agregaciones. La reimportación sigue aplazada.
+
+## Iteración anterior — 0.5.27
 
 - Iteración `feat: clarify initial workbook review`: la importación muestra en dos pasos las SA y posibles coincidencias visibles y, después, los vínculos a totales. El detalle se despliega a demanda; se suprimen selecciones que no tenían efecto. Si no hay modelo guardado se indica que parece la primera importación; el resumen del Excel se puede consultar durante la revisión y después de cargar el borrador. Una alerta visible explica fallos y permite elegir otro archivo. Cargar sigue siendo una operación sobre el borrador previa confirmación; guardar y creación local son pasos independientes. Manifest, etiqueta y almacén 0.5.27; revisión GF-CONFIG 2 sin cambios. No se habilita creación en Aules.
 - Validación: 134 unitarias, sintaxis JS y `git diff --check`. Chromium y Edge con docentes de un curso sintético probaron XLSX sin hoja requerida y después el cuaderno válido y navegación adelante/atrás; Edge comprobó además el resumen tras cargar el borrador. Edge completó un plan local de creación sobre 20 alumnos sintéticos, verificó categoría y ajustes y conservó las notas existentes; la lectura de totales visibles no fue verificable. No se modificó el curso del titular ni se probó Aules.

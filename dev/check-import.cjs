@@ -65,11 +65,15 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       assert.match(summary,/Paso 1 de 2/);
       if(teacher)assert.match(summary,/parece la primera importación/);
       assert.match(summary,/una ausencia aquí no demuestra/);
+      assert.match(summary,/deja su instrumento sin vincular/);
+      assert.match(summary,/seleccionar las categorías que realmente faltan/);
       assert.equal(await review.locator('.gf-import-proposals select').count(),0);
       assert.equal(await review.getByRole('button',{name:'Cargar modelo curricular'}).isVisible(),false);
       assert.equal(await review.getByRole('heading',{name:'Paso 2 de 2 · Revisar vínculos'}).isVisible(),false);
       await review.getByRole('button',{name:'Siguiente: revisar vínculos'}).click();
       assert.equal(await review.getByRole('heading',{name:'Paso 2 de 2 · Revisar vínculos'}).isVisible(),true);
+      assert.ok(await review.locator('.gf-import-sa').count()>=2,'Las SA deben contener sus instrumentos.');
+      assert.ok(await review.locator('.gf-import-sa .gf-binding-line select').count()>0,'Los vínculos deben mostrarse dentro de las SA.');
       const firstLink=review.locator('.gf-binding-line select').first();await firstLink.selectOption('');
       await review.getByRole('button',{name:'Anterior'}).click();
       assert.equal(await review.getByRole('heading',{name:'Paso 1 de 2 · Revisar categorías visibles'}).isVisible(),true);
@@ -81,7 +85,8 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       await page.getByText('Borrador importado.', {exact:false}).waitFor();
       await review.getByText('Ver resumen del Excel').click();
       assert.match(await review.innerText(),/SA2.*RA/);
-      await page.getByRole('tab', {name:'Moodle', exact:true}).click();
+      await review.getByRole('button',{name:'Revisar categorías pendientes'}).click();
+      assert.equal(await page.getByRole('tab',{name:'Adaptación',exact:true}).getAttribute('aria-selected'),'true');
       await page.getByRole('tab', {name:'Estructura', exact:true}).click();
       const dialog = page.locator('dialog[open]');
       await dialog.getByText(/categorías encontradas/).waitFor();

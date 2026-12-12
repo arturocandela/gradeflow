@@ -23,5 +23,10 @@ function compare(rows,saved){
  for(const [k,r] of current)if(!incoming.has(k))changes.push({kind:"removed",incoming:null,current:r});
  return {configured:!!saved,changes,equal:!!saved&&changes.length===0};
 }
-const api={plan,compare};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowInitialization=api;
+function importGroups(rows){
+ const sas=[...new Set(rows.map(r=>r.sa))],owners=new Map();
+ for(const r of rows){if(!owners.has(r.instrument))owners.set(r.instrument,[]);const list=owners.get(r.instrument);if(!list.includes(r.sa))list.push(r.sa);}
+ return sas.map(sa=>({sa,items:[...new Set(rows.filter(r=>r.sa===sa).map(r=>r.instrument))].map(code=>({code,primary:owners.get(code)[0]===sa,sas:owners.get(code).slice()}))}));
+}
+const api={plan,compare,importGroups};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowInitialization=api;
 })(globalThis);

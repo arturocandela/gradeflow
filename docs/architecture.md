@@ -1,5 +1,9 @@
 # Decisiones de arquitectura
 
+## Vínculos por SA y categorías pendientes 0.5.28
+
+La revisión del Excel presenta cada instrumento bajo las SA explícitas de sus relaciones; no infiere RA ni cambia la jerarquía nativa. Un instrumento presente en varias SA mantiene un único selector y las demás SA lo referencian. Ante una categoría sin coincidencia, se permite dejar el vínculo vacío y se orienta a consultar Adaptación después de cargar el borrador. El acceso directo abre esa pestaña y consulta el inventario; no selecciona propuestas ni escribe en Moodle. La creación continúa restringida al laboratorio y requiere revisión y confirmación separadas.
+
 ## Revisión inicial del Excel 0.5.27
 
 La importación conserva las mismas reglas de lectura y vínculos; la revisión presenta primero las SA del Excel y posibles coincidencias en el informe visible, y después los vínculos propuestos a totales nativos. Los diagnósticos detallados se consultan bajo demanda y no exigen decisiones que no cambian ningún estado. Una ausencia visible no prueba que falte una categoría. Cargar sustituye solo el borrador tras confirmación; guardar y cualquier creación local requieren acciones separadas. El resumen del Excel permanece en memoria durante la revisión, sin guardar el archivo ni habilitar reimportación automática o escritura en Aules.
