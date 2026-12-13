@@ -5,13 +5,13 @@ const {execFileSync}=require('node:child_process');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const suffix=process.env.GRADEFLOW_FIXTURE_SUFFIX,mode=process.env.GRADEFLOW_FIRST_SAVE_MODE||'new';
 const kind=process.env.GRADEFLOW_FIRST_SAVE_COURSE||'partial';
-if(!/^[1-9]\d{0,2}$/.test(suffix||'')||!['new','existing','hidden','duplicate','cancel','lost','denied','lostconfig','update','updatehidden'].includes(mode))throw Error('Indica fixture nueva y modo válido.');
+if(!/^[1-9]\d{0,2}$/.test(suffix||'')||!['new','existing','hidden','duplicate','cancel','lost','denied','lostconfig','update','updatehidden','progress'].includes(mode))throw Error('Indica fixture nueva y modo válido.');
 if(!['partial','empty'].includes(kind))throw Error('Tipo de curso inválido.');
 const executablePath=process.env.GRADEFLOW_CHROMIUM;if(!executablePath)throw Error('Indica GRADEFLOW_CHROMIUM.');
 const php=String.raw`define('CLI_SCRIPT',true);require '/var/www/html/config.php';require_once $CFG->libdir.'/gradelib.php';if($CFG->wwwroot!=='http://localhost:8282'||$CFG->dbhost!=='db'||$CFG->dbname!=='gradeflow')throw new Exception('Fuera del laboratorio');$s=getenv('GRADEFLOW_FIXTURE_SUFFIX');$kind=getenv('GRADEFLOW_FIRST_SAVE_COURSE');if(!preg_match('/^[1-9]\d{0,2}$/',$s)||!in_array($kind,['empty','partial'],true))throw new Exception('Fixture inválida');$c=$DB->get_record('course',['shortname'=>'GF-CREATE-'.strtoupper($kind).$s],'id',MUST_EXIST);$cats=$DB->get_records('grade_categories',['courseid'=>$c->id,'fullname'=>'GradeFlow']);$items=$DB->get_records('grade_items',['courseid'=>$c->id,'itemname'=>'GF-CONFIG']);$out=['categories'=>count($cats),'configs'=>count($items),'hidden'=>null,'valid'=>false,'digest'=>null];if(count($cats)===1){$g=new grade_category(['id'=>reset($cats)->id]);$out['hidden']=(bool)$g->get_hidden();}if(count($items)===1){$i=reset($items);$data=json_decode($i->iteminfo);$out['digest']=hash('sha256',$i->iteminfo);$out['valid']=$i->itemtype==='manual'&&(int)$i->gradetype===3&&count($cats)===1&&(int)$i->categoryid===(int)reset($cats)->id&&isset($data->curriculum->rows)&&count($data->curriculum->rows)===15;}echo json_encode($out);`;
 function snapshot(){return JSON.parse(execFileSync('docker',['compose','-p','gradeflow-lab','-f',path.join(__dirname,'compose.yaml'),'exec','-T','-u','www-data','-e','GRADEFLOW_FIXTURE_SUFFIX='+suffix,'-e','GRADEFLOW_FIRST_SAVE_COURSE='+kind,'web','php','-r',php],{encoding:'utf8'}));}
 (async()=>{
- const before=snapshot();assert.equal(before.configs,['update','updatehidden'].includes(mode)?1:0);assert.equal(before.categories,mode==='duplicate'?2:['existing','hidden','update','updatehidden'].includes(mode)?1:0);if(['hidden','updatehidden'].includes(mode))assert.equal(before.hidden,true);
+ const before=snapshot();assert.equal(before.configs,['update','updatehidden','progress'].includes(mode)?1:0);assert.equal(before.categories,mode==='duplicate'?2:['existing','hidden','update','updatehidden','progress'].includes(mode)?1:0);if(['hidden','updatehidden'].includes(mode))assert.equal(before.hidden,true);
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'gradeflow-first-save-'));let context;
  try{
   const extension=path.join(__dirname,'build','extension');
@@ -31,6 +31,15 @@ function snapshot(){return JSON.parse(execFileSync('docker',['compose','-p','gra
    await page.getByText('Hay varias categorías GradeFlow.',{exact:false}).first().waitFor();
    assert.equal(await page.getByRole('button',{name:'Guardar modelo y vínculos'}).isDisabled(),true);
    assert.equal(categoryPosts,0);assert.equal(itemPosts,0);console.log(`Fixture sintética ${suffix}: duplicidad comunicada, ninguna escritura.`);return;
+  }
+  if(mode==='progress'){
+   await page.getByText('Modelo guardado en Moodle (GF-CONFIG)').first().waitFor();
+   const next=page.locator('.gf-config-progress');await next.getByRole('button',{name:'Revisar categorías pendientes'}).waitFor();
+   assert.match(await next.innerText(),/instrumentos con vínculo guardado y disponible/);
+   await page.getByRole('tab',{name:'General',exact:true}).click();assert.equal(await next.isVisible(),true);
+   await next.getByRole('button',{name:'Revisar categorías pendientes'}).click();
+   assert.equal(await page.getByRole('tab',{name:'Adaptación',exact:true}).getAttribute('aria-selected'),'true');
+   assert.equal(categoryPosts,0);assert.equal(itemPosts,0);console.log(`Fixture sintética ${suffix}: estado recuperado y navegación sin escrituras.`);return;
   }
   if(['update','updatehidden'].includes(mode)){
    await page.getByText('Modelo guardado en Moodle (GF-CONFIG)').first().waitFor();await page.getByRole('button',{name:'Edición de texto'}).click();
@@ -72,6 +81,16 @@ function snapshot(){return JSON.parse(execFileSync('docker',['compose','-p','gra
    await page.getByText(mode==='existing'?'Modelo guardado en la categoría GradeFlow existente.':'Categoría GradeFlow creada y modelo guardado.',{exact:false}).first().waitFor({timeout:45000});
    const after=snapshot();assert.equal(after.categories,1);assert.equal(after.configs,1);assert.equal(after.valid,true);
    assert.equal(categoryPosts,mode==='existing'?0:1);assert.equal(itemPosts,1);
+   const next=page.locator('.gf-config-progress');
+   await next.getByRole('button',{name:'Revisar categorías pendientes'}).waitFor();
+   const nextText=await next.innerText(),counts=/([0-9]+) de 15 instrumentos con vínculo guardado y disponible · ([0-9]+) pendientes/.exec(nextText);
+   assert.ok(counts&&Number(counts[1])+Number(counts[2])===15&&Number(counts[2])>0,'El resumen debe distinguir vínculos guardados y pendientes.');
+   await next.getByRole('button',{name:'Revisar categorías pendientes'}).click();
+   assert.equal(await page.getByRole('tab',{name:'Adaptación',exact:true}).getAttribute('aria-selected'),'true');
+   await page.getByText('instrumentos sin coincidencia por código',{exact:false}).first().waitFor();
+   assert.ok(await page.locator('.gf-plan-group').count()>0);
+   assert.equal(await page.locator('.gf-plan-item input[type=checkbox]:checked').count(),0);
+   assert.equal(categoryPosts,mode==='existing'?0:1);
   }
   assert.equal(confirms,mode==='hidden'?0:1,'El guardado debe tener una única confirmación si se va a escribir.');
   if(mode!=='hidden')assert.match(confirmation,mode==='existing'?/categoría GradeFlow existente/:/Moodle podría recalcular/);

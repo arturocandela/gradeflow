@@ -1,5 +1,9 @@
 # Decisiones de arquitectura
 
+## Estado y siguiente paso de configuración 0.5.31
+
+La configuración presenta el número de instrumentos con vínculo guardado y disponible en el informe y los pendientes. A partir del inventario nativo informa por separado de instrumentos y SA sin coincidencia por código, sin afirmar que falten realmente. Los vínculos sugeridos o del borrador no cuentan como guardados; los duplicados y los no disponibles requieren revisión. La acción abre Adaptación o Vinculaciones según el estado. Las propuestas se agrupan por sus SA explícitas y siguen siendo temporales, sin selección ni creación automática; una vez creadas, el docente debe guardar el borrador y recargar el calificador antes de revisar los nuevos totales. No cambia la persistencia ni autoriza escritura en Aules.
+
 ## Primer guardado y visibilidad 0.5.30
 
 Al guardar un modelo por primera vez, si falta el contenedor interno, solo el laboratorio puede crearlo bajo la raíz mediante el mecanismo local de categorías, con inventario fresco, formulario y ajustes verificables, confirmación explícita de creación y posible recálculo, y verificación posterior antes de crear GF-CONFIG. Si ya existe, se reutiliza sin duplicarlo. El guardado inicial usa una sola confirmación; si una escritura es incierta, se detiene y pide revisar Moodle. No se crean categorías automáticamente en Aules.

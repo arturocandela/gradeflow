@@ -99,7 +99,7 @@ if (!executablePath) throw Error('Indica GRADEFLOW_CHROMIUM con la ruta de Chrom
       const structure = await dialog.innerText();
       await page.getByRole('tab', {name:'Adaptación', exact:true}).click();
       const adaptation = await dialog.innerText();
-      assert.match(adaptation, /Revisa las categorías sin coincidencia/);
+      assert.match(adaptation, /instrumentos sin coincidencia por código/);
       assert.equal(await dialog.locator('input[type=checkbox]:checked').count(), 0);
       console.log(`${shortname}: 15 relaciones, 8 RA, 100%; ${count} vínculos revisables; ${structure.match(/\d+ categorías encontradas/)[0]}; plan sin selecciones.`);
     }

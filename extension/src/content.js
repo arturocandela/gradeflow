@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.30";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.31";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -442,6 +442,7 @@
   const groupMode=create("select","form-select");groupMode.setAttribute("aria-label","Organización del modelo curricular");
   for(const [v,t] of [["ra","Agrupar por RA"],["sa","Agrupar por SA"],["instrument","Agrupar por instrumento"],["flat","Tabla completa"]]){const opt=create("option","",t);opt.value=v;groupMode.append(opt);}
   const modelState=create("p","gf-model-state");
+  const configProgress=create("section","gf-config-progress");configProgress.hidden=true;configProgress.setAttribute("aria-label","Siguiente paso de configuración");
   let activeConfigTab="Modelo RA",modelReady=false,modelBusy=false,modelOpenToken=0;
   let savedModelText="",savedBindingText="",openedGroups=new Set();
   const canonicalBindings=b=>JSON.stringify(Object.entries(b||{}).sort(([a],[b])=>a.localeCompare(b)));
@@ -503,18 +504,20 @@
     adaptationResult.replaceChildren();
     if(!model.ok){adaptationResult.append(create("p","","Completa primero el modelo RA."));return;}
     if(!nativeData){adaptationResult.append(create("p","","La estructura de Moodle todavía no está verificada."));return;}
-    const candidates=gradeItemCandidates(),draft=curriculum.suggestedBindings(model.rows,candidates,pendingImportBindings||savedBindings);
+    const candidates=gradeItemCandidates(),draft=pendingImportBindings||savedBindings;
     const api=globalThis.GradeFlowMoodleInventory,plan=api.adaptationPlan(model.rows,nativeData.categories,candidates,draft,core.parseLabel);
     const signature=JSON.stringify(plan);
     if(signature!==adaptationSignature){adaptationSignature=signature;adaptationChoices=Object.create(null);}
     const proposals=plan.entries.filter(r=>r.status==="propose"),review=plan.entries.filter(r=>!["linked","propose"].includes(r.status));
-    adaptationResult.append(create("p","",proposals.length?"Revisa las categorías sin coincidencia antes de preparar su creación.":"No se proponen categorías nuevas."));
+    adaptationResult.append(create("p","",proposals.length?proposals.length+" instrumentos sin coincidencia por código en la estructura consultada. Comprueba en Moodle si faltan antes de seleccionarlos.":"No hay instrumentos sin coincidencia por código en la estructura consultada."));
+    if(proposals.length)adaptationResult.append(create("p","","Para cada instrumento, elige su ubicación y confirma que falta. Después revisa el plan y acepta el posible impacto antes de crear. Tras crear, guarda el borrador y recarga el calificador para revisar los nuevos totales y vincularlos."));
     if(review.length){
       const section=disclosure("Vinculaciones por revisar ("+review.length+")",true);
       for(const r of review)section.append(create("p","",r.code+" ("+r.ras.join(", ")+"): "+({reuse:"Existe una categoría coincidente",ambiguous:"Hay varias coincidencias", "review-binding":"El vínculo guardado no se puede verificar"})[r.status]+(r.matches.length?" — "+r.matches.join(" / "):"")));
       const b=makeButton("Revisar vinculaciones");b.addEventListener("click",()=>selectMoodleView("Vinculaciones"));section.append(b);adaptationResult.append(section);
     }
-    const summary=create("p","gf-binding-status"),preview=create("div","");
+    const summary=create("p","gf-binding-status"),preview=create("div","gf-plan-preview"),planActions=create("div","gf-plan-actions");planActions.append(summary,preview);
+    if(proposals.length){const jump=makeButton("Ir al resumen y acciones del plan","btn btn-outline-secondary btn-sm");jump.addEventListener("click",()=>planActions.scrollIntoView({block:"start",behavior:"smooth"}));adaptationResult.append(jump);}
     const applyLocal=location.origin==="http://localhost:8282"?makeButton("Crear categorías seleccionadas (laboratorio)","btn btn-primary"):null;
     const impactAcknowledged=create("input");impactAcknowledged.type="checkbox";impactAcknowledged.setAttribute("aria-label","He revisado el impacto y acepto que la nota oficial puede cambiar");
     const impactLabel=create("label","gf-plan-confirm");impactLabel.append(impactAcknowledged,document.createTextNode(" He revisado la agregación y acepto que Moodle puede recalcular máximos, pesos y notas oficiales, incluso si las categorías están vacías."));
@@ -530,7 +533,10 @@
     }
     if(proposals.length){
       adaptationResult.append(create("p","","Marca solo las categorías cuya ausencia hayas comprobado. Puedes conservar tu organización actual."));
+      const groups=new Map();
       for(const r of proposals){
+        const groupName=r.sas.join(" / ")||"Sin SA";
+        if(!groups.has(groupName)){const group=create("section","gf-plan-group");group.append(create("h4","",groupName));groups.set(groupName,group);adaptationResult.append(group);}
         const line=create("div","gf-plan-item"),title=create("strong","",r.code),info=create("p","",r.sas.join(", ")+" · "+r.ras.join(", ")),select=create("select","form-select"),check=create("input");check.type="checkbox";
         const key=r.code,choice=adaptationChoices[key]||(adaptationChoices[key]={selected:false,parent:r.defaultParent||""});
         const empty=create("option","","Seleccionar ubicación…");empty.value="";select.append(empty);
@@ -541,11 +547,10 @@
         const confirmLine=create("label","gf-plan-confirm");confirmLine.append(check,document.createTextNode(" He comprobado que falta; incluir en el plan"));
         select.addEventListener("change",()=>{choice.parent=select.value;choice.selected=false;check.checked=false;impactAcknowledged.checked=false;check.disabled=!select.value;updatePreview();});
         check.addEventListener("change",()=>{choice.selected=check.checked;impactAcknowledged.checked=false;updatePreview();});
-        line.append(title,info,select,confirmLine);adaptationResult.append(line);
+        line.append(title,info,select,confirmLine);groups.get(groupName).append(line);
       }
-      adaptationResult.append(summary,preview);
       if(applyLocal){
-        adaptationResult.append(impactLabel,applyLocal,applyStatus);
+        planActions.append(impactLabel,applyLocal,applyStatus);
         impactAcknowledged.addEventListener("change",updatePreview);
         applyLocal.addEventListener("click",async()=>{
           if(applyLocal.disabled||applying||!active||!curriculumDialog.open)return;
@@ -598,10 +603,11 @@
             if(applyStarted)presentImpact(prefix,await readVisibleCourseTotals());
             offerItemComparison(e.compareItems);
           }
-          finally{applying=false;categoryCreationBusy=false;curriculumSave.disabled=wasSaveDisabled;inventoryRefresh.disabled=false;updatePreview();}
+          finally{applying=false;categoryCreationBusy=false;curriculumSave.disabled=wasSaveDisabled;inventoryRefresh.disabled=false;updatePreview();renderConfigProgress(curriculum.parse(curriculumInput.value));}
         });
       }
     }
+    adaptationResult.append(planActions);
     adaptationResult.append(create("p","",applyLocal?"Plan temporal. La creación experimental solo está disponible en el laboratorio; guardar el modelo no aplica el plan.":"Plan de solo lectura y temporal. Guardar modelo y vínculos no aplica ni guarda estas propuestas. No se modifican categorías, ponderaciones ni calificaciones."));
     updatePreview();
   }
@@ -648,7 +654,7 @@
       details.append(technical,create("p","","Los totales nativos y pesos aún no están verificados."));inventoryResults.append(list,details);renderAdaptation(curriculum.parse(curriculumInput.value));
       checkGradebookRecommendation(data,token).catch(()=>{if(token===inventoryToken&&curriculumDialog.open){recommendationStatus.textContent="No se ha podido comprobar la recomendación. Revisa la configuración nativa.";showRecommendationAttention(true);}});
     }catch(e){if(token===inventoryToken){inventoryStatus.textContent="No se ha podido verificar el inventario: "+String(e.message||"respuesta no reconocida")+". Abre la configuración nativa de Moodle para revisar la estructura.";recommendationStatus.textContent="No se ha podido comprobar la recomendación. Revisa la configuración nativa.";recommendationResults.replaceChildren();showRecommendationAttention(true);renderAdaptation(curriculum.parse(curriculumInput.value));}}
-    finally{if(token===inventoryToken)inventoryRefresh.disabled=false;}
+    finally{if(token===inventoryToken){inventoryRefresh.disabled=false;renderConfigProgress(curriculum.parse(curriculumInput.value));}}
   }
   inventoryRefresh.addEventListener("click",loadNativeInventory);
   const linkIssueLabel=issue=>issue.reason==="unlinked"?"Sin vínculo Moodle":"Categoría no disponible en el informe";
@@ -675,13 +681,34 @@
     if(name==="Moodle"&&modelReady){if(graphical)syncEditorText();refreshDraftBindings();showStructureSummary(curriculum.parse(curriculumInput.value));selectMoodleView(activeMoodleView);if(!nativeData&&!inventoryRefresh.disabled)loadNativeInventory();}
     if(name==="General")showCurriculum();
   }
+  function renderConfigProgress(model){
+    configProgress.replaceChildren();configProgress.hidden=!modelReady||!model.ok;
+    if(configProgress.hidden)return;
+    const draft=pendingImportBindings||savedBindings;
+    if(!nativeData){
+      configProgress.append(create("p","",inventoryRefresh.disabled?"Comprobando la estructura de Moodle…":"Estructura sin verificar: consulta Moodle para saber qué falta."));
+      if(!inventoryRefresh.disabled){const button=makeButton("Consultar estructura","btn btn-outline-primary btn-sm");button.addEventListener("click",()=>{selectConfigTab("Moodle");selectMoodleView("Estructura");if(!inventoryRefresh.disabled)loadNativeInventory();});configProgress.append(button);}
+      return;
+    }
+    try{
+      const report=globalThis.GradeFlowMoodleInventory.progress(model.rows,nativeData.categories,gradeItemCandidates(),draft,savedBindings,core.parseLabel);
+      configProgress.append(create("p","",report.confirmed+" de "+report.total+" instrumentos con vínculo guardado y disponible · "+report.pending+" pendientes."));
+      if(report.proposals){
+        configProgress.append(create("p","",report.proposals+" instrumentos"+(report.saProposals?" y "+report.saProposals+" SA":"")+" sin coincidencia por código en la estructura consultada; comprueba si faltan antes de crear."));
+        const button=makeButton("Revisar categorías pendientes","btn btn-primary btn-sm");button.addEventListener("click",()=>{selectConfigTab("Moodle");selectMoodleView("Adaptación");});configProgress.append(button);
+      }else if(report.pending){
+        configProgress.append(create("p","","Hay vínculos sin guardar o categorías que requieren revisión. Si acabas de crear categorías, guarda el borrador y recarga el calificador para ver sus totales."));
+        const button=makeButton("Revisar vinculaciones","btn btn-primary btn-sm");button.addEventListener("click",()=>{selectConfigTab("Moodle");selectMoodleView("Vinculaciones");});configProgress.append(button);
+      }else configProgress.append(create("p","","Todos los vínculos guardados están disponibles en este informe."));
+    }catch{configProgress.append(create("p","","No se ha podido resumir la estructura. Actualízala y revisa Moodle."));}
+  }
   for(const [name,panel] of configPanels){
     const button=makeButton(name,"gf-config-tab");button.setAttribute("role","tab");button.setAttribute("aria-selected","false");button.addEventListener("click",()=>selectConfigTab(name));tabs.set(name,button);configTabs.append(button);panel.setAttribute("role","tabpanel");
   }
   configTabs.setAttribute("role","tablist");
   curriculumDialog.classList.add("gf-config-dialog");
   const configBody=create("div","gf-config-body");configBody.append(...configPanels.values());
-  curriculumDialog.append(curriculumTitle,modelState,configTabs,configBody,curriculumActions);
+  curriculumDialog.append(curriculumTitle,modelState,configTabs,configProgress,configBody,curriculumActions);
   document.body.append(curriculumDialog);
   function showCurriculum(){
     const result=curriculum.parse(curriculumInput.value),weight=result.rows.reduce((sum,r)=>sum+r.weight,0)/100;
@@ -690,6 +717,7 @@
     if(activeConfigTab==="Moodle"&&modelReady)showStructureSummary(result);
     curriculumSave.disabled=!modelReady||modelBusy||!result.ok||(!dirty&&!bindingDirty);
     modelState.textContent=!modelReady?"Leyendo configuración de Moodle…":dirty||bindingDirty?"Borrador con cambios sin guardar":savedModelText?"Modelo guardado en Moodle (GF-CONFIG)":"Curso sin modelo guardado";
+    renderConfigProgress(result);
     curriculumSummary.textContent=result.ok?"Peso curricular total: "+weight+"% / 100%.":"Peso curricular: "+weight+"% / 100%. "+result.errors.join(" ");
     overviewStatus.replaceChildren(create("p","",modelState.textContent),create("p","",result.totals.length+" RA · "+new Set(result.rows.map(r=>r.instrument)).size+" instrumentos · "+weight+"% del módulo"),create("p","","Fuente persistente: Moodle. Las categorías y fórmulas oficiales no se modifican desde este editor."));
     if(modelReady&&result.ok){const issues=draftLinkIssues(result);tabs.get("Moodle").classList.toggle("gf-tab-attention",issues.length>0);overviewStatus.append(create("p","",issues.length?explainLinkIssues(issues)+". Revisa la pestaña Moodle.":"Todos los instrumentos tienen una categoría disponible en el informe."));}

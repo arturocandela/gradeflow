@@ -1,8 +1,14 @@
 # Estado de desarrollo y relevo entre agentes
 
-Última actualización: 2026-12-12. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
+Última actualización: 2026-12-13. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.30
+## Estado actual — 0.5.31
+
+- Iteración `feat: surface remaining course setup`: la configuración muestra un resumen persistente de instrumentos con vínculo guardado y disponible, pendientes e instrumentos/SA sin coincidencia por código, con acceso directo a Adaptación o Vinculaciones. No se cuentan como guardadas las sugerencias ni se interpreta una ausencia por código como categoría inexistente. Adaptación agrupa propuestas por SA, explica selección, confirmación y recarga del calificador; un acceso lleva al resumen y acciones del plan sin tapar controles. No selecciona ni crea automáticamente. Manifest, etiqueta y almacén 0.5.31; GF-CONFIG revisión 2 sin cambios. Escritura de categorías sigue restringida al laboratorio.
+- Validación: 141 unitarias, sintaxis JS y `git diff --check`. En Edge, docente de un solo curso guardó un Excel y el resumen enlazó al plan sin seleccionar ni crear categorías; al cerrar y volver a abrir se recuperó el estado guardado y la navegación funcionó sin escrituras. Chromium verificó en otra fixture la importación y la creación confirmada de una categoría con 20 alumnos sintéticos, conservando las notas de las tres actividades. Moodle no permitió comparar los totales visibles en la interfaz; la comprobación independiente sí detectó que las notas de los totales existentes no cambiaron. En la fixture 189 se creó una categoría pero el calificador no mostró el total antes del timeout; en 192, una primera prueba encontró que una barra fija tapaba una casilla, se retiró y la repetición pasó. No se modificó el curso del titular ni se probó Aules.
+- Siguiente tarea: contrastar el resumen y el recorrido de creación y vinculación con el titular en el curso local; verificar mejor los recálculos y cobertura antes de cualquier escritura en Aules. La reimportación sigue aplazada.
+
+## Iteración anterior — 0.5.30
 
 - Iteración `feat: prepare internal category on first local save`: con una confirmación el primer guardado local puede crear la categoría GradeFlow bajo la raíz, verificarla y crear GF-CONFIG. Se reutiliza una categoría visible existente; ante duplicados, permisos insuficientes o respuesta incierta se informa y se detiene sin reintentar. La confirmación advierte del posible recálculo y de que visibilidad y exclusión son distintas. En Aules no se habilita la creación automática. Manifest, etiqueta y almacén 0.5.30; GF-CONFIG revisión 2 sin cambios.
 - Seguridad: `data-hidden` del árbol no indica la visibilidad nativa. Se consulta una acción de ocultar/mostrar inequívoca y se bloquea crear o actualizar GF-CONFIG si la categoría está oculta, anidada o su visibilidad no se puede verificar. En una fixture exploratoria Moodle hizo visible una categoría oculta al crear un ítem visible dentro; la implementación final se detiene antes de escribir en ese caso. No se modifica la visibilidad para resolverlo ni se afirma exclusión de la nota oficial.

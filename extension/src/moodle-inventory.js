@@ -99,6 +99,12 @@ function adaptationPlan(rows,categories,candidates,bindings,parseLabel){
  });
  return {root:root.id,parents,entries};
 }
+function progress(rows,categories,candidates,draft,saved,parseLabel){
+ const plan=adaptationPlan(rows,categories,candidates,draft,parseLabel);
+ const confirmed=plan.entries.filter(entry=>entry.status==='linked'&&saved?.[entry.code]&&saved[entry.code]===draft?.[entry.code]).length;
+ const proposed=plan.entries.filter(entry=>entry.status==='propose');
+ return {total:plan.entries.length,confirmed,pending:plan.entries.length-confirmed,proposals:proposed.length,saProposals:new Set(proposed.map(entry=>entry.newParent).filter(Boolean)).size,review:plan.entries.filter(entry=>['reuse','ambiguous','review-binding'].includes(entry.status)).length};
+}
 function selectedOperations(plan,choices){
  const ops=[],newParents=new Set();
  for(const r of plan.entries){
@@ -125,6 +131,6 @@ function preflight(rows,categories,candidates,bindings,choices,parseLabel){
  if(!errors.length&&operations.filter(op=>plan.entries.some(e=>e.code===op.name)).length!==selected.length)errors.push("El plan no contiene todas las selecciones.");
  return {ok:errors.length===0,errors,operations:errors.length?[]:operations};
 }
-const api={parse,validate,hierarchy,compare,adaptationPlan,selectedOperations,preflight,displayedWeight};
+const api={parse,validate,hierarchy,compare,adaptationPlan,progress,selectedOperations,preflight,displayedWeight};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowMoodleInventory=api;
 })(globalThis);

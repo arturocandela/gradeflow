@@ -1,5 +1,9 @@
 # Pruebas de GradeFlow 0.1
 
+## 0.5.31: estado y siguiente paso
+
+En un curso local sintético, importar y guardar el modelo como docente de un solo curso. Comprobar que el resumen muestra vínculos guardados disponibles, pendientes y ausencia de coincidencias por código sin declarar categorías definitivamente ausentes. La acción «Revisar categorías pendientes» abre Adaptación, agrupa las propuestas por SA y no selecciona ninguna; revisar ubicación, confirmaciones, resumen y creación local como pasos separados. En un curso donde solo quedan vínculos por revisar debe ofrecer «Revisar vinculaciones». Si falla el inventario debe ofrecer consultar la estructura sin afirmar un estado completo. Cerrar y volver a abrir debe recuperar el estado guardado y conservar la navegación. Tras crear categorías, guardar cambios antes de recargar el calificador y comprobar los nuevos totales. `dev/check-first-save.cjs` incluye el modo de lectura `progress`; no ejecutarlo con datos reales. Chromium y Edge se ensayaron con fixtures sintéticas; las unitarias cubren vínculos sugeridos no guardados, duplicados y coincidencias existentes. No se probó en Aules.
+
 ## 0.5.30: primer guardado y categoría interna
 
 Con Moodle local, docente de un solo curso y una fixture nueva `GRADEFLOW_FIXTURE_SUFFIX=<nuevo> GRADEFLOW_REALISTIC=1 ./dev/seed-categories.sh`, regenerar `node dev/build-dev.cjs` y ejecutar `GRADEFLOW_FIXTURE_SUFFIX=<nuevo> GRADEFLOW_FIRST_SAVE_MODE=new NODE_PATH=<node_modules-con-playwright> GRADEFLOW_CHROMIUM=<navegador> node dev/check-first-save.cjs`. Verifica una sola confirmación, una creación de categoría, una de GF-CONFIG y su contenido. `GRADEFLOW_FIRST_SAVE_COURSE=empty` usa la fixture vacía. Los modos `cancel`, `lost`, `lostconfig` y `denied` ensayan cancelación, pérdida de respuesta de categoría o GF-CONFIG y respuesta HTTP 403 simulada. Cada ejecución de escritura requiere una fixture apropiada y sin usar.

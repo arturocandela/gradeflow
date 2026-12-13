@@ -42,6 +42,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.31] - 2026-12-13
+
+### Changed
+
+- La configuración muestra un resumen persistente de vínculos guardados y pendientes, categorías sin coincidencia por código y un acceso directo al siguiente paso. Adaptación agrupa propuestas por SA y explica cómo revisarlas, crear el plan y volver a vincular; no considera guardada una coincidencia solo sugerida.
+
 ## [0.5.30] - 2026-12-12
 
 ### Added
