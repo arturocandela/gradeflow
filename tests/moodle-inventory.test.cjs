@@ -20,6 +20,12 @@ test('progress counts only saved unique bindings and distinguishes proposals fro
 });
 test("selected plan creates a proposed SA only once and before its instruments",()=>{const p=inventory.adaptationPlan(planRows,[root],[],{},core.parseLabel);const choices=Object.fromEntries(p.entries.map(r=>[r.code,{selected:true,parent:"new:SA1"}]));assert.deepEqual(inventory.selectedOperations(p,choices),[{kind:"category",name:"SA1",parent:"1"},{kind:"category",name:"PO-Q.1.1.x",parentName:"SA1"},{kind:"category",name:"AA-Q.1.2.x",parentName:"SA1"}]);assert.deepEqual(inventory.selectedOperations(p,{}),[]);});
 test("plan suggests unique SA parent and excludes GradeFlow descendants",()=>{const p=inventory.adaptationPlan(planRows,[root,{id:"2",parent:"1",title:"SA1"},{id:"3",parent:"1",title:"GradeFlow"},{id:"4",parent:"3",title:"Auxiliar"}],[],{},core.parseLabel);assert.equal(p.entries[0].defaultParent,"2");assert.deepEqual(p.parents.map(c=>c.id),["1","2"]);assert.deepEqual(inventory.selectedOperations(p,{"PO-Q.1.1.x":{selected:true,parent:"4"}}),[]);});
+test("suggested locations never select or create a category",()=>{
+ const existing=inventory.adaptationPlan(planRows,[root,{id:"2",parent:"1",title:"SA1"}],[],{},core.parseLabel),missing=inventory.adaptationPlan(planRows,[root],[],{},core.parseLabel);
+ assert.equal(inventory.suggestedParent(existing.entries[0]),"2");assert.equal(inventory.suggestedParent(missing.entries[0]),"new:SA1");
+ const ambiguous=inventory.adaptationPlan(planRows,[root,{id:"2",parent:"1",title:"SA1"},{id:"3",parent:"1",title:"SA1"}],[],{},core.parseLabel);
+ assert.equal(inventory.suggestedParent(ambiguous.entries[0]),"");assert.deepEqual(inventory.selectedOperations(missing,{}),[]);
+});
 
 test("preflight fails safely if a category appears or its parent changes",()=>{
  const choices={"PO-Q.1.1.x":{selected:true,parent:"new:SA1"}};

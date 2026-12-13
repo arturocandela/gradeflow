@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.31";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.32";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -510,7 +510,10 @@
     if(signature!==adaptationSignature){adaptationSignature=signature;adaptationChoices=Object.create(null);}
     const proposals=plan.entries.filter(r=>r.status==="propose"),review=plan.entries.filter(r=>!["linked","propose"].includes(r.status));
     adaptationResult.append(create("p","",proposals.length?proposals.length+" instrumentos sin coincidencia por código en la estructura consultada. Comprueba en Moodle si faltan antes de seleccionarlos.":"No hay instrumentos sin coincidencia por código en la estructura consultada."));
-    if(proposals.length)adaptationResult.append(create("p","","Para cada instrumento, elige su ubicación y confirma que falta. Después revisa el plan y acepta el posible impacto antes de crear. Tras crear, guarda el borrador y recarga el calificador para revisar los nuevos totales y vincularlos."));
+    if(proposals.length){
+      adaptationResult.append(create("p","","1. Consulta las categorías existentes. 2. Para cada instrumento que falte, revisa la ubicación sugerida y márcalo. 3. Revisa el plan y confirma su creación. Después, recarga el calificador para vincular los totales nuevos."));
+      const inspect=makeButton("Consultar categorías existentes","btn btn-outline-secondary btn-sm");inspect.addEventListener("click",()=>selectMoodleView("Estructura"));adaptationResult.append(inspect);
+    }
     if(review.length){
       const section=disclosure("Vinculaciones por revisar ("+review.length+")",true);
       for(const r of review)section.append(create("p","",r.code+" ("+r.ras.join(", ")+"): "+({reuse:"Existe una categoría coincidente",ambiguous:"Hay varias coincidencias", "review-binding":"El vínculo guardado no se puede verificar"})[r.status]+(r.matches.length?" — "+r.matches.join(" / "):"")));
@@ -538,16 +541,17 @@
         const groupName=r.sas.join(" / ")||"Sin SA";
         if(!groups.has(groupName)){const group=create("section","gf-plan-group");group.append(create("h4","",groupName));groups.set(groupName,group);adaptationResult.append(group);}
         const line=create("div","gf-plan-item"),title=create("strong","",r.code),info=create("p","",r.sas.join(", ")+" · "+r.ras.join(", ")),select=create("select","form-select"),check=create("input");check.type="checkbox";
-        const key=r.code,choice=adaptationChoices[key]||(adaptationChoices[key]={selected:false,parent:r.defaultParent||""});
+        const key=r.code,choice=adaptationChoices[key]||(adaptationChoices[key]={selected:false,parent:api.suggestedParent(r)});
         const empty=create("option","","Seleccionar ubicación…");empty.value="";select.append(empty);
         for(const p of plan.parents){const o=create("option","","— ".repeat(Math.min(p.depth,8))+p.title);o.value=p.id;select.append(o);}
         if(r.newParent){const o=create("option","","Proponer nueva categoría "+r.newParent+" en la raíz");o.value="new:"+r.newParent;select.append(o);}
         select.value=choice.parent;select.setAttribute("aria-label","Categoría padre de "+key);
         check.checked=choice.selected;check.disabled=!select.value;check.setAttribute("aria-label","Confirmo que falta "+key);
-        const confirmLine=create("label","gf-plan-confirm");confirmLine.append(check,document.createTextNode(" He comprobado que falta; incluir en el plan"));
+        const suggestion=create("p","gf-plan-suggestion",r.defaultParent?"Ubicación sugerida: la SA coincidente de Moodle. Puedes cambiarla.":r.newParent?"Ubicación sugerida: crear la SA indicada y colocar este instrumento dentro. Puedes cambiarla.":"Elige dónde colocar el instrumento; no hay una SA única verificable.");
+        const confirmLine=create("label","gf-plan-confirm");confirmLine.append(check,document.createTextNode(" He revisado que no existe; incluir en el plan"));
         select.addEventListener("change",()=>{choice.parent=select.value;choice.selected=false;check.checked=false;impactAcknowledged.checked=false;check.disabled=!select.value;updatePreview();});
         check.addEventListener("change",()=>{choice.selected=check.checked;impactAcknowledged.checked=false;updatePreview();});
-        line.append(title,info,select,confirmLine);groups.get(groupName).append(line);
+        line.append(title,info,suggestion,select,confirmLine);groups.get(groupName).append(line);
       }
       if(applyLocal){
         planActions.append(impactLabel,applyLocal,applyStatus);

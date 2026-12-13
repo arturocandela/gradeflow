@@ -90,6 +90,11 @@ function snapshot(){return JSON.parse(execFileSync('docker',['compose','-p','gra
    await page.getByText('instrumentos sin coincidencia por código',{exact:false}).first().waitFor();
    assert.ok(await page.locator('.gf-plan-group').count()>0);
    assert.equal(await page.locator('.gf-plan-item input[type=checkbox]:checked').count(),0);
+   assert.ok(await page.locator('.gf-plan-suggestion').count()>0);
+   await page.getByRole('button',{name:'Consultar categorías existentes'}).click();
+   assert.equal(await page.getByRole('tab',{name:'Estructura',exact:true}).getAttribute('aria-selected'),'true');
+   await page.getByRole('tab',{name:'Adaptación',exact:true}).click();
+   assert.equal(await page.locator('.gf-plan-item input[type=checkbox]:checked').count(),0);
    assert.equal(categoryPosts,mode==='existing'?0:1);
   }
   assert.equal(confirms,mode==='hidden'?0:1,'El guardado debe tener una única confirmación si se va a escribir.');

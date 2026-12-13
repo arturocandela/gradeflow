@@ -118,6 +118,7 @@ function selectedOperations(plan,choices){
  }
  return ops;
 }
+function suggestedParent(entry){return entry?.defaultParent||(entry?.newParent?"new:"+entry.newParent:"");}
 // Prepare a reviewable proposal against a freshly supplied inventory; never writes.
 function preflight(rows,categories,candidates,bindings,choices,parseLabel){
  const plan=adaptationPlan(rows,categories,candidates,bindings,parseLabel),errors=[];
@@ -131,6 +132,6 @@ function preflight(rows,categories,candidates,bindings,choices,parseLabel){
  if(!errors.length&&operations.filter(op=>plan.entries.some(e=>e.code===op.name)).length!==selected.length)errors.push("El plan no contiene todas las selecciones.");
  return {ok:errors.length===0,errors,operations:errors.length?[]:operations};
 }
-const api={parse,validate,hierarchy,compare,adaptationPlan,progress,selectedOperations,preflight,displayedWeight};
+const api={parse,validate,hierarchy,compare,adaptationPlan,progress,selectedOperations,suggestedParent,preflight,displayedWeight};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowMoodleInventory=api;
 })(globalThis);

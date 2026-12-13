@@ -1,5 +1,9 @@
 # Pruebas de GradeFlow 0.1
 
+## 0.5.32: acceso a categorías pendientes
+
+En un curso local sintético, importar y guardar el modelo y abrir Adaptación desde el resumen. Comprobar instrucciones, acceso a las categorías existentes y retorno sin perder decisiones. Una SA única existente debe aparecer como ubicación sugerida; si no coincide ninguna y solo hay una SA, debe sugerirse crearla. En caso ambiguo no se preselecciona ubicación. Ninguna casilla queda marcada automáticamente; la creación exige revisar, confirmar las selecciones y aceptar el impacto. Edge verificó el recorrido y Chromium creó una categoría en una fixture con notas sintéticas conservadas. Las unitarias cubren ubicaciones sugeridas y ambigüedad. Quedan pendientes auditorías completas de teclado y lector de pantalla; no se probó en Aules.
+
 ## 0.5.31: estado y siguiente paso
 
 En un curso local sintético, importar y guardar el modelo como docente de un solo curso. Comprobar que el resumen muestra vínculos guardados disponibles, pendientes y ausencia de coincidencias por código sin declarar categorías definitivamente ausentes. La acción «Revisar categorías pendientes» abre Adaptación, agrupa las propuestas por SA y no selecciona ninguna; revisar ubicación, confirmaciones, resumen y creación local como pasos separados. En un curso donde solo quedan vínculos por revisar debe ofrecer «Revisar vinculaciones». Si falla el inventario debe ofrecer consultar la estructura sin afirmar un estado completo. Cerrar y volver a abrir debe recuperar el estado guardado y conservar la navegación. Tras crear categorías, guardar cambios antes de recargar el calificador y comprobar los nuevos totales. `dev/check-first-save.cjs` incluye el modo de lectura `progress`; no ejecutarlo con datos reales. Chromium y Edge se ensayaron con fixtures sintéticas; las unitarias cubren vínculos sugeridos no guardados, duplicados y coincidencias existentes. No se probó en Aules.

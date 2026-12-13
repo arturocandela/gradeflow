@@ -1,7 +1,7 @@
 /* Course configuration transport. Only the dedicated non-numeric manual item is writable. */
 (function(root){
 "use strict";
-const VERSION="0.5.31", REVISION=2;
+const VERSION="0.5.32", REVISION=2;
 const NAME="GF-CONFIG", norm=x=>String(x??"").trim().toLowerCase(), numeric=x=>/^[1-9]\d{0,14}$/.test(String(x??""));
 function categoryVisibility(row,treeURL,base,course,expected){
  const links=Array.from(row.querySelectorAll("a[href]")).map(a=>{try{return new URL(a.getAttribute("href"),treeURL.href);}catch{return null;}}).filter(u=>u&&u.origin===treeURL.origin&&u.pathname===base+"action.php"&&["id","eid","action","sesskey"].every(key=>u.searchParams.getAll(key).length===1)&&u.searchParams.get("id")===course&&u.searchParams.get("eid")==="cg"+expected&&["hide","show"].includes(u.searchParams.get("action"))&&u.searchParams.get("sesskey"));

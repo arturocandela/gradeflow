@@ -1,5 +1,9 @@
 # Decisiones de arquitectura
 
+## Ubicación sugerida en Adaptación 0.5.32
+
+Si existe una única categoría SA reconocida, se ofrece como ubicación inicial; si no hay coincidencia y el instrumento tiene una única SA, se sugiere crear esa SA. No se selecciona ninguna propuesta ni se demuestra la ausencia de categorías. El docente puede consultar la estructura, cambiar la ubicación y confirmar explícitamente cada inclusión; las comprobaciones frescas y la confirmación del plan se mantienen. En caso ambiguo no se sugiere ubicación. No se habilita escritura en Aules.
+
 ## Estado y siguiente paso de configuración 0.5.31
 
 La configuración presenta el número de instrumentos con vínculo guardado y disponible en el informe y los pendientes. A partir del inventario nativo informa por separado de instrumentos y SA sin coincidencia por código, sin afirmar que falten realmente. Los vínculos sugeridos o del borrador no cuentan como guardados; los duplicados y los no disponibles requieren revisión. La acción abre Adaptación o Vinculaciones según el estado. Las propuestas se agrupan por sus SA explícitas y siguen siendo temporales, sin selección ni creación automática; una vez creadas, el docente debe guardar el borrador y recargar el calificador antes de revisar los nuevos totales. No cambia la persistencia ni autoriza escritura en Aules.
