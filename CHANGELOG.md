@@ -42,6 +42,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.33] - 2026-12-13
+
+### Fixed
+
+- La explicación de ubicación de Adaptación refleja la opción seleccionada en cada momento, también al cambiarla o dejarla vacía. Cambiarla retira la selección previa del plan.
+
 ## [0.5.32] - 2026-12-13
 
 ### Changed

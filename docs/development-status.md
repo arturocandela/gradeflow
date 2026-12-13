@@ -2,7 +2,13 @@
 
 Última actualización: 2026-12-13. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.32
+## Estado actual — 0.5.33
+
+- Iteración `fix: align category location explanations`: la descripción de Adaptación refleja la ubicación seleccionada, incluyendo categoría existente, SA nueva, selección vacía o ubicación ya no disponible. Cambiar la ubicación sigue desmarcando la inclusión en el plan y exige revisarla de nuevo. Manifest, etiqueta y almacén 0.5.33; revisión GF-CONFIG 2 sin cambios. No habilita escritura en Aules.
+- Validación: 143 unitarias, sintaxis JS y `git diff --check`. Edge, con docente y curso sintético, comprobó cambios y borrado de la ubicación, texto actualizado y retirada de la selección sin enviar escrituras. No se modificó el curso del titular ni se probó en Aules.
+- Siguiente tarea: seguir revisando el flujo completo de adaptación con categorías existentes, diferentes jerarquías y accesibilidad; contrastar con el titular en el laboratorio. Reimportación aplazada.
+
+## Iteración anterior — 0.5.32
 
 - Iteración `feat: simplify category planning guidance`: Adaptación presenta pasos breves y acceso a la estructura existente; sugiere una ubicación si hay una SA única o propone la SA nueva cuando corresponde. El docente puede cambiarla y debe confirmar la inclusión y el plan; no se selecciona ni crea automáticamente. En caso ambiguo no se propone ubicación. Manifest, etiqueta y almacén 0.5.32; GF-CONFIG revisión 2 sin cambios. Escritura de categorías sigue restringida al laboratorio.
 - Validación: Edge con docente de un solo curso comprobó el acceso desde el estado guardado, la consulta de estructura y el retorno sin selecciones; Chromium creó y verificó una categoría en otra fixture de 20 alumnos sintéticos y conservó las notas existentes. La interfaz no pudo comparar los totales visibles; una comprobación independiente confirmó que las notas de los totales existentes no cambiaron. No se modificó el curso del titular ni se probó Aules. Quedan pendientes auditorías completas de teclado y lector de pantalla.

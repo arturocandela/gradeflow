@@ -119,6 +119,12 @@ function selectedOperations(plan,choices){
  return ops;
 }
 function suggestedParent(entry){return entry?.defaultParent||(entry?.newParent?"new:"+entry.newParent:"");}
+function locationDescription(entry,parent,parents){
+ if(!parent)return "Selecciona dónde quieres colocar este instrumento.";
+ if(entry?.newParent&&parent==="new:"+entry.newParent)return "Se propone crear "+entry.newParent+" en el curso y colocar este instrumento dentro.";
+ const matches=parents.filter(item=>item.id===parent);
+ return matches.length===1?"Se usará la categoría existente «"+matches[0].title+"» como ubicación.":"La ubicación seleccionada ya no está disponible; actualiza la estructura.";
+}
 // Prepare a reviewable proposal against a freshly supplied inventory; never writes.
 function preflight(rows,categories,candidates,bindings,choices,parseLabel){
  const plan=adaptationPlan(rows,categories,candidates,bindings,parseLabel),errors=[];
@@ -132,6 +138,6 @@ function preflight(rows,categories,candidates,bindings,choices,parseLabel){
  if(!errors.length&&operations.filter(op=>plan.entries.some(e=>e.code===op.name)).length!==selected.length)errors.push("El plan no contiene todas las selecciones.");
  return {ok:errors.length===0,errors,operations:errors.length?[]:operations};
 }
-const api={parse,validate,hierarchy,compare,adaptationPlan,progress,selectedOperations,suggestedParent,preflight,displayedWeight};
+const api={parse,validate,hierarchy,compare,adaptationPlan,progress,selectedOperations,suggestedParent,locationDescription,preflight,displayedWeight};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.GradeFlowMoodleInventory=api;
 })(globalThis);

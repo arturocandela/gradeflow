@@ -1,5 +1,9 @@
 # Pruebas de GradeFlow 0.1
 
+## 0.5.33: coherencia de ubicación
+
+En Adaptación, comprobar una SA existente y una propuesta de SA nueva. Al cambiar la ubicación a otra existente, vaciarla o volver a elegirla, la explicación debe corresponder al valor real y cambiar la selección debe desmarcar la categoría del plan. En una fixture docente local, Edge comprobó que vaciar y restaurar la ubicación actualiza el texto y no envía escrituras. Las unitarias cubren ubicaciones existentes, nuevas, vacías y desconocidas. La auditoría completa de accesibilidad y de otras estructuras Moodle sigue pendiente; no se probó en Aules.
+
 ## 0.5.32: acceso a categorías pendientes
 
 En un curso local sintético, importar y guardar el modelo y abrir Adaptación desde el resumen. Comprobar instrucciones, acceso a las categorías existentes y retorno sin perder decisiones. Una SA única existente debe aparecer como ubicación sugerida; si no coincide ninguna y solo hay una SA, debe sugerirse crearla. En caso ambiguo no se preselecciona ubicación. Ninguna casilla queda marcada automáticamente; la creación exige revisar, confirmar las selecciones y aceptar el impacto. Edge verificó el recorrido y Chromium creó una categoría en una fixture con notas sintéticas conservadas. Las unitarias cubren ubicaciones sugeridas y ambigüedad. Quedan pendientes auditorías completas de teclado y lector de pantalla; no se probó en Aules.

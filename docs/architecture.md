@@ -1,5 +1,9 @@
 # Decisiones de arquitectura
 
+## Explicación de ubicación 0.5.33
+
+La explicación en Adaptación se obtiene de la ubicación seleccionada actualmente, no de la sugerencia inicial. Al cambiar o borrar la ubicación se retira la selección previa del plan y se exige nueva confirmación; una ubicación desconocida se comunica como no disponible. El texto no demuestra ausencia de categorías ni autoriza escritura en Aules.
+
 ## Ubicación sugerida en Adaptación 0.5.32
 
 Si existe una única categoría SA reconocida, se ofrece como ubicación inicial; si no hay coincidencia y el instrumento tiene una única SA, se sugiere crear esa SA. No se selecciona ninguna propuesta ni se demuestra la ausencia de categorías. El docente puede consultar la estructura, cambiar la ubicación y confirmar explícitamente cada inclusión; las comprobaciones frescas y la confirmación del plan se mantienen. En caso ambiguo no se sugiere ubicación. No se habilita escritura en Aules.

@@ -39,6 +39,14 @@ function snapshot(){return JSON.parse(execFileSync('docker',['compose','-p','gra
    await page.getByRole('tab',{name:'General',exact:true}).click();assert.equal(await next.isVisible(),true);
    await next.getByRole('button',{name:'Revisar categorías pendientes'}).click();
    assert.equal(await page.getByRole('tab',{name:'Adaptación',exact:true}).getAttribute('aria-selected'),'true');
+   const card=page.locator('.gf-plan-item').first(),select=card.locator('select'),initial=await select.inputValue();
+   assert.ok(initial,'Se esperaba una ubicación inicial inequívoca en la fixture.');
+   assert.match(await card.locator('.gf-plan-suggestion').innerText(),/Se usará la categoría existente|Se propone crear/);
+   await select.selectOption('');assert.match(await card.locator('.gf-plan-suggestion').innerText(),/Selecciona dónde/);
+   assert.equal(await card.locator('input[type=checkbox]').isDisabled(),true);
+   await select.selectOption(initial);await card.locator('input[type=checkbox]').check();
+   await select.selectOption('');assert.equal(await card.locator('input[type=checkbox]').isChecked(),false);
+   assert.match(await card.locator('.gf-plan-suggestion').innerText(),/Selecciona dónde/);
    assert.equal(categoryPosts,0);assert.equal(itemPosts,0);console.log(`Fixture sintética ${suffix}: estado recuperado y navegación sin escrituras.`);return;
   }
   if(['update','updatehidden'].includes(mode)){

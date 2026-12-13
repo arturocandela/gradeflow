@@ -26,6 +26,14 @@ test("suggested locations never select or create a category",()=>{
  const ambiguous=inventory.adaptationPlan(planRows,[root,{id:"2",parent:"1",title:"SA1"},{id:"3",parent:"1",title:"SA1"}],[],{},core.parseLabel);
  assert.equal(inventory.suggestedParent(ambiguous.entries[0]),"");assert.deepEqual(inventory.selectedOperations(missing,{}),[]);
 });
+test("location description follows actual selection, including clearing or changing it",()=>{
+ const parents=[{id:"2",title:"SA1 existente"},{id:"3",title:"Otra ubicación"}],entry={defaultParent:"2",newParent:"SA1"};
+ assert.match(inventory.locationDescription(entry,"2",parents),/SA1 existente/);
+ assert.match(inventory.locationDescription(entry,"3",parents),/Otra ubicación/);
+ assert.match(inventory.locationDescription(entry,"new:SA1",parents),/crear SA1/);
+ assert.match(inventory.locationDescription(entry,"",parents),/Selecciona/);
+ assert.match(inventory.locationDescription(entry,"999",parents),/ya no está disponible/);
+});
 
 test("preflight fails safely if a category appears or its parent changes",()=>{
  const choices={"PO-Q.1.1.x":{selected:true,parent:"new:SA1"}};

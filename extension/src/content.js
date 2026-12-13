@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.32";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.33";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -547,11 +547,12 @@
         if(r.newParent){const o=create("option","","Proponer nueva categoría "+r.newParent+" en la raíz");o.value="new:"+r.newParent;select.append(o);}
         select.value=choice.parent;select.setAttribute("aria-label","Categoría padre de "+key);
         check.checked=choice.selected;check.disabled=!select.value;check.setAttribute("aria-label","Confirmo que falta "+key);
-        const suggestion=create("p","gf-plan-suggestion",r.defaultParent?"Ubicación sugerida: la SA coincidente de Moodle. Puedes cambiarla.":r.newParent?"Ubicación sugerida: crear la SA indicada y colocar este instrumento dentro. Puedes cambiarla.":"Elige dónde colocar el instrumento; no hay una SA única verificable.");
+        const suggestion=create("p","gf-plan-suggestion");
+        function describeLocation(){suggestion.textContent=api.locationDescription(r,select.value,plan.parents);}
         const confirmLine=create("label","gf-plan-confirm");confirmLine.append(check,document.createTextNode(" He revisado que no existe; incluir en el plan"));
-        select.addEventListener("change",()=>{choice.parent=select.value;choice.selected=false;check.checked=false;impactAcknowledged.checked=false;check.disabled=!select.value;updatePreview();});
+        select.addEventListener("change",()=>{choice.parent=select.value;choice.selected=false;check.checked=false;impactAcknowledged.checked=false;check.disabled=!select.value;describeLocation();updatePreview();});
         check.addEventListener("change",()=>{choice.selected=check.checked;impactAcknowledged.checked=false;updatePreview();});
-        line.append(title,info,suggestion,select,confirmLine);groups.get(groupName).append(line);
+        describeLocation();line.append(title,info,suggestion,select,confirmLine);groups.get(groupName).append(line);
       }
       if(applyLocal){
         planActions.append(impactLabel,applyLocal,applyStatus);
