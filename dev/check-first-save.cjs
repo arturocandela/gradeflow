@@ -41,7 +41,7 @@ function snapshot(){return JSON.parse(execFileSync('docker',['compose','-p','gra
    assert.equal(await page.getByRole('tab',{name:'Adaptación',exact:true}).getAttribute('aria-selected'),'true');
    const card=page.locator('.gf-plan-item').first(),select=card.locator('select'),initial=await select.inputValue();
    assert.ok(initial,'Se esperaba una ubicación inicial inequívoca en la fixture.');
-   assert.match(await card.locator('.gf-plan-suggestion').innerText(),/Se usará la categoría existente|Se propone crear/);
+   assert.match(await card.locator('.gf-plan-suggestion').innerText(),/se propondrá crear la categoría/);
    await select.selectOption('');assert.match(await card.locator('.gf-plan-suggestion').innerText(),/Selecciona dónde/);
    assert.equal(await card.locator('input[type=checkbox]').isDisabled(),true);
    await select.selectOption(initial);await card.locator('input[type=checkbox]').check();

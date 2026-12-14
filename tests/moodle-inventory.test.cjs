@@ -27,10 +27,10 @@ test("suggested locations never select or create a category",()=>{
  assert.equal(inventory.suggestedParent(ambiguous.entries[0]),"");assert.deepEqual(inventory.selectedOperations(missing,{}),[]);
 });
 test("location description follows actual selection, including clearing or changing it",()=>{
- const parents=[{id:"2",title:"SA1 existente"},{id:"3",title:"Otra ubicación"}],entry={defaultParent:"2",newParent:"SA1"};
- assert.match(inventory.locationDescription(entry,"2",parents),/SA1 existente/);
+ const parents=[{id:"2",title:"SA1 existente"},{id:"3",title:"Otra ubicación"}],entry={code:"AA-Q.1.1.x",defaultParent:"2",newParent:"SA1"};
+ assert.match(inventory.locationDescription(entry,"2",parents),/crear la categoría «AA-Q.1.1.x» dentro de «SA1 existente»/);
  assert.match(inventory.locationDescription(entry,"3",parents),/Otra ubicación/);
- assert.match(inventory.locationDescription(entry,"new:SA1",parents),/crear SA1/);
+ assert.match(inventory.locationDescription(entry,"new:SA1",parents),/crear la categoría «SA1» en el curso y «AA-Q.1.1.x» dentro/);
  assert.match(inventory.locationDescription(entry,"",parents),/Selecciona/);
  assert.match(inventory.locationDescription(entry,"999",parents),/ya no está disponible/);
 });

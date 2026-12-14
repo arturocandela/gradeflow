@@ -1,5 +1,9 @@
 # Pruebas de GradeFlow 0.1
 
+## 0.5.34: texto de ubicación
+
+En Adaptación, comprobar que el texto identifica la categoría del instrumento y su ubicación, tanto con una categoría existente como con una SA propuesta. Debe indicar que todavía no se ha creado y actualizarse al cambiar o vaciar la ubicación. Las unitarias cubren estos casos. La prueba docente local no pudo completarse: el inicio de sesión falló en el perfil automatizado después del reinicio. No se probó en Aules.
+
 ## 0.5.33: coherencia de ubicación
 
 En Adaptación, comprobar una SA existente y una propuesta de SA nueva. Al cambiar la ubicación a otra existente, vaciarla o volver a elegirla, la explicación debe corresponder al valor real y cambiar la selección debe desmarcar la categoría del plan. En una fixture docente local, Edge comprobó que vaciar y restaurar la ubicación actualiza el texto y no envía escrituras. Las unitarias cubren ubicaciones existentes, nuevas, vacías y desconocidas. La auditoría completa de accesibilidad y de otras estructuras Moodle sigue pendiente; no se probó en Aules.

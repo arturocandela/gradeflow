@@ -1,8 +1,14 @@
 # Estado de desarrollo y relevo entre agentes
 
-Última actualización: 2026-12-13. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
+Última actualización: 2026-12-14. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.33
+## Estado actual — 0.5.34
+
+- Iteración `fix: clarify proposed instrument category`: el texto identifica la categoría de instrumento propuesta y la categoría donde se crearía, y aclara que aún no se ha creado. Se mantiene la revisión y confirmación del plan. Manifest, etiqueta y almacén 0.5.34; GF-CONFIG revisión 2 sin cambios. No habilita escritura en Aules.
+- Validación: 143 pruebas unitarias, sintaxis JS y `git diff --check`. La prueba docente en el navegador automatizado no pudo completarse: tras el reinicio falló el inicio de sesión de la fixture; no se efectuaron escrituras. No se probó en Aules.
+- Siguiente tarea: seguir revisando el flujo completo de adaptación con categorías existentes, diferentes jerarquías y accesibilidad; contrastar con el titular en el laboratorio.
+
+## Iteración anterior — 0.5.33
 
 - Iteración `fix: align category location explanations`: la descripción de Adaptación refleja la ubicación seleccionada, incluyendo categoría existente, SA nueva, selección vacía o ubicación ya no disponible. Cambiar la ubicación sigue desmarcando la inclusión en el plan y exige revisarla de nuevo. Manifest, etiqueta y almacén 0.5.33; revisión GF-CONFIG 2 sin cambios. No habilita escritura en Aules.
 - Validación: 143 unitarias, sintaxis JS y `git diff --check`. Edge, con docente y curso sintético, comprobó cambios y borrado de la ubicación, texto actualizado y retirada de la selección sin enviar escrituras. No se modificó el curso del titular ni se probó en Aules.

@@ -42,6 +42,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.34] - 2026-12-14
+
+### Changed
+
+- Adaptación explica qué categoría de instrumento se propone crear y dentro de qué categoría, aclarando que todavía no se ha creado.
+
 ## [0.5.33] - 2026-12-13
 
 ### Fixed

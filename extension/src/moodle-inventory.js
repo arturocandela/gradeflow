@@ -121,9 +121,9 @@ function selectedOperations(plan,choices){
 function suggestedParent(entry){return entry?.defaultParent||(entry?.newParent?"new:"+entry.newParent:"");}
 function locationDescription(entry,parent,parents){
  if(!parent)return "Selecciona dónde quieres colocar este instrumento.";
- if(entry?.newParent&&parent==="new:"+entry.newParent)return "Se propone crear "+entry.newParent+" en el curso y colocar este instrumento dentro.";
+ if(entry?.newParent&&parent==="new:"+entry.newParent)return "Si la incluyes en el plan, se propondrá crear la categoría «"+entry.newParent+"» en el curso y «"+entry.code+"» dentro. Aún no se ha creado ninguna.";
  const matches=parents.filter(item=>item.id===parent);
- return matches.length===1?"Se usará la categoría existente «"+matches[0].title+"» como ubicación.":"La ubicación seleccionada ya no está disponible; actualiza la estructura.";
+ return matches.length===1?"Si la incluyes en el plan, se propondrá crear la categoría «"+entry.code+"» dentro de «"+matches[0].title+"». Aún no se ha creado.":"La ubicación seleccionada ya no está disponible; actualiza la estructura.";
 }
 // Prepare a reviewable proposal against a freshly supplied inventory; never writes.
 function preflight(rows,categories,candidates,bindings,choices,parseLabel){
