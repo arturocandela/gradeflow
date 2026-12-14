@@ -1,5 +1,9 @@
 # Pruebas de GradeFlow 0.1
 
+## 0.5.35: diagnóstico de un plan interrumpido
+
+En un curso local sintético, interrumpir un plan con varias categorías verificadas y comprobar que el resultado identifica las categorías ya verificadas y distingue interrupción, cambios de identidad y cambios de metadatos observados. Actualizar la estructura debe advertir de la pérdida de selecciones anteriores, consultar de nuevo y no enviar categorías. Las unitarias cubren diagnóstico y conservación de la lista verificada. La validación en navegador de esta iteración queda pendiente: la fixture automatizada falló al iniciar sesión después del reinicio. No se probó en Aules.
+
 ## 0.5.34: texto de ubicación
 
 En Adaptación, comprobar que el texto identifica la categoría del instrumento y su ubicación, tanto con una categoría existente como con una SA propuesta. Debe indicar que todavía no se ha creado y actualizarse al cambiar o vaciar la ubicación. Las unitarias cubren estos casos. La prueba docente local no pudo completarse: el inicio de sesión falló en el perfil automatizado después del reinicio. No se probó en Aules.

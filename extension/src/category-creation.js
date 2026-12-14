@@ -4,6 +4,15 @@
 const numeric=s=>/^[1-9]\d{0,14}$/.test(String(s||""));
 function identityFingerprint(categories){return JSON.stringify(categories.map(c=>[c.id,c.parent||"",c.title]).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})));}
 function fingerprint(categories){return JSON.stringify(categories.map(c=>[c.id,c.parent||"",c.title,c.guard||null]).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})));}
+function describeInventoryChange(before,after){
+ if(identityFingerprint(before)!==identityFingerprint(after))return "Ha cambiado la identidad o la jerarquía de categorías.";
+ const labels={gradeMax:"máximo",coefficient:"coeficiente",displayedWeight:"ponderación mostrada",aggregation:"agregación",hidden:"estado nativo",status:"estado nativo",total:"total"};
+ const changes=[];
+ for(const old of before){const current=after.find(c=>c.id===old.id);if(!current)continue;
+  for(const key of Object.keys(labels))if((old.guard?.[key]??null)!==(current.guard?.[key]??null))changes.push(old.title+" ("+labels[key]+")");
+ }
+ return changes.length?"Han cambiado datos observados: "+[...new Set(changes)].join("; ")+". Moodle puede recalcularlos, pero también podrían deberse a otra modificación.":"Han cambiado datos del inventario que no se pueden identificar.";
+}
 function itemChanges(before,after){
  if(!Array.isArray(before)||!Array.isArray(after))return [];
  const changes=[];
@@ -85,7 +94,7 @@ function client(locationURL,course,inventory,core,recommendations){
    if(!Array.isArray(initial.items)||!Array.isArray(current.items))throw Error('No se han podido comparar los ítems existentes.');
    return itemChanges(initial.items,current.items);
   }
-  const created=new Map(),recommendedIds=[];let completed=0,submitted=false;
+  const created=new Map(),recommendedIds=[],verifiedNames=[];let completed=0,submitted=false;
   try{
    for(const op of operations){
     if(!shouldContinue())throw Error('Operación interrumpida.');
@@ -99,7 +108,8 @@ function client(locationURL,course,inventory,core,recommendations){
     if(internal&&prepared.selector&&Array.from(prepared.selector.options||[]).some(option=>option.textContent.replace(/^[\s\-–—]+/u,'').trim().toLowerCase()==='gradeflow'))throw Error('Moodle ya muestra una categoría GradeFlow en el selector. Revisa su identidad antes de continuar.');
     recommendedFields(prepared.form);
     const fresh=await read();
-    if(fingerprint(fresh)!==fingerprint(baseline)||!shouldContinue())throw Error('La estructura ha cambiado o la operación se ha interrumpido.');
+    if(!shouldContinue())throw Error('La operación se ha interrumpido; no se ha enviado la siguiente categoría.');
+    if(fingerprint(fresh)!==fingerprint(baseline))throw Error(describeInventoryChange(baseline,fresh)+' No se ha enviado la siguiente categoría.');
     const payload=new FormData(prepared.form);
     for(const [,value] of payload)if(typeof value!=='string')throw Error('El formulario contiene campos no admitidos.');
     payload.set('fullname',op.name);payload.set('submitbutton',prepared.submit.value);
@@ -114,7 +124,7 @@ function client(locationURL,course,inventory,core,recommendations){
     const oldIds=new Set(baseline.map(c=>c.id)),added=after.filter(c=>!oldIds.has(c.id));
     if(added.length!==1||after.length!==baseline.length+1||identityFingerprint(after.filter(c=>oldIds.has(c.id)))!==identityFingerprint(baseline)||added[0].title.trim()!==op.name||added[0].parent!==parent)throw Error('Resultado ambiguo. Revisa Moodle antes de repetir.');
     await verifyRecommended(added[0]);recommendedIds.push(added[0].id);
-    created.set(op.name,added[0].id);baseline=after;completed++;
+    created.set(op.name,added[0].id);baseline=after;completed++;verifiedNames.push(op.name);
    }
    // Recheck earlier parents after their children have been created.
    const finalInventory=await readInventory(),final=finalInventory.categories;
@@ -132,6 +142,7 @@ function client(locationURL,course,inventory,core,recommendations){
    return {completed,categories:final,changes,compareItems};
   }catch(e){
    const error=Error(`${completed} categorías verificadas. ${e.message}`);
+   error.verifiedNames=verifiedNames.slice();
    if(submitted){
     error.compareItems=compareItems;
     try{error.itemChanges=await compareItems();error.itemComparisonAvailable=true;}
@@ -148,6 +159,6 @@ function client(locationURL,course,inventory,core,recommendations){
  }
  return {read,checkRecommendation,apply,createInternal};
 }
-const api={client,fingerprint,recommendedFields,setRecommended,itemChanges};
+const api={client,fingerprint,describeInventoryChange,recommendedFields,setRecommended,itemChanges};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GradeFlowCategoryCreation=api;
 })(globalThis);

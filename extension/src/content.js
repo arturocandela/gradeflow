@@ -25,7 +25,7 @@
   const status = create("span", "gf-status", ""); status.hidden = true;
   const tools = create("div", "gf-tools");
   tools.hidden = true;
-  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.34";
+  const label = create("strong", "gf-brand", "GradeFlow"); label.title = "GradeFlow 0.5.35";
   const density = makeButton("Vista cómoda");
   density.setAttribute("aria-pressed", "true");
   const count = create("span", "gf-count");
@@ -603,10 +603,14 @@
           }catch(e){
             creationFailed=true;nativeData=null;inventoryStatus.textContent="Actualiza la estructura después de revisar Moodle.";
             const itemImpact=e.itemComparisonAvailable===false?" No se han podido comparar los datos de los ítems existentes.":observedChanges(e.itemChanges||[]);
-            const prefix="Proceso detenido. "+String(e.message||"Error no reconocido")+" Revisa Moodle y actualiza la estructura antes de volver a intentarlo."+itemImpact;
+            const verified=e.verifiedNames?.length?" Categorías verificadas antes de detenerse: "+e.verifiedNames.join(", ")+".":"";
+            const prefix="Proceso detenido. "+String(e.message||"Error no reconocido")+verified+" Revisa Moodle y actualiza la estructura antes de volver a intentarlo."+itemImpact;
             applyStatus.textContent=prefix;
             if(applyStarted)presentImpact(prefix,await readVisibleCourseTotals());
             offerItemComparison(e.compareItems);
+            const refresh=makeButton("Actualizar estructura y revisar pendientes","btn btn-outline-primary");
+            refresh.addEventListener("click",async()=>{if(!confirm("Se descartarán las selecciones del plan anterior y se consultará Moodle. No se creará ninguna categoría. ¿Continuar?"))return;refresh.disabled=true;await loadNativeInventory();selectMoodleView("Adaptación");});
+            adaptationResult.append(refresh);
           }
           finally{applying=false;categoryCreationBusy=false;curriculumSave.disabled=wasSaveDisabled;inventoryRefresh.disabled=false;updatePreview();renderConfigProgress(curriculum.parse(curriculumInput.value));}
         });

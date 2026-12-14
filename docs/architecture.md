@@ -1,5 +1,9 @@
 # Decisiones de arquitectura
 
+## Diagnóstico de planes interrumpidos 0.5.35
+
+Antes de cada envío local se conserva la comprobación estricta del inventario y de la operación vigente. Si cambia, se distinguen cambios de identidad o jerarquía y metadatos observables, sin atribuirlos automáticamente a un recálculo. Se muestran las categorías verificadas hasta ese momento. La acción de actualizar vuelve a consultar y reconstruye el plan tras confirmación, sin enviar escrituras ni reintentar un resultado incierto. La comprobación no es atómica ni identifica todos los posibles cambios.
+
 ## Explicación de ubicación 0.5.33
 
 La explicación en Adaptación se obtiene de la ubicación seleccionada actualmente, no de la sugerencia inicial. Al cambiar o borrar la ubicación se retira la selección previa del plan y se exige nueva confirmación; una ubicación desconocida se comunica como no disponible. El texto no demuestra ausencia de categorías ni autoriza escritura en Aules.

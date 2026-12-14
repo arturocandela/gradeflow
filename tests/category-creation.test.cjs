@@ -72,11 +72,16 @@ test('insufficient permissions, expired session and duplicate parent fields neve
 });
 test('cancellation after one verified category stops before the next write',async()=>{
  const h=harness();let checks=0;
- try{await assert.rejects(h.client.apply([op,{kind:'category',name:'AP.1.1',parentName:'SA1'}],[root],()=>++checks<=2),/1 categorías verificadas/);assert.equal(h.posts(),1);}finally{h.restore();}
+ try{await assert.rejects(h.client.apply([op,{kind:'category',name:'AP.1.1',parentName:'SA1'}],[root],()=>++checks<=2),e=>{assert.match(e.message,/1 categorías verificadas/);assert.deepEqual(e.verifiedNames,['SA1']);return true;});assert.equal(h.posts(),1);}finally{h.restore();}
 });
 
 test('aggregation metadata changed before the write stops the operation',async()=>{
  const h=harness('aggregationchanged');try{await assert.rejects(h.client.apply([op],[root]));assert.equal(h.posts(),0);}finally{h.restore();}
+});
+test('diagnoses changed identity or observed metadata without assuming its cause',()=>{
+ assert.match(writer.describeInventoryChange([root],[root,{id:'3',parent:'1',title:'Otra'}]),/identidad o la jerarquía/);
+ const a={...root,guard:{gradeMax:'10',displayedWeight:'20'}},b={...root,guard:{gradeMax:'20',displayedWeight:'30'}};
+ const message=writer.describeInventoryChange([a],[b]);assert.match(message,/Curso \(máximo\)/);assert.match(message,/ponderación mostrada/);assert.match(message,/también podrían deberse a otra modificación/);
 });
 test('expected Moodle metadata recalculation after creation does not masquerade as an identity change',async()=>{
  const h=harness('metadataafter');try{const result=await h.client.apply([op],[root]);assert.equal(result.completed,1);assert.equal(h.posts(),1);}finally{h.restore();}
@@ -135,7 +140,7 @@ test('displayed weight changes participate in the concurrent-change guard',()=>{
 });
 test('a concurrent displayed weight change stops before submitting',async()=>{
  const h=harness('weightchanged'),before=[{...root,guard:{displayedWeight:'20'}}];try{
-  await assert.rejects(h.client.apply([op],before),/estructura ha cambiado/);assert.equal(h.posts(),0);
+  await assert.rejects(h.client.apply([op],before),/ponderación mostrada/);assert.equal(h.posts(),0);
  }finally{h.restore();}
 });
 test('does not claim a weight change when the original value was unavailable',async()=>{

@@ -2,7 +2,13 @@
 
 Última actualización: 2026-12-14. Este archivo es el punto de continuidad entre sesiones y herramientas. Revisar Git y el manifest antes de actuar.
 
-## Estado actual — 0.5.34
+## Estado actual — 0.5.35
+
+- Iteración `fix: clarify interrupted category plans`: se distinguen cambios de identidad, metadatos observados e interrupciones y se enumeran las categorías verificadas. Se ofrece actualizar la estructura y revisar pendientes tras confirmar el descarte de selecciones; la acción no escribe ni reintenta. Se mantiene la comprobación estricta: la causa concreta del incidente del titular no está demostrada. Manifest, etiqueta y almacén 0.5.35; GF-CONFIG revisión 2 sin cambios. Escritura de categorías sigue restringida al laboratorio.
+- Validación: pruebas unitarias y sintaxis JS; la validación en navegador de esta iteración queda pendiente por el fallo de inicio de sesión de la fixture automatizada tras reiniciar. No se ha modificado el curso del titular ni probado en Aules.
+- Siguiente tarea: reproducir con datos sintéticos un plan parcial con recálculos y comprobar recuperación y comunicación antes de considerar que se ha resuelto la causa.
+
+## Iteración anterior — 0.5.34
 
 - Iteración `fix: clarify proposed instrument category`: el texto identifica la categoría de instrumento propuesta y la categoría donde se crearía, y aclara que aún no se ha creado. Se mantiene la revisión y confirmación del plan. Manifest, etiqueta y almacén 0.5.34; GF-CONFIG revisión 2 sin cambios. No habilita escritura en Aules.
 - Validación: 143 pruebas unitarias, sintaxis JS y `git diff --check`. La prueba docente en el navegador automatizado no pudo completarse: tras el reinicio falló el inicio de sesión de la fixture; no se efectuaron escrituras. No se probó en Aules.

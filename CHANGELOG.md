@@ -42,6 +42,12 @@ El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1
 
 - La fórmula experimental multi-RA respeta la regla de 0.5.21: no aplica el límite por un RA con alguna fundamental finalizada sin nota comparable. No modifica la extensión ni notas oficiales.
 
+## [0.5.35] - 2026-12-14
+
+### Changed
+
+- Si un plan local se detiene, se enumeran las categorías verificadas, se distingue una interrupción de cambios observados en el inventario y se ofrece actualizar la estructura para revisar las pendientes sin reenviar escrituras.
+
 ## [0.5.34] - 2026-12-14
 
 ### Changed
